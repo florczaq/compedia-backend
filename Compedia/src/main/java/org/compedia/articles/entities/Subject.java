@@ -1,11 +1,17 @@
 package org.compedia.articles.entities;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
+import jakarta.persistence.*;
+import lombok.Getter;
 
+@Getter
 @Entity
+@Table(name = "subjects")
 public class Subject {
     @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "id", nullable = false, updatable = false)
     private int id;
+    
+    @Column(nullable = false, unique = true)
     private String name;
 }

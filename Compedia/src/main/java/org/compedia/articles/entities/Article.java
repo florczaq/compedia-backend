@@ -1,20 +1,38 @@
 package org.compedia.articles.entities;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
+import jakarta.persistence.*;
+import lombok.Getter;
 import org.compedia.articles.enums.ArticleComplexity;
+import org.compedia.security.authentication.entities.User;
 
 import java.time.LocalDateTime;
 
+@Getter
 @Entity
+@Table(name = "articles")
 public class Article {
     @Id
+    @Column(name = "id", length = 6, nullable = false)
     private String id;
+
+    @Column(name = "title", length = 200, nullable = false)
     private String title;
+
+    @Column(name = "content", length = 10000, nullable = false)
     private String content;
+
+    @Column(name = "date_posted", nullable = false)
     private LocalDateTime datePosted;
-    private String authorId;
+    
+    @ManyToOne(optional = false, fetch = FetchType.LAZY)
+    @JoinColumn(name = "author_id", referencedColumnName = "id", nullable = false)
+    private User author;
+
+    @Column(name = "complexity", nullable = false)
     private ArticleComplexity complexity;
-    private int subjectId;
+    
+    @ManyToOne(optional = false, fetch = FetchType.LAZY)
+    @JoinColumn(name = "subject_id", referencedColumnName = "id", nullable = false)
+    private Subject subject;
     
 }

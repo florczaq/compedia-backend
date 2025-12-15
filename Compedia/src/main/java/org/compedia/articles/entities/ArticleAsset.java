@@ -1,13 +1,24 @@
 package org.compedia.articles.entities;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
+import jakarta.persistence.*;
+import lombok.Getter;
 
+@Getter
 @Entity
+@Table(name = "articles_assets")
 public class ArticleAsset {
     @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "id", nullable = false, updatable = false)
     private int id;
+    
+    @Column(nullable = false)
     private String name;
+    
+    @Column(nullable = false)
     private String path;
-    private int articleId;
+    
+    @ManyToOne
+    @JoinColumn(name = "article_id", referencedColumnName = "id", nullable = false)
+    private Article article;
 }
