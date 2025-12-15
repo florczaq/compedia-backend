@@ -1,0 +1,8 @@
+type Query {
+    subjects: [Subject]!
+}
+
+type Subject {
+    id: ID!
+    name: String!
+}

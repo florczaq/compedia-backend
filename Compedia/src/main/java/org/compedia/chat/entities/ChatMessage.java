@@ -10,7 +10,7 @@ import java.time.LocalDateTime;
 
 @Getter
 @Entity
-@Table(name = "chat_messages")
+@Table(name = "chat_messages", schema = "chat_schema")
 public class ChatMessage {
     @Id
     @Column(name = "id", length = 7, nullable = false, updatable = false)

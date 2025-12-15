@@ -5,7 +5,7 @@ import lombok.Getter;
 
 @Getter
 @Entity
-@Table(name = "articles_assets")
+@Table(name = "articles_assets", schema = "articles_schema")
 public class ArticleAsset {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

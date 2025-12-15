@@ -1,14 +1,13 @@
-package org.compedia.articles.comments.entities;
+package org.compedia.articles.entities;
 
 import jakarta.persistence.*;
 import lombok.Getter;
-import org.compedia.articles.entities.Article;
 import org.compedia.security.authentication.entities.User;
 
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "articles_comments")
+@Table(name = "articles_comments", schema = "articles_schema")
 @Getter
 public class Comment {
     @Id

@@ -6,7 +6,7 @@ import org.compedia.security.authentication.entities.User;
 
 @Getter
 @Entity
-@Table(name = "articles_ratings")
+@Table(name = "articles_ratings", schema = "articles_schema")
 public class ArticleRating {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

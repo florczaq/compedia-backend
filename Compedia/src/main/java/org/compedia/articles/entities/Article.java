@@ -9,7 +9,7 @@ import java.time.LocalDateTime;
 
 @Getter
 @Entity
-@Table(name = "articles")
+@Table(name = "articles", schema = "articles_schema")
 public class Article {
     @Id
     @Column(name = "id", length = 6, nullable = false)

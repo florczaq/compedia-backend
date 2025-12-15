@@ -1,11 +1,11 @@
-package org.compedia.articles.comments.entities;
+package org.compedia.articles.entities;
 
 import jakarta.persistence.*;
 import lombok.Getter;
 import org.compedia.security.authentication.entities.User;
 
 @Entity
-@Table(name = "comments_ratings")
+@Table(name = "comments_ratings", schema = "articles_schema")
 @Getter
 public class CommentRating {
     @Id
