@@ -12,7 +12,7 @@ import java.util.List;
 public class SubjectService {
     private final SubjectRepository repository;
     
-    public List<Subject> getAllSubjects() {
+    public List<Subject> getAllSubjectsNames() {
         return repository.findAll();
     }
 }

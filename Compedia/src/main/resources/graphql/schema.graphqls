@@ -1,8 +1,48 @@
+# noinspection GraphQLTypeRedefinition
 type Query {
     subjects: [Subject]!
+    articles: [Article]!
+    articleRating(articleId: String!): ArticleRating!
 }
 
 type Subject {
     id: ID!
     name: String!
+}
+
+type User {
+    id: ID!
+    name: String!
+    email: String!
+    password: String!
+    role: Role!
+}
+
+type Article {
+    id: ID!
+    title: String!
+    content: String!
+    datePosted: String!
+    author: User!
+    complexity: ArticleComplexity!
+    subject: Subject!
+}
+
+type ArticleRating {
+    positive: Int!
+    negative: Int!
+}
+
+
+enum ArticleComplexity {
+    SIMPLE,
+    INTERMEDIATE,
+    COMPLEX,
+}
+
+enum Role {
+    STUDENT,
+    PROFESSOR,
+    ADMIN,
+    USER
 }

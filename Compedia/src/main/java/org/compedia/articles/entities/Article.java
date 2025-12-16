@@ -28,6 +28,7 @@ public class Article {
     @JoinColumn(name = "author_id", referencedColumnName = "id", nullable = false)
     private User author;
 
+    @Enumerated(EnumType.STRING)
     @Column(name = "complexity", nullable = false)
     private ArticleComplexity complexity;
     

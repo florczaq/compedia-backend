@@ -4,7 +4,7 @@ import jakarta.persistence.*;
 import lombok.Getter;
 
 @Entity
-@Table(name = "users")
+@Table(name = "users", schema = "articles_schema")
 @Getter
 public class User {
     @Id
@@ -21,6 +21,7 @@ public class User {
     @Column(name = "password", nullable = false)
     private String password;
     
+    @Enumerated(EnumType.STRING)
     @Column(name = "role", length = 200, nullable = false)
     private Role role;
 }

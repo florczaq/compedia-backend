@@ -1,4 +1,4 @@
-package org.compedia.articles.controllers;
+package org.compedia.articles.resolvers;
 
 import lombok.RequiredArgsConstructor;
 import org.compedia.articles.entities.Subject;
@@ -10,11 +10,11 @@ import java.util.List;
 
 @Controller
 @RequiredArgsConstructor
-public class SubjectController {
+public class SubjectResolver {
     private final SubjectService service;
     
     @QueryMapping
     public List<Subject> subjects() {
-        return service.getAllSubjects();
+        return service.getAllSubjectsNames();
     }
 }
