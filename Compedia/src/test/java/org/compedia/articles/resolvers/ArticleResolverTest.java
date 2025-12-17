@@ -4,11 +4,13 @@ import org.compedia.articles.DTO.ArticleRatingDTO;
 import org.compedia.articles.entities.Article;
 import org.compedia.articles.services.ArticleService;
 import org.compedia.exception.article.ArticleNotFoundException;
+import org.compedia.exception.article.WrongArticleIdFormat;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
+import org.springframework.graphql.execution.ErrorType;
 
 import java.util.List;
 
@@ -41,7 +43,7 @@ class ArticleResolverTest {
     
     @DisplayName("Should return article rating when article exists")
     @Test
-    void articleRatingReturnsRatingForExistingArticle () throws ArticleNotFoundException {
+    void articleRatingReturnsRatingForExistingArticle () throws ArticleNotFoundException, WrongArticleIdFormat {
         String articleId = "123";
         ArticleRatingDTO mockRating = new ArticleRatingDTO(5, 2);
         when(service.getRatingForArticle(articleId)).thenReturn(mockRating);
@@ -54,9 +56,11 @@ class ArticleResolverTest {
     
     @DisplayName("Should throw ArticleNotFoundException when article does not exist")
     @Test
-    void articleRatingThrowsExceptionForNonExistingArticle () throws ArticleNotFoundException {
+    void articleRatingThrowsExceptionForNonExistingArticle ()
+      throws ArticleNotFoundException, WrongArticleIdFormat {
         String articleId = "non-existing";
-        when(service.getRatingForArticle(articleId)).thenThrow(new ArticleNotFoundException("Article not found"));
+        when(service.getRatingForArticle(articleId)).thenThrow(
+          new ArticleNotFoundException("Article not found", ErrorType.NOT_FOUND, 404));
         
         assertThrows(ArticleNotFoundException.class, () -> resolver.articleRating(articleId));
         verify(service, times(1)).getRatingForArticle(articleId);

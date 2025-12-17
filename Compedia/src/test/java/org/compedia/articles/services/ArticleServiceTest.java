@@ -5,6 +5,7 @@ import org.compedia.articles.entities.Article;
 import org.compedia.articles.repositories.ArticleRatingRepository;
 import org.compedia.articles.repositories.ArticleRepository;
 import org.compedia.exception.article.ArticleNotFoundException;
+import org.compedia.exception.article.WrongArticleIdFormat;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
@@ -13,7 +14,8 @@ import org.mockito.MockitoAnnotations;
 
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.*;
 
 class ArticleServiceTest {
@@ -45,8 +47,9 @@ class ArticleServiceTest {
     
     @DisplayName("Should return article rating when article exists")
     @Test
-    void getRatingForArticleReturnsRatingForExistingArticle () throws ArticleNotFoundException {
-        String articleId = "123";
+    void getRatingForArticleReturnsRatingForExistingArticle ()
+      throws ArticleNotFoundException, WrongArticleIdFormat {
+        String articleId = "123467";
         when(articleRepository.existsArticleById(articleId)).thenReturn(true);
         when(ratingRepository.countByArticleIdAndRating(articleId, true)).thenReturn(5);
         when(ratingRepository.countByArticleIdAndRating(articleId, false)).thenReturn(2);
@@ -63,13 +66,13 @@ class ArticleServiceTest {
     @DisplayName("Should throw ArticleNotFoundException when article does not exist")
     @Test
     void getRatingForArticleThrowsExceptionForNonExistingArticle () {
-        String articleId = "non-existing";
+        String articleId = "123456";
         when(articleRepository.existsArticleById(articleId)).thenReturn(false);
         
         ArticleNotFoundException exception = assertThrows(
           ArticleNotFoundException.class, () -> articleService.getRatingForArticle(articleId));
         
-        assertEquals("Article with id: [non-existing] does not exists.", exception.getMessage());
+        assertEquals("Article with id: [123456] does not exists.", exception.getMessage());
         verify(articleRepository, times(1)).existsArticleById(articleId);
         verifyNoInteractions(ratingRepository);
     }

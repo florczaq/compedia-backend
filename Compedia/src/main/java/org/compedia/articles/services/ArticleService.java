@@ -6,6 +6,7 @@ import org.compedia.articles.entities.Article;
 import org.compedia.articles.repositories.ArticleRatingRepository;
 import org.compedia.articles.repositories.ArticleRepository;
 import org.compedia.exception.article.ArticleNotFoundException;
+import org.compedia.exception.article.WrongArticleIdFormat;
 import org.springframework.graphql.execution.ErrorType;
 import org.springframework.stereotype.Service;
 
@@ -21,14 +22,31 @@ public class ArticleService {
         return articleRepository.findAll();
     }
     
-    public ArticleRatingDTO getRatingForArticle (String articleId) throws ArticleNotFoundException {
-        if (!articleRepository.existsArticleById(articleId)) {
-            throw new ArticleNotFoundException(
-              String.format("Article with id: [%s] does not exists.", articleId), ErrorType.NOT_FOUND, 404);
-        }
+    public ArticleRatingDTO getRatingForArticle (String articleId)
+      throws ArticleNotFoundException, WrongArticleIdFormat {
+        this.validateArticleId(articleId);
+        this.articleExistsCheck(articleId);
         
         int positive = ratingRepository.countByArticleIdAndRating(articleId, true);
         int negative = ratingRepository.countByArticleIdAndRating(articleId, false);
         return new ArticleRatingDTO(positive, negative);
     }
+    
+    private void validateArticleId (String id) throws WrongArticleIdFormat {
+        if (id == null || !id.matches("^[A-Z0-9]{6}$")) {
+            throw new WrongArticleIdFormat(
+              "Wrong article ID format. Expected format: 6 uppercase alphanumeric characters.",
+              ErrorType.BAD_REQUEST, 400
+            );
+        }
+    }
+    
+    private void articleExistsCheck (String articleId) throws ArticleNotFoundException {
+        if (!articleRepository.existsArticleById(articleId)) {
+            throw new ArticleNotFoundException(
+              String.format("Article with id: [%s] does not exists.", articleId), ErrorType.NOT_FOUND, 404);
+        }
+    }
+    
+    
 }
