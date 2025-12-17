@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import org.compedia.articles.DTO.ArticleRatingDTO;
 import org.compedia.articles.entities.Article;
 import org.compedia.articles.services.ArticleService;
+import org.compedia.exception.article.ArticleNotFoundException;
 import org.springframework.graphql.data.method.annotation.Argument;
 import org.springframework.graphql.data.method.annotation.QueryMapping;
 import org.springframework.stereotype.Controller;
@@ -16,12 +17,12 @@ public class ArticleResolver {
     private final ArticleService service;
     
     @QueryMapping
-    public List<Article> articles(){
+    public List<Article> articles () {
         return service.getAllArticles();
     }
     
     @QueryMapping
-    public ArticleRatingDTO articleRating (@Argument String articleId) {
+    public ArticleRatingDTO articleRating (@Argument String articleId) throws ArticleNotFoundException {
         return service.getRatingForArticle(articleId);
     }
     
