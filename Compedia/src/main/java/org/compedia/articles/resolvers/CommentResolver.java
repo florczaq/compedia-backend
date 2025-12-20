@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 import org.compedia.articles.DTO.RatingDTO;
 import org.compedia.articles.entities.Comment;
 import org.compedia.articles.services.CommentService;
+import org.compedia.exception.article.ArticleNotFoundException;
 import org.compedia.exception.article.WrongArticleIdFormat;
 import org.compedia.exception.general.MissingArgumentException;
 import org.springframework.graphql.data.method.annotation.Argument;
@@ -21,7 +22,7 @@ public class CommentResolver {
     
     @QueryMapping
     public List<Comment> comments (@Argument String articleId)
-      throws WrongArticleIdFormat, MissingArgumentException {
+      throws WrongArticleIdFormat, MissingArgumentException, ArticleNotFoundException {
         return service.getCommentsForArticle(articleId);
     }
     

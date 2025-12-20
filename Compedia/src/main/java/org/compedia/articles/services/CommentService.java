@@ -5,6 +5,7 @@ import org.compedia.articles.DTO.RatingDTO;
 import org.compedia.articles.entities.Comment;
 import org.compedia.articles.repositories.CommentRatingRepository;
 import org.compedia.articles.repositories.CommentRepository;
+import org.compedia.exception.article.ArticleNotFoundException;
 import org.compedia.exception.article.WrongArticleIdFormat;
 import org.compedia.exception.general.MissingArgumentException;
 import org.springframework.graphql.execution.ErrorType;
@@ -20,11 +21,14 @@ public class CommentService {
     private final ArticleService articleService;
     
     public List<Comment> getCommentsForArticle (String articleId)
-      throws WrongArticleIdFormat, MissingArgumentException {
+      throws WrongArticleIdFormat, MissingArgumentException, ArticleNotFoundException {
         if (articleId == null || articleId.isEmpty()) {
             throw new MissingArgumentException("articleId argument is required", ErrorType.BAD_REQUEST, 422);
         }
+        
         articleService.validateArticleId(articleId);
+        articleService.articleExistsCheck(articleId);
+        
         return commentRepository.findByArticleId(articleId);
     }
     

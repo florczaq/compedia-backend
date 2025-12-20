@@ -126,10 +126,12 @@ class ArticleServiceTest {
 
     @DisplayName("Should return comments for existing article id")
     @Test
-    void getCommentsForArticleReturnsCommentsForValidId() throws WrongArticleIdFormat, MissingArgumentException {
+    void getCommentsForArticleReturnsCommentsForValidId()
+      throws WrongArticleIdFormat, MissingArgumentException, ArticleNotFoundException {
         String articleId = "ABC123";
         List<Comment> comments = List.of();
         when(commentRepository.findByArticleId(articleId)).thenReturn(comments);
+        when(articleRepository.existsArticleById(articleId)).thenReturn(true);
 
         List<Comment> result = commentService.getCommentsForArticle(articleId);
 
@@ -148,10 +150,11 @@ class ArticleServiceTest {
         verifyNoInteractions(commentRepository);
     }
 
-    @DisplayName("Should throw NullPointerException when article id is null")
+    @DisplayName("Should throw MissingArgumentException when article id is empty")
     @Test
     void getCommentsForArticleThrowsNPEWhenIdIsNull() {
-        assertThrows(NullPointerException.class, () -> commentService.getCommentsForArticle(null));
+        assertThrows(MissingArgumentException.class, () -> commentService.getCommentsForArticle(null));
+        assertThrows(MissingArgumentException.class, () -> commentService.getCommentsForArticle(""));
         verifyNoInteractions(articleService, commentRepository);
     }
 }
