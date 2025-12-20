@@ -1,5 +1,6 @@
 package org.compedia.articles.services;
 
+import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import org.compedia.articles.DTO.ArticleRatingDTO;
 import org.compedia.articles.entities.Article;
@@ -22,7 +23,7 @@ public class ArticleService {
         return articleRepository.findAll();
     }
     
-    public ArticleRatingDTO getRatingForArticle (String articleId)
+    public ArticleRatingDTO getRatingForArticle (@NonNull String articleId)
       throws ArticleNotFoundException, WrongArticleIdFormat {
         this.validateArticleId(articleId);
         this.articleExistsCheck(articleId);
@@ -32,16 +33,16 @@ public class ArticleService {
         return new ArticleRatingDTO(positive, negative);
     }
     
-    private void validateArticleId (String id) throws WrongArticleIdFormat {
-        if (id == null || !id.matches("^[A-Z0-9]{6}$")) {
+    public void validateArticleId (@NonNull String id) throws WrongArticleIdFormat {
+        if (!id.matches("^[A-Za-z0-9]{6}$")) {
             throw new WrongArticleIdFormat(
-              "Wrong article ID format. Expected format: 6 uppercase alphanumeric characters.",
+              "Wrong article ID format. Expected format: 6 alphanumeric characters (A-Z, a-z, 0-9).",
               ErrorType.BAD_REQUEST, 400
             );
         }
     }
     
-    private void articleExistsCheck (String articleId) throws ArticleNotFoundException {
+    public void articleExistsCheck (@NonNull String articleId) throws ArticleNotFoundException {
         if (!articleRepository.existsArticleById(articleId)) {
             throw new ArticleNotFoundException(
               String.format("Article with id: [%s] does not exists.", articleId), ErrorType.NOT_FOUND, 404);

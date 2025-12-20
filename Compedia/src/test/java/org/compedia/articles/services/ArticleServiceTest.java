@@ -14,8 +14,7 @@ import org.mockito.MockitoAnnotations;
 
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class ArticleServiceTest {
@@ -61,6 +60,38 @@ class ArticleServiceTest {
         verify(articleRepository, times(1)).existsArticleById(articleId);
         verify(ratingRepository, times(1)).countByArticleIdAndRating(articleId, true);
         verify(ratingRepository, times(1)).countByArticleIdAndRating(articleId, false);
+    }
+
+    @DisplayName("validateArticleId accepts a valid ID")
+    @Test
+    void validateArticleId_acceptsValidId() {
+        assertDoesNotThrow(() -> articleService.validateArticleId("ABC123"));
+        assertDoesNotThrow(() -> articleService.validateArticleId("abc123"));
+    }
+
+    @DisplayName("validateArticleId throws WrongArticleIdFormat for malformed ID")
+    @Test
+    void validateArticleId_throwsForInvalidId() {
+        WrongArticleIdFormat exceptionShort = assertThrows(
+          WrongArticleIdFormat.class, () -> articleService.validateArticleId("abc12"));
+        assertEquals("Wrong article ID format. Expected format: 6 alphanumeric characters (A-Z, a-z, 0-9).", exceptionShort.getMessage());
+
+        WrongArticleIdFormat exceptionSpecial = assertThrows(
+          WrongArticleIdFormat.class, () -> articleService.validateArticleId("ab$123"));
+        assertEquals("Wrong article ID format. Expected format: 6 alphanumeric characters (A-Z, a-z, 0-9).", exceptionSpecial.getMessage());
+    }
+
+    @DisplayName("Should throw WrongArticleIdFormat when article ID format is invalid")
+    @Test
+    void getRatingForArticleThrowsExceptionForInvalidArticleIdFormat () {
+        String invalidArticleId = "abc-123";
+
+        WrongArticleIdFormat exception = assertThrows(
+          WrongArticleIdFormat.class, () -> articleService.getRatingForArticle(invalidArticleId));
+
+        assertEquals("Wrong article ID format. Expected format: 6 alphanumeric characters (A-Z, a-z, 0-9).", exception.getMessage());
+        verifyNoInteractions(articleRepository);
+        verifyNoInteractions(ratingRepository);
     }
     
     @DisplayName("Should throw ArticleNotFoundException when article does not exist")
