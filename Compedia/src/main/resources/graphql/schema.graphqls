@@ -2,6 +2,7 @@
 type Query {
     subjects: [Subject]!
     articles: [Article]!
+    comments(articleId: String!): [Comment]!
     articleRating(articleId: String!): ArticleRating!
 }
 
@@ -33,6 +34,14 @@ type ArticleRating {
     negative: Int!
 }
 
+type Comment {
+    id: ID!
+    content: String!
+    user: User!
+    datePosted: String!
+    article: Article!
+    editedAt: String
+}
 
 enum ArticleComplexity {
     SIMPLE,

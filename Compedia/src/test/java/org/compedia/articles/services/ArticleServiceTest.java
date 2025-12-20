@@ -2,8 +2,10 @@ package org.compedia.articles.services;
 
 import org.compedia.articles.DTO.ArticleRatingDTO;
 import org.compedia.articles.entities.Article;
+import org.compedia.articles.entities.Comment;
 import org.compedia.articles.repositories.ArticleRatingRepository;
 import org.compedia.articles.repositories.ArticleRepository;
+import org.compedia.articles.repositories.CommentRepository;
 import org.compedia.exception.article.ArticleNotFoundException;
 import org.compedia.exception.article.WrongArticleIdFormat;
 import org.junit.jupiter.api.DisplayName;
@@ -11,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
+import org.mockito.Spy;
 
 import java.util.List;
 
@@ -24,12 +27,20 @@ class ArticleServiceTest {
     
     @Mock
     private ArticleRatingRepository ratingRepository;
+
+    @Mock
+    private CommentRepository commentRepository;
     
+    @Spy
     @InjectMocks
     private ArticleService articleService;
     
+    @InjectMocks
+    private CommentService commentService;
+    
     public ArticleServiceTest () {
         MockitoAnnotations.openMocks(this);
+        this.commentService = new CommentService(this.commentRepository, this.articleService);
     }
     
     @DisplayName("Should return all articles when repository provides them")
@@ -106,5 +117,36 @@ class ArticleServiceTest {
         assertEquals("Article with id: [123456] does not exists.", exception.getMessage());
         verify(articleRepository, times(1)).existsArticleById(articleId);
         verifyNoInteractions(ratingRepository);
+    }
+
+    @DisplayName("Should return comments for existing article id")
+    @Test
+    void getCommentsForArticleReturnsCommentsForValidId() throws WrongArticleIdFormat {
+        String articleId = "ABC123";
+        List<Comment> comments = List.of();
+        when(commentRepository.findByArticleId(articleId)).thenReturn(comments);
+
+        List<Comment> result = commentService.getCommentsForArticle(articleId);
+
+        assertEquals(comments, result);
+        verify(articleService, times(1)).validateArticleId(articleId);
+        verify(commentRepository, times(1)).findByArticleId(articleId);
+    }
+
+    @DisplayName("Should throw WrongArticleIdFormat when article id format is invalid")
+    @Test
+    void getCommentsForArticleThrowsWrongArticleIdFormatForInvalidId() throws WrongArticleIdFormat {
+        String invalidId = "abc-123";
+
+        assertThrows(WrongArticleIdFormat.class, () -> commentService.getCommentsForArticle(invalidId));
+        verify(articleService, times(1)).validateArticleId(invalidId);
+        verifyNoInteractions(commentRepository);
+    }
+
+    @DisplayName("Should throw NullPointerException when article id is null")
+    @Test
+    void getCommentsForArticleThrowsNPEWhenIdIsNull() {
+        assertThrows(NullPointerException.class, () -> commentService.getCommentsForArticle(null));
+        verifyNoInteractions(articleService, commentRepository);
     }
 }

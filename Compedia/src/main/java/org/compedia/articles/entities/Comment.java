@@ -27,8 +27,8 @@ public class Comment {
     
     @ManyToOne(optional = false, fetch = FetchType.LAZY)
     @JoinColumn(name = "article_id", referencedColumnName = "id", nullable = false)
-    private Article articleId;
+    private Article article;
     
     @Column(name = "edited_at")
-    private LocalDateTime edited_at;
+    private LocalDateTime editedAt;
 }
