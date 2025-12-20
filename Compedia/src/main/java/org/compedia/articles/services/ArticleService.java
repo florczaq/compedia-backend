@@ -2,7 +2,7 @@ package org.compedia.articles.services;
 
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
-import org.compedia.articles.DTO.ArticleRatingDTO;
+import org.compedia.articles.DTO.RatingDTO;
 import org.compedia.articles.entities.Article;
 import org.compedia.articles.repositories.ArticleRatingRepository;
 import org.compedia.articles.repositories.ArticleRepository;
@@ -23,14 +23,14 @@ public class ArticleService {
         return articleRepository.findAll();
     }
     
-    public ArticleRatingDTO getRatingForArticle (@NonNull String articleId)
+    public RatingDTO getRatingForArticle (@NonNull String articleId)
       throws ArticleNotFoundException, WrongArticleIdFormat {
         this.validateArticleId(articleId);
         this.articleExistsCheck(articleId);
         
-        int positive = ratingRepository.countByArticleIdAndRating(articleId, true);
-        int negative = ratingRepository.countByArticleIdAndRating(articleId, false);
-        return new ArticleRatingDTO(positive, negative);
+        int positive = ratingRepository.countByArticleIdAndPositive(articleId, true);
+        int negative = ratingRepository.countByArticleIdAndPositive(articleId, false);
+        return new RatingDTO(positive, negative);
     }
     
     public void validateArticleId (@NonNull String id) throws WrongArticleIdFormat {

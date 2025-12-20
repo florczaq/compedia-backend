@@ -1,19 +1,20 @@
 package org.compedia.articles.services;
 
-import org.compedia.articles.DTO.ArticleRatingDTO;
+import org.compedia.articles.DTO.RatingDTO;
 import org.compedia.articles.entities.Article;
 import org.compedia.articles.entities.Comment;
 import org.compedia.articles.repositories.ArticleRatingRepository;
 import org.compedia.articles.repositories.ArticleRepository;
+import org.compedia.articles.repositories.CommentRatingRepository;
 import org.compedia.articles.repositories.CommentRepository;
 import org.compedia.exception.article.ArticleNotFoundException;
 import org.compedia.exception.article.WrongArticleIdFormat;
+import org.compedia.exception.general.MissingArgumentException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
-import org.mockito.Spy;
 
 import java.util.List;
 
@@ -30,17 +31,21 @@ class ArticleServiceTest {
 
     @Mock
     private CommentRepository commentRepository;
+
+    @Mock
+    private CommentRatingRepository commentRatingRepository;
     
-    @Spy
     @InjectMocks
-    private ArticleService articleService;
+    private final ArticleService articleService;
     
     @InjectMocks
-    private CommentService commentService;
+    private final CommentService commentService;
     
     public ArticleServiceTest () {
         MockitoAnnotations.openMocks(this);
-        this.commentService = new CommentService(this.commentRepository, this.articleService);
+        // Manually construct services with mocked repositories to ensure dependencies are non-null
+        this.articleService = spy(new ArticleService(this.articleRepository, this.ratingRepository));
+        this.commentService = new CommentService(this.commentRepository, this.commentRatingRepository, this.articleService);
     }
     
     @DisplayName("Should return all articles when repository provides them")
@@ -61,16 +66,16 @@ class ArticleServiceTest {
       throws ArticleNotFoundException, WrongArticleIdFormat {
         String articleId = "123467";
         when(articleRepository.existsArticleById(articleId)).thenReturn(true);
-        when(ratingRepository.countByArticleIdAndRating(articleId, true)).thenReturn(5);
-        when(ratingRepository.countByArticleIdAndRating(articleId, false)).thenReturn(2);
+        when(ratingRepository.countByArticleIdAndPositive(articleId, true)).thenReturn(5);
+        when(ratingRepository.countByArticleIdAndPositive(articleId, false)).thenReturn(2);
         
-        ArticleRatingDTO result = articleService.getRatingForArticle(articleId);
+        RatingDTO result = articleService.getRatingForArticle(articleId);
         
         assertEquals(5, result.positive());
         assertEquals(2, result.negative());
         verify(articleRepository, times(1)).existsArticleById(articleId);
-        verify(ratingRepository, times(1)).countByArticleIdAndRating(articleId, true);
-        verify(ratingRepository, times(1)).countByArticleIdAndRating(articleId, false);
+        verify(ratingRepository, times(1)).countByArticleIdAndPositive(articleId, true);
+        verify(ratingRepository, times(1)).countByArticleIdAndPositive(articleId, false);
     }
 
     @DisplayName("validateArticleId accepts a valid ID")
@@ -121,7 +126,7 @@ class ArticleServiceTest {
 
     @DisplayName("Should return comments for existing article id")
     @Test
-    void getCommentsForArticleReturnsCommentsForValidId() throws WrongArticleIdFormat {
+    void getCommentsForArticleReturnsCommentsForValidId() throws WrongArticleIdFormat, MissingArgumentException {
         String articleId = "ABC123";
         List<Comment> comments = List.of();
         when(commentRepository.findByArticleId(articleId)).thenReturn(comments);
