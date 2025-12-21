@@ -23,6 +23,18 @@ public class ArticleService {
         return articleRepository.findAll();
     }
     
+    public Article getArticleById (@NonNull String articleId)
+      throws WrongArticleIdFormat, ArticleNotFoundException {
+        this.validateArticleId(articleId);
+        return articleRepository
+          .findById(articleId)
+          .orElseThrow(
+            () -> new ArticleNotFoundException(
+              "Article with id: [" + articleId + "] does not exists."
+            )
+          );
+    }
+    
     public RatingDTO getRatingForArticle (@NonNull String articleId)
       throws ArticleNotFoundException, WrongArticleIdFormat {
         this.validateArticleId(articleId);

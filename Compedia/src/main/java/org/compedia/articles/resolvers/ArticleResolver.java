@@ -9,6 +9,7 @@ import org.compedia.articles.services.CommentService;
 import org.compedia.exception.article.ArticleNotFoundException;
 import org.compedia.exception.article.WrongArticleIdFormat;
 import org.compedia.exception.general.MissingArgumentException;
+import org.springframework.graphql.data.method.annotation.Argument;
 import org.springframework.graphql.data.method.annotation.QueryMapping;
 import org.springframework.graphql.data.method.annotation.SchemaMapping;
 import org.springframework.stereotype.Controller;
@@ -24,6 +25,12 @@ public class ArticleResolver {
     @QueryMapping
     public List<Article> articles () {
         return service.getAllArticles();
+    }
+    
+    @QueryMapping
+    public Article article (@Argument String id)
+      throws WrongArticleIdFormat, ArticleNotFoundException, MissingArgumentException {
+        return service.getArticleById(id);
     }
     
     @SchemaMapping(typeName = "Article", field = "rating")

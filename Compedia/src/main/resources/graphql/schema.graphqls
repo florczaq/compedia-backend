@@ -3,6 +3,7 @@ type Query {
     subjects: [Subject]!
     articles: [Article]!
     comments(articleId: String!): [Comment]!
+    article(id: ID!): Article!
 }
 
 type Subject {
