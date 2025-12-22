@@ -98,7 +98,7 @@ public class AssetsService {
           .anyMatch(ext -> ext.equalsIgnoreCase(normalizedExtension));
         
         if (!allowed) {
-            throw new MissingArgumentException("Unsupported or missing file extension/content type");
+            throw new MissingArgumentException("Unsupported file extension/content type");
         }
         
         String id = UUID.randomUUID().toString();

@@ -17,6 +17,7 @@ type Mutation {
         complexity: String!
     ): String!
     addComment(articleId: ID!, content: String!, userId: ID!): Int!
+    deleteComment(commentId: ID!): Boolean!
 }
 
 type Subject {

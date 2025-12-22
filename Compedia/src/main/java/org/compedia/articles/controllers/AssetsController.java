@@ -27,7 +27,6 @@ public class AssetsController {
         return ResponseEntity.ok().body(body);
     }
     
-    
     @PostMapping(consumes = "multipart/form-data")
     public String uploadAsset (@RequestParam("file") MultipartFile file) throws MissingArgumentException {
         return assetsService.uploadAsset(file);

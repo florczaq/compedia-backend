@@ -43,6 +43,20 @@ public class CommentService {
     }
     
     @Transactional
+    public boolean deleteComment (int commentId) throws EntityNotFoundException {
+        if (!commentRepository.existsById(commentId)) {
+            throw new EntityNotFoundException("Comment not found");
+        }
+        
+        try {
+            commentRepository.deleteById(commentId);
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+    
+    @Transactional
     public int addCommentToArticle (String articleId, String content, String userId)
       throws WrongArticleIdFormat, ArticleNotFoundException, EntityNotFoundException, MissingArgumentException {
         if (articleId == null || articleId.isEmpty()) {

@@ -38,9 +38,13 @@ public class CommentResolver {
       @Argument String articleId,
       @Argument String content,
       @Argument String userId
-    )
-      throws WrongArticleIdFormat, ArticleNotFoundException, EntityNotFoundException, MissingArgumentException {
+    ) throws WrongArticleIdFormat, ArticleNotFoundException, EntityNotFoundException, MissingArgumentException {
         return service.addCommentToArticle(articleId, content, userId);
+    }
+    
+    @MutationMapping
+    public boolean deleteComment (@Argument int commentId) throws EntityNotFoundException {
+        return service.deleteComment(commentId);
     }
     
 }
