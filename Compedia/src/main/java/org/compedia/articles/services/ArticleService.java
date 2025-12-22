@@ -4,13 +4,21 @@ import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import org.compedia.articles.DTO.RatingDTO;
 import org.compedia.articles.entities.Article;
+import org.compedia.articles.entities.Subject;
+import org.compedia.articles.enums.ArticleComplexity;
+import org.compedia.articles.generator.IdGenerator;
 import org.compedia.articles.repositories.ArticleRatingRepository;
 import org.compedia.articles.repositories.ArticleRepository;
+import org.compedia.articles.repositories.SubjectRepository;
 import org.compedia.exception.article.ArticleNotFoundException;
 import org.compedia.exception.article.WrongArticleIdFormat;
+import org.compedia.exception.general.MissingArgumentException;
+import org.compedia.security.authentication.entities.User;
+import org.compedia.security.authentication.repositories.UserRepository;
 import org.springframework.graphql.execution.ErrorType;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -18,6 +26,8 @@ import java.util.List;
 public class ArticleService {
     private final ArticleRepository articleRepository;
     private final ArticleRatingRepository ratingRepository;
+    private final UserRepository userRepository;
+    private final SubjectRepository subjectRepository;
     
     public List<Article> getAllArticles () {
         return articleRepository.findAll();
@@ -44,6 +54,32 @@ public class ArticleService {
         int negative = ratingRepository.countByArticleIdAndPositive(articleId, false);
         return new RatingDTO(positive, negative);
     }
+    
+    
+    public String addArticle (String title, String content, String authorId, int subjectId, String complexity
+    ) throws MissingArgumentException {
+        User user = userRepository
+          .findById(authorId)
+          .orElseThrow(() -> new MissingArgumentException("Author with provided ID not found"));
+        
+        Subject subject = subjectRepository
+          .findById(subjectId)
+          .orElseThrow(() -> new MissingArgumentException("Subject with provided ID not found"));
+        
+        String generatedId;
+        do generatedId = IdGenerator.generateId(6);
+        while (articleRepository.existsArticleById(generatedId));
+        
+        Article article = new Article(
+          generatedId, title, content, LocalDateTime.now(), user,
+          ArticleComplexity.valueOf(complexity), subject
+        );
+        
+        articleRepository.save(article);
+        
+        return generatedId;
+    }
+    
     
     public void validateArticleId (@NonNull String id) throws WrongArticleIdFormat {
         if (!id.matches("^[A-Za-z0-9]{6}$")) {

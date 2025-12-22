@@ -4,12 +4,14 @@ import lombok.RequiredArgsConstructor;
 import org.compedia.articles.DTO.RatingDTO;
 import org.compedia.articles.entities.Article;
 import org.compedia.articles.entities.Comment;
+import org.compedia.articles.enums.ArticleComplexity;
 import org.compedia.articles.services.ArticleService;
 import org.compedia.articles.services.CommentService;
 import org.compedia.exception.article.ArticleNotFoundException;
 import org.compedia.exception.article.WrongArticleIdFormat;
 import org.compedia.exception.general.MissingArgumentException;
 import org.springframework.graphql.data.method.annotation.Argument;
+import org.springframework.graphql.data.method.annotation.MutationMapping;
 import org.springframework.graphql.data.method.annotation.QueryMapping;
 import org.springframework.graphql.data.method.annotation.SchemaMapping;
 import org.springframework.stereotype.Controller;
@@ -21,6 +23,7 @@ import java.util.List;
 public class ArticleResolver {
     private final ArticleService service;
     private final CommentService commentService;
+    private final ArticleService articleService;
     
     @QueryMapping
     public List<Article> articles () {
@@ -31,6 +34,11 @@ public class ArticleResolver {
     public Article article (@Argument String id)
       throws WrongArticleIdFormat, ArticleNotFoundException, MissingArgumentException {
         return service.getArticleById(id);
+    }
+    
+    @QueryMapping
+    public List<ArticleComplexity> complexities () {
+        return List.of(ArticleComplexity.values());
     }
     
     @SchemaMapping(typeName = "Article", field = "rating")
@@ -44,4 +52,14 @@ public class ArticleResolver {
         return commentService.getCommentsForArticle(article.getId());
     }
     
+    @MutationMapping
+    public String addArticle (
+      @Argument String title,
+      @Argument String content,
+      @Argument String authorId,
+      @Argument int subjectId,
+      @Argument String complexity
+    ) throws MissingArgumentException {
+        return articleService.addArticle(title, content, authorId, subjectId, complexity);
+    }
 }

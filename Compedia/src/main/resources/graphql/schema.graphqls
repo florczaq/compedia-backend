@@ -4,10 +4,18 @@ type Query {
     articles: [Article]!
     comments(articleId: String!): [Comment]!
     article(id: ID!): Article!
+    complexities: [ArticleComplexity]!
 }
 
 type Mutation {
     uploadAssetMetadata(id: String!, name: String!, articleId: String!): String
+    addArticle(
+        title: String!
+        content: String!
+        authorId: String!
+        subjectId: Int!
+        complexity: String!
+    ): String!
 }
 
 type Subject {
