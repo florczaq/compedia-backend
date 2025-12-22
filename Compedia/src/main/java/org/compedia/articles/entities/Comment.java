@@ -21,7 +21,7 @@ public class Comment {
     private String content;
     
     @ManyToOne(optional = false, fetch = FetchType.LAZY)
-    @JoinColumn(name = "user_id", referencedColumnName = "id", nullable = false)
+    @JoinColumn(name = "user_id", referencedColumnName = "id")
     private User user;
     
     @Column(name = "date_posted", nullable = false)

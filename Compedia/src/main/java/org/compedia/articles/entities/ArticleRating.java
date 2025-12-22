@@ -17,7 +17,7 @@ public class ArticleRating {
     @JoinColumn(name = "user_id", referencedColumnName = "id", nullable = false)
     private User user;
     
-    @Column(name = "positive")
+    @Column(name = "positive", nullable = false)
     private boolean positive;
     
     @ManyToOne(optional = false, fetch = FetchType.LAZY)

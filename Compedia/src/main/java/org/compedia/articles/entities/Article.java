@@ -31,7 +31,7 @@ public class Article {
     private LocalDateTime datePosted;
     
     @ManyToOne(optional = false, fetch = FetchType.LAZY)
-    @JoinColumn(name = "author_id", referencedColumnName = "id", nullable = false)
+    @JoinColumn(name = "author_id", referencedColumnName = "id")
     private User author;
     
     @Enumerated(EnumType.STRING)
@@ -39,7 +39,7 @@ public class Article {
     private ArticleComplexity complexity;
     
     @ManyToOne(optional = false, fetch = FetchType.LAZY)
-    @JoinColumn(name = "subject_id", referencedColumnName = "id", nullable = false)
+    @JoinColumn(name = "subject_id", referencedColumnName = "id")
     private Subject subject;
     
 }
