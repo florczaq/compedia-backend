@@ -12,6 +12,7 @@ import org.compedia.articles.repositories.ArticleRepository;
 import org.compedia.articles.repositories.SubjectRepository;
 import org.compedia.exception.article.ArticleNotFoundException;
 import org.compedia.exception.article.WrongArticleIdFormat;
+import org.compedia.exception.general.EntityNotFoundException;
 import org.compedia.exception.general.MissingArgumentException;
 import org.compedia.security.authentication.entities.User;
 import org.compedia.security.authentication.repositories.UserRepository;
@@ -57,25 +58,42 @@ public class ArticleService {
     
     
     public String addArticle (String title, String content, String authorId, int subjectId, String complexity
-    ) throws MissingArgumentException {
+    ) throws EntityNotFoundException, MissingArgumentException {
+        
+        if (title == null || title.isBlank()) {
+            throw new MissingArgumentException("Title argument is missing or blank");
+        }
+        if (content == null || content.isBlank()) {
+            throw new MissingArgumentException("Content argument is missing or blank");
+        }
+        if (authorId == null || authorId.isBlank()) {
+            throw new MissingArgumentException("Author ID argument is missing or blank");
+        }
+        
         User user = userRepository
           .findById(authorId)
-          .orElseThrow(() -> new MissingArgumentException("Author with provided ID not found"));
+          .orElseThrow(() -> new EntityNotFoundException("Author with provided ID not found"));
         
         Subject subject = subjectRepository
           .findById(subjectId)
-          .orElseThrow(() -> new MissingArgumentException("Subject with provided ID not found"));
+          .orElseThrow(() -> new EntityNotFoundException("Subject with provided ID not found"));
         
         String generatedId;
         do generatedId = IdGenerator.generateId(6);
         while (articleRepository.existsArticleById(generatedId));
         
-        Article article = new Article(
-          generatedId, title, content, LocalDateTime.now(), user,
-          ArticleComplexity.valueOf(complexity), subject
-        );
+        ArticleComplexity complexityValue;
         
-        articleRepository.save(article);
+        try {
+            complexityValue = ArticleComplexity.valueOf(complexity);
+        } catch (IllegalArgumentException e) {
+            throw new MissingArgumentException("Invalid complexity value provided");
+        }
+        
+        articleRepository.save(new Article(
+          generatedId, title, content, LocalDateTime.now(), user,
+          complexityValue, subject
+        ));
         
         return generatedId;
     }

@@ -9,6 +9,7 @@ import org.compedia.articles.services.ArticleService;
 import org.compedia.articles.services.CommentService;
 import org.compedia.exception.article.ArticleNotFoundException;
 import org.compedia.exception.article.WrongArticleIdFormat;
+import org.compedia.exception.general.EntityNotFoundException;
 import org.compedia.exception.general.MissingArgumentException;
 import org.springframework.graphql.data.method.annotation.Argument;
 import org.springframework.graphql.data.method.annotation.MutationMapping;
@@ -59,7 +60,7 @@ public class ArticleResolver {
       @Argument String authorId,
       @Argument int subjectId,
       @Argument String complexity
-    ) throws MissingArgumentException {
+    ) throws MissingArgumentException, EntityNotFoundException {
         return articleService.addArticle(title, content, authorId, subjectId, complexity);
     }
 }
