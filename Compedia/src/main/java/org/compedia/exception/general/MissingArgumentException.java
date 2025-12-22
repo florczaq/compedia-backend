@@ -8,4 +8,9 @@ public class MissingArgumentException extends CustomException {
       String message, ErrorType errorType, int httpStatusCode) {
         super(message, errorType, httpStatusCode);
     }
+    
+    
+    public MissingArgumentException (String message) {
+        super(message, ErrorType.BAD_REQUEST, 422);
+    }
 }

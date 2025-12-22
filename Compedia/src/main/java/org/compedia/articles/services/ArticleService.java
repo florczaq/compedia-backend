@@ -38,7 +38,7 @@ public class ArticleService {
     public RatingDTO getRatingForArticle (@NonNull String articleId)
       throws ArticleNotFoundException, WrongArticleIdFormat {
         this.validateArticleId(articleId);
-        this.articleExistsCheck(articleId);
+        this.validateArticlePresence(articleId);
         
         int positive = ratingRepository.countByArticleIdAndPositive(articleId, true);
         int negative = ratingRepository.countByArticleIdAndPositive(articleId, false);
@@ -54,7 +54,7 @@ public class ArticleService {
         }
     }
     
-    public void articleExistsCheck (@NonNull String articleId) throws ArticleNotFoundException {
+    public void validateArticlePresence (@NonNull String articleId) throws ArticleNotFoundException {
         if (!articleRepository.existsArticleById(articleId)) {
             throw new ArticleNotFoundException(
               String.format("Article with id: [%s] does not exists.", articleId), ErrorType.NOT_FOUND, 404);

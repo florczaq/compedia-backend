@@ -2,6 +2,7 @@ package org.compedia.articles.entities;
 
 import jakarta.persistence.*;
 import lombok.Getter;
+import lombok.Setter;
 import org.compedia.articles.enums.ArticleComplexity;
 import org.compedia.security.authentication.entities.User;
 
@@ -13,6 +14,7 @@ import java.time.LocalDateTime;
 public class Article {
     @Id
     @Column(name = "id", length = 6, nullable = false)
+    @Setter
     private String id;
 
     @Column(name = "title", length = 200, nullable = false)

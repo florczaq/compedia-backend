@@ -27,7 +27,7 @@ public class CommentService {
         }
         
         articleService.validateArticleId(articleId);
-        articleService.articleExistsCheck(articleId);
+        articleService.validateArticlePresence(articleId);
         
         return commentRepository.findByArticleId(articleId);
     }

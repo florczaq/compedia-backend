@@ -6,6 +6,10 @@ type Query {
     article(id: ID!): Article!
 }
 
+type Mutation {
+    uploadAssetMetadata(id: String!, name: String!, articleId: String!): String
+}
+
 type Subject {
     id: ID!
     name: String!
@@ -42,6 +46,12 @@ type Comment {
     datePosted: String!
     editedAt: String
     rating: Rating!
+}
+
+type AssetMetadata {
+    id: String!
+    name: String!
+    articleId: String!
 }
 
 enum ArticleComplexity {
