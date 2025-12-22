@@ -2,6 +2,7 @@ package org.compedia.articles.entities;
 
 import jakarta.persistence.*;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import org.compedia.security.authentication.entities.User;
 
 import java.time.LocalDateTime;
@@ -9,6 +10,7 @@ import java.time.LocalDateTime;
 @Entity
 @Table(name = "articles_comments", schema = "articles_schema")
 @Getter
+@NoArgsConstructor
 public class Comment {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -31,4 +33,11 @@ public class Comment {
     
     @Column(name = "edited_at")
     private LocalDateTime editedAt;
+    
+    public Comment (String content, User user, Article article) {
+        this.content = content;
+        this.user = user;
+        this.article = article;
+        this.datePosted = LocalDateTime.now();
+    }
 }

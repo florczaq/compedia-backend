@@ -54,7 +54,7 @@ class ArticleServiceTest {
             this.subjectRepository
           ));
         this.commentService = new CommentService(
-          this.commentRepository, this.commentRatingRepository, this.articleService);
+          this.commentRepository, this.commentRatingRepository, this.articleService, this.userRepository);
     }
     
     @DisplayName("Should return all articles when repository provides them")

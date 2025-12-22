@@ -7,8 +7,10 @@ import org.compedia.articles.entities.Comment;
 import org.compedia.articles.services.CommentService;
 import org.compedia.exception.article.ArticleNotFoundException;
 import org.compedia.exception.article.WrongArticleIdFormat;
+import org.compedia.exception.general.EntityNotFoundException;
 import org.compedia.exception.general.MissingArgumentException;
 import org.springframework.graphql.data.method.annotation.Argument;
+import org.springframework.graphql.data.method.annotation.MutationMapping;
 import org.springframework.graphql.data.method.annotation.QueryMapping;
 import org.springframework.graphql.data.method.annotation.SchemaMapping;
 import org.springframework.stereotype.Controller;
@@ -29,6 +31,16 @@ public class CommentResolver {
     @SchemaMapping(typeName = "Comment", field = "rating")
     public RatingDTO getRating (Comment comment) {
         return service.getCommentRating(comment.getId());
+    }
+    
+    @MutationMapping
+    public int addComment (
+      @Argument String articleId,
+      @Argument String content,
+      @Argument String userId
+    )
+      throws WrongArticleIdFormat, ArticleNotFoundException, EntityNotFoundException, MissingArgumentException {
+        return service.addCommentToArticle(articleId, content, userId);
     }
     
 }

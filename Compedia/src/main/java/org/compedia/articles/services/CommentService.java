@@ -1,5 +1,6 @@
 package org.compedia.articles.services;
 
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.compedia.articles.DTO.RatingDTO;
 import org.compedia.articles.entities.Comment;
@@ -7,7 +8,9 @@ import org.compedia.articles.repositories.CommentRatingRepository;
 import org.compedia.articles.repositories.CommentRepository;
 import org.compedia.exception.article.ArticleNotFoundException;
 import org.compedia.exception.article.WrongArticleIdFormat;
+import org.compedia.exception.general.EntityNotFoundException;
 import org.compedia.exception.general.MissingArgumentException;
+import org.compedia.security.authentication.repositories.UserRepository;
 import org.springframework.graphql.execution.ErrorType;
 import org.springframework.stereotype.Service;
 
@@ -19,6 +22,7 @@ public class CommentService {
     private final CommentRepository commentRepository;
     private final CommentRatingRepository commentRatingRepository;
     private final ArticleService articleService;
+    private final UserRepository userRepository;
     
     public List<Comment> getCommentsForArticle (String articleId)
       throws WrongArticleIdFormat, MissingArgumentException, ArticleNotFoundException {
@@ -38,5 +42,28 @@ public class CommentService {
         return new RatingDTO(positive, negative);
     }
     
+    @Transactional
+    public int addCommentToArticle (String articleId, String content, String userId)
+      throws WrongArticleIdFormat, ArticleNotFoundException, EntityNotFoundException, MissingArgumentException {
+        if (articleId == null || articleId.isEmpty()) {
+            throw new MissingArgumentException("articleId argument is required");
+        }
+        
+        if (content == null || content.isEmpty()) {
+            throw new MissingArgumentException("content argument is required");
+        }
+        
+        if (userId == null || userId.isEmpty()) {
+            throw new MissingArgumentException("userId argument is required");
+        }
+        
+        var article = articleService.getArticleById(articleId);
+        var user = userRepository
+          .findById(userId)
+          .orElseThrow(() -> new EntityNotFoundException("User with id " + userId + " not found"));
+        
+        Comment comment = new Comment(content, user, article);
+        return commentRepository.save(comment).getId();
+    }
 }
 
