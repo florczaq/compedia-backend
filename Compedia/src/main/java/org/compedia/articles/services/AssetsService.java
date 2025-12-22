@@ -5,7 +5,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.compedia.articles.entities.AssetMetadata;
 import org.compedia.articles.repositories.ArticleAssetRepository;
-import org.compedia.exception.article.ArticleNotFoundException;
+import org.compedia.exception.general.EntityNotFoundException;
 import org.compedia.exception.general.MissingArgumentException;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -31,7 +31,7 @@ public class AssetsService {
     
     @Transactional
     public void uploadAssetMetadata (String assetId, String name, String articleId)
-      throws MissingArgumentException, ArticleNotFoundException {
+      throws MissingArgumentException, EntityNotFoundException {
         if (assetId == null || assetId.isBlank()) {
             throw new MissingArgumentException("assetId is required");
         }

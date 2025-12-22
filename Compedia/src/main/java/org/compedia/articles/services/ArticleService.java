@@ -10,7 +10,6 @@ import org.compedia.articles.generator.IdGenerator;
 import org.compedia.articles.repositories.ArticleRatingRepository;
 import org.compedia.articles.repositories.ArticleRepository;
 import org.compedia.articles.repositories.SubjectRepository;
-import org.compedia.exception.article.ArticleNotFoundException;
 import org.compedia.exception.article.WrongArticleIdFormat;
 import org.compedia.exception.general.EntityNotFoundException;
 import org.compedia.exception.general.MissingArgumentException;
@@ -35,19 +34,19 @@ public class ArticleService {
     }
     
     public Article getArticleById (@NonNull String articleId)
-      throws WrongArticleIdFormat, ArticleNotFoundException {
+      throws WrongArticleIdFormat, EntityNotFoundException {
         this.validateArticleId(articleId);
         return articleRepository
           .findById(articleId)
           .orElseThrow(
-            () -> new ArticleNotFoundException(
+            () -> new EntityNotFoundException(
               "Article with id: [" + articleId + "] does not exists."
             )
           );
     }
     
     public RatingDTO getRatingForArticle (@NonNull String articleId)
-      throws ArticleNotFoundException, WrongArticleIdFormat {
+      throws WrongArticleIdFormat, EntityNotFoundException {
         this.validateArticleId(articleId);
         this.validateArticlePresence(articleId);
         
@@ -98,6 +97,19 @@ public class ArticleService {
         return generatedId;
     }
     
+    public boolean deleteArticle (@NonNull String articleId)
+      throws WrongArticleIdFormat, EntityNotFoundException {
+        this.validateArticleId(articleId);
+        this.validateArticlePresence(articleId);
+        
+        try {
+            articleRepository.deleteById(articleId);
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+    
     
     public void validateArticleId (@NonNull String id) throws WrongArticleIdFormat {
         if (!id.matches("^[A-Za-z0-9]{6}$")) {
@@ -108,10 +120,11 @@ public class ArticleService {
         }
     }
     
-    public void validateArticlePresence (@NonNull String articleId) throws ArticleNotFoundException {
+    public void validateArticlePresence (@NonNull String articleId)
+      throws EntityNotFoundException {
         if (!articleRepository.existsArticleById(articleId)) {
-            throw new ArticleNotFoundException(
-              String.format("Article with id: [%s] does not exists.", articleId), ErrorType.NOT_FOUND, 404);
+            throw new EntityNotFoundException(
+              String.format("Article with id: [%s] does not exists.", articleId));
         }
     }
     

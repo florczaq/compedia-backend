@@ -6,6 +6,7 @@ import org.compedia.articles.entities.Comment;
 import org.compedia.articles.repositories.*;
 import org.compedia.exception.article.ArticleNotFoundException;
 import org.compedia.exception.article.WrongArticleIdFormat;
+import org.compedia.exception.general.EntityNotFoundException;
 import org.compedia.exception.general.MissingArgumentException;
 import org.compedia.security.authentication.repositories.UserRepository;
 import org.junit.jupiter.api.DisplayName;
@@ -72,7 +73,7 @@ class ArticleServiceTest {
     @DisplayName("Should return article rating when article exists")
     @Test
     void getRatingForArticleReturnsRatingForExistingArticle ()
-      throws ArticleNotFoundException, WrongArticleIdFormat {
+      throws WrongArticleIdFormat, EntityNotFoundException {
         String articleId = "123467";
         when(articleRepository.existsArticleById(articleId)).thenReturn(true);
         when(ratingRepository.countByArticleIdAndPositive(articleId, true)).thenReturn(5);
@@ -145,7 +146,7 @@ class ArticleServiceTest {
     @DisplayName("Should return comments for existing article id")
     @Test
     void getCommentsForArticleReturnsCommentsForValidId ()
-      throws WrongArticleIdFormat, MissingArgumentException, ArticleNotFoundException {
+      throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException {
         String articleId = "ABC123";
         List<Comment> comments = List.of();
         when(commentRepository.findByArticleId(articleId)).thenReturn(comments);

@@ -1,11 +1,9 @@
 package org.compedia.articles.resolvers;
 
-
 import lombok.RequiredArgsConstructor;
 import org.compedia.articles.DTO.RatingDTO;
 import org.compedia.articles.entities.Comment;
 import org.compedia.articles.services.CommentService;
-import org.compedia.exception.article.ArticleNotFoundException;
 import org.compedia.exception.article.WrongArticleIdFormat;
 import org.compedia.exception.general.EntityNotFoundException;
 import org.compedia.exception.general.MissingArgumentException;
@@ -24,7 +22,7 @@ public class CommentResolver {
     
     @QueryMapping
     public List<Comment> comments (@Argument String articleId)
-      throws WrongArticleIdFormat, MissingArgumentException, ArticleNotFoundException {
+      throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException {
         return service.getCommentsForArticle(articleId);
     }
     
@@ -38,7 +36,7 @@ public class CommentResolver {
       @Argument String articleId,
       @Argument String content,
       @Argument String userId
-    ) throws WrongArticleIdFormat, ArticleNotFoundException, EntityNotFoundException, MissingArgumentException {
+    ) throws WrongArticleIdFormat, EntityNotFoundException, MissingArgumentException {
         return service.addCommentToArticle(articleId, content, userId);
     }
     

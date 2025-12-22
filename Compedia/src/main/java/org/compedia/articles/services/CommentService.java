@@ -6,7 +6,6 @@ import org.compedia.articles.DTO.RatingDTO;
 import org.compedia.articles.entities.Comment;
 import org.compedia.articles.repositories.CommentRatingRepository;
 import org.compedia.articles.repositories.CommentRepository;
-import org.compedia.exception.article.ArticleNotFoundException;
 import org.compedia.exception.article.WrongArticleIdFormat;
 import org.compedia.exception.general.EntityNotFoundException;
 import org.compedia.exception.general.MissingArgumentException;
@@ -25,7 +24,7 @@ public class CommentService {
     private final UserRepository userRepository;
     
     public List<Comment> getCommentsForArticle (String articleId)
-      throws WrongArticleIdFormat, MissingArgumentException, ArticleNotFoundException {
+      throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException {
         if (articleId == null || articleId.isEmpty()) {
             throw new MissingArgumentException("articleId argument is required", ErrorType.BAD_REQUEST, 422);
         }
@@ -58,7 +57,7 @@ public class CommentService {
     
     @Transactional
     public int addCommentToArticle (String articleId, String content, String userId)
-      throws WrongArticleIdFormat, ArticleNotFoundException, EntityNotFoundException, MissingArgumentException {
+      throws WrongArticleIdFormat, EntityNotFoundException, MissingArgumentException {
         if (articleId == null || articleId.isEmpty()) {
             throw new MissingArgumentException("articleId argument is required");
         }

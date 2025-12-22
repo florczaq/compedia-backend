@@ -7,7 +7,6 @@ import org.compedia.articles.entities.Comment;
 import org.compedia.articles.enums.ArticleComplexity;
 import org.compedia.articles.services.ArticleService;
 import org.compedia.articles.services.CommentService;
-import org.compedia.exception.article.ArticleNotFoundException;
 import org.compedia.exception.article.WrongArticleIdFormat;
 import org.compedia.exception.general.EntityNotFoundException;
 import org.compedia.exception.general.MissingArgumentException;
@@ -33,7 +32,7 @@ public class ArticleResolver {
     
     @QueryMapping
     public Article article (@Argument String id)
-      throws WrongArticleIdFormat, ArticleNotFoundException, MissingArgumentException {
+      throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException {
         return service.getArticleById(id);
     }
     
@@ -43,13 +42,14 @@ public class ArticleResolver {
     }
     
     @SchemaMapping(typeName = "Article", field = "rating")
-    public RatingDTO getRating (Article article) throws ArticleNotFoundException, WrongArticleIdFormat {
+    public RatingDTO getRating (Article article)
+      throws WrongArticleIdFormat, EntityNotFoundException {
         return service.getRatingForArticle(String.valueOf(article.getId()));
     }
     
     @SchemaMapping(typeName = "Article", field = "comments")
     public List<Comment> getComments (Article article)
-      throws WrongArticleIdFormat, MissingArgumentException, ArticleNotFoundException {
+      throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException {
         return commentService.getCommentsForArticle(article.getId());
     }
     
@@ -63,4 +63,11 @@ public class ArticleResolver {
     ) throws MissingArgumentException, EntityNotFoundException {
         return articleService.addArticle(title, content, authorId, subjectId, complexity);
     }
+    
+    @MutationMapping
+    public boolean deleteArticle (@Argument String articleId)
+      throws WrongArticleIdFormat, EntityNotFoundException {
+        return service.deleteArticle(articleId);
+    }
+    
 }
