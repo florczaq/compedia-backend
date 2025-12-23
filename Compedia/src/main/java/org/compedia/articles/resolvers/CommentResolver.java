@@ -44,5 +44,14 @@ public class CommentResolver {
     public boolean deleteComment (@Argument int commentId) throws EntityNotFoundException {
         return service.deleteComment(commentId);
     }
+
+    @MutationMapping
+    public int rateComment (
+      @Argument int commentId,
+      @Argument String userId,
+      @Argument boolean positive
+    ) throws EntityNotFoundException {
+        return service.rateComment(commentId, userId, positive);
+    }
     
 }

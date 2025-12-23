@@ -70,4 +70,14 @@ public class ArticleResolver {
         return service.deleteArticle(articleId);
     }
     
+    @MutationMapping
+    public String rateArticle (
+      @Argument String articleId,
+      @Argument String userId,
+      @Argument boolean positive
+    ) throws WrongArticleIdFormat, EntityNotFoundException {
+        return service.rateArticle(articleId, userId, positive);
+    }
+    
+    
 }

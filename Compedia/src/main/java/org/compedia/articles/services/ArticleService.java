@@ -4,6 +4,7 @@ import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import org.compedia.articles.DTO.RatingDTO;
 import org.compedia.articles.entities.Article;
+import org.compedia.articles.entities.ArticleRating;
 import org.compedia.articles.entities.Subject;
 import org.compedia.articles.enums.ArticleComplexity;
 import org.compedia.articles.generator.IdGenerator;
@@ -110,6 +111,24 @@ public class ArticleService {
         }
     }
     
+    public String rateArticle (
+      @NonNull String articleId, @NonNull String userId, boolean positive
+    ) throws WrongArticleIdFormat, EntityNotFoundException {
+        this.validateArticleId(articleId);
+        this.validateArticlePresence(articleId);
+        
+        var article = articleRepository
+          .findById(articleId)
+          .orElseThrow(() -> new EntityNotFoundException("Article with provided ID not found"));
+        
+        var user = userRepository
+          .findById(userId)
+          .orElseThrow(() -> new EntityNotFoundException("User with provided ID not found"));
+        
+        ratingRepository.save(new ArticleRating(user, positive, article));
+        
+        return article.getId();
+    }
     
     public void validateArticleId (@NonNull String id) throws WrongArticleIdFormat {
         if (!id.matches("^[A-Za-z0-9]{6}$")) {

@@ -19,6 +19,8 @@ type Mutation {
     deleteArticle(articleId: ID!): Boolean!
     addComment(articleId: ID!, content: String!, userId: ID!): Int!
     deleteComment(commentId: ID!): Boolean!
+    rateArticle(articleId: ID!, userId: ID!, positive: Boolean!): String!
+    rateComment(commentId: Int!, userId: ID!, positive: Boolean!): Int!
 }
 
 type Subject {

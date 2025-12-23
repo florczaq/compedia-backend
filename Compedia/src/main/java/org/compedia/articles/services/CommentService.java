@@ -4,6 +4,7 @@ import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.compedia.articles.DTO.RatingDTO;
 import org.compedia.articles.entities.Comment;
+import org.compedia.articles.entities.CommentRating;
 import org.compedia.articles.repositories.CommentRatingRepository;
 import org.compedia.articles.repositories.CommentRepository;
 import org.compedia.exception.article.WrongArticleIdFormat;
@@ -78,5 +79,22 @@ public class CommentService {
         Comment comment = new Comment(content, user, article);
         return commentRepository.save(comment).getId();
     }
+    
+    @Transactional
+    public int rateComment (int commentId, String userId, boolean positive) throws EntityNotFoundException {
+        if (!commentRepository.existsById(commentId)) {
+            throw new EntityNotFoundException("Comment with provided ID not found");
+        }
+        
+        var user = userRepository
+          .findById(userId)
+          .orElseThrow(() -> new EntityNotFoundException("User with id " + userId + " not found"));
+        
+        var comment = commentRepository.findById(commentId)
+          .orElseThrow(() -> new EntityNotFoundException("Comment with provided ID not found"));
+        
+        commentRatingRepository.save(new CommentRating(user, positive, comment));
+        
+        return commentId;
+    }
 }
-
