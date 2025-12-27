@@ -3,6 +3,7 @@ package org.compedia.articles.entities;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 import org.compedia.security.authentication.entities.User;
 
 import java.time.LocalDateTime;
@@ -10,6 +11,7 @@ import java.time.LocalDateTime;
 @Entity
 @Table(name = "articles_comments", schema = "articles_schema")
 @Getter
+@Setter
 @NoArgsConstructor
 public class Comment {
     @Id

@@ -19,13 +19,17 @@ type Mutation {
     deleteArticle(articleId: ID!): Boolean!
     addComment(articleId: ID!, content: String!, userId: ID!): Int!
     deleteComment(commentId: ID!): Boolean!
-    rateArticle(articleId: ID!, userId: ID!, positive: Boolean!): String!
+    rateArticle(articleId: ID!, userId: String!, positive: Boolean!): String!
     editArticle(
         articleId: ID!
-        title: String
-        content: String
-        complexity: String
+        title: String!
+        content: String!
+        complexity: String!
     ): Article!
+    editComment(
+        commentId: Int!
+        newContent: String!
+    ): Comment!
     rateComment(commentId: Int!, userId: ID!, positive: Boolean!): Int!
 }
 

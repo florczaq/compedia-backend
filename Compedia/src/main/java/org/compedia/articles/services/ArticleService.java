@@ -1,5 +1,6 @@
 package org.compedia.articles.services;
 
+import jakarta.transaction.Transactional;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import org.compedia.articles.DTO.RatingDTO;
@@ -98,6 +99,7 @@ public class ArticleService {
         return generatedId;
     }
     
+    @Transactional
     public boolean deleteArticle (@NonNull String articleId)
       throws WrongArticleIdFormat, EntityNotFoundException {
         this.validateArticleId(articleId);
@@ -148,6 +150,7 @@ public class ArticleService {
     }
     
     
+    @Transactional
     public Article editArticle (String articleId, String title, String content, String complexity)
       throws EntityNotFoundException, WrongArticleIdFormat, MissingArgumentException {
         if (articleId == null || articleId.isBlank()) {

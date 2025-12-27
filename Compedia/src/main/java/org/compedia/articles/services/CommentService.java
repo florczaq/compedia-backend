@@ -14,6 +14,7 @@ import org.compedia.security.authentication.repositories.UserRepository;
 import org.springframework.graphql.execution.ErrorType;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -96,5 +97,22 @@ public class CommentService {
         commentRatingRepository.save(new CommentRating(user, positive, comment));
         
         return commentId;
+    }
+    
+    @Transactional
+    public Comment editComment (int commentId, String newContent)
+      throws EntityNotFoundException, MissingArgumentException {
+        if (newContent == null || newContent.isBlank()) {
+            throw new MissingArgumentException("New content for the comment cannot be null or empty");
+        }
+        
+        var comment = commentRepository
+          .findById(commentId)
+          .orElseThrow(() -> new EntityNotFoundException("Comment with provided ID not found"));
+        
+        comment.setContent(newContent);
+        comment.setEditedAt(LocalDateTime.now());
+        
+        return commentRepository.save(comment);
     }
 }
