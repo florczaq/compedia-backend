@@ -148,4 +148,33 @@ public class ArticleService {
     }
     
     
+    public Article editArticle (String articleId, String title, String content, String complexity)
+      throws EntityNotFoundException, WrongArticleIdFormat, MissingArgumentException {
+        if (articleId == null || articleId.isBlank()) {
+            throw new MissingArgumentException("Article ID is required for editing an article");
+        }
+        
+        validateArticleId(articleId);
+        
+        var article = articleRepository
+          .findById(articleId)
+          .orElseThrow(() -> new EntityNotFoundException("Article with provided ID not found"));
+        
+        if (title != null && !title.isBlank()) {
+            article.setTitle(title);
+        }
+        
+        if (content != null && !content.isBlank()) {
+            article.setContent(content);
+        }
+        if (complexity != null && !complexity.isBlank()) {
+            try {
+                article.setComplexity(ArticleComplexity.valueOf(complexity));
+            } catch (IllegalArgumentException e) {
+                //Ignore
+            }
+        }
+        
+        return articleRepository.save(article);
+    }
 }

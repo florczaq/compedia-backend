@@ -11,6 +11,7 @@ import org.compedia.security.authentication.entities.User;
 import java.time.LocalDateTime;
 
 @Getter
+@Setter
 @Entity
 @Table(name = "articles", schema = "articles_schema")
 @NoArgsConstructor

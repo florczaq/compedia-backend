@@ -20,6 +20,12 @@ type Mutation {
     addComment(articleId: ID!, content: String!, userId: ID!): Int!
     deleteComment(commentId: ID!): Boolean!
     rateArticle(articleId: ID!, userId: ID!, positive: Boolean!): String!
+    editArticle(
+        articleId: ID!
+        title: String
+        content: String
+        complexity: String
+    ): Article!
     rateComment(commentId: Int!, userId: ID!, positive: Boolean!): Int!
 }
 

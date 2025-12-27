@@ -79,5 +79,14 @@ public class ArticleResolver {
         return service.rateArticle(articleId, userId, positive);
     }
     
+    @MutationMapping
+    public Article editArticle (
+      @Argument String articleId,
+      @Argument String title,
+      @Argument String content,
+      @Argument String complexity
+    ) throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException {
+        return service.editArticle(articleId, title, content, complexity);
+    }
     
 }
