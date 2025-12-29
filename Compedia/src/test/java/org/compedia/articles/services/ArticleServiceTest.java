@@ -4,7 +4,6 @@ import org.compedia.articles.DTO.RatingDTO;
 import org.compedia.articles.entities.Article;
 import org.compedia.articles.entities.Comment;
 import org.compedia.articles.repositories.*;
-import org.compedia.exception.article.ArticleNotFoundException;
 import org.compedia.exception.article.WrongArticleIdFormat;
 import org.compedia.exception.general.EntityNotFoundException;
 import org.compedia.exception.general.MissingArgumentException;
@@ -129,14 +128,14 @@ class ArticleServiceTest {
         verifyNoInteractions(ratingRepository);
     }
     
-    @DisplayName("Should throw ArticleNotFoundException when article does not exist")
+    @DisplayName("Should throw EntityNotFoundException when article does not exist")
     @Test
     void getRatingForArticleThrowsExceptionForNonExistingArticle () {
         String articleId = "123456";
         when(articleRepository.existsArticleById(articleId)).thenReturn(false);
         
-        ArticleNotFoundException exception = assertThrows(
-          ArticleNotFoundException.class, () -> articleService.getRatingForArticle(articleId));
+        EntityNotFoundException exception = assertThrows(
+          EntityNotFoundException.class, () -> articleService.getRatingForArticle(articleId));
         
         assertEquals("Article with id: [123456] does not exists.", exception.getMessage());
         verify(articleRepository, times(1)).existsArticleById(articleId);
