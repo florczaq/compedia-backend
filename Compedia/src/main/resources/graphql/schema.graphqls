@@ -5,6 +5,8 @@ type Query {
     comments(articleId: String!): [Comment]!
     article(id: ID!): Article!
     complexities: [ArticleComplexity]!
+    chatSessions(userId: ID!): [ChatSessionInfo!]!
+    chatHistory(sessionId: String!): [Message!]!
 }
 
 type Mutation {
@@ -32,6 +34,12 @@ type Mutation {
     ): Comment!
     rateComment(commentId: Int!, userId: ID!, positive: Boolean!): Int!
 }
+
+type ChatSessionInfo {
+    corespondentName: String!
+    sessionId: String!
+}
+
 
 type Subject {
     id: ID!
@@ -75,6 +83,12 @@ type AssetMetadata {
     id: String!
     name: String!
     articleId: String!
+}
+
+type Message {
+    senderId: ID!
+    content: String!
+    dateSent: String!
 }
 
 enum ArticleComplexity {
