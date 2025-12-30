@@ -9,6 +9,7 @@ import org.compedia.articles.entities.ArticleRating;
 import org.compedia.articles.entities.Subject;
 import org.compedia.articles.enums.ArticleComplexity;
 import org.compedia.articles.generator.IdGenerator;
+import org.compedia.articles.generator.enums.CHARACTERS;
 import org.compedia.articles.repositories.ArticleRatingRepository;
 import org.compedia.articles.repositories.ArticleRepository;
 import org.compedia.articles.repositories.SubjectRepository;
@@ -80,7 +81,7 @@ public class ArticleService {
           .orElseThrow(() -> new EntityNotFoundException("Subject with provided ID not found"));
         
         String generatedId;
-        do generatedId = IdGenerator.generateId(6);
+        do generatedId = IdGenerator.generateId(6, CHARACTERS.ALL);
         while (articleRepository.existsArticleById(generatedId));
         
         ArticleComplexity complexityValue;
