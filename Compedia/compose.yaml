@@ -1,7 +1,6 @@
-version: '3.9'
 services:
   postgres:
-    image: postgres:latest
+    image: postgres:15
     container_name: compedia_db
     env_file:
       - .env
@@ -15,6 +14,7 @@ services:
       - "5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      - ./initdb:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}" ]
       interval: 10s
@@ -39,6 +39,7 @@ services:
       - "15432:80"
     volumes:
       - pgadmin_data:/var/lib/pgadmin
+      - ./initdb:/initdb:rw
     depends_on:
       - postgres
     healthcheck:
@@ -46,6 +47,27 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    restart: unless-stopped
+  server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: compedia_server:latest
+    container_name: compedia_server
+    env_file:
+      - .env
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-default}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "8080:8080"
+    depends_on:
+      - postgres
+      - pgadmin
     restart: unless-stopped
 
 volumes:
