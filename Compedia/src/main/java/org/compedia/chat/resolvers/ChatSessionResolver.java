@@ -25,4 +25,10 @@ public class ChatSessionResolver {
         return chatService.getChatHistoryForSession(sessionId);
     }
     
+    //TODO delete in production, only for testing
+    @QueryMapping
+    public List<String> allChatSessions(){
+        return chatService.getAllChatSessions();
+    }
+    
 }

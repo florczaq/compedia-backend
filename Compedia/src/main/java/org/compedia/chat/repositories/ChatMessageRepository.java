@@ -13,4 +13,7 @@ public interface ChatMessageRepository extends JpaRepository<ChatMessage, Intege
     
     @Query("select c from ChatMessage c where c.sessionId = :sessionId order by c.dateSent desc")
     List<ChatMessage> findBySessionIdOrderByDateSentDesc (String sessionId);
+
+    @Query("select c.sessionId from ChatMessage c group by c.sessionId order by max(c.dateSent) desc")
+    List<String> findAllDistinctSessionIdsOrderedByLastMessageDate ();
 }

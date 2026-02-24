@@ -42,4 +42,8 @@ public class ChatService {
           .toList();
     }
     
+    public List<String> getAllChatSessions () {
+        return chatMessageRepository.findAllDistinctSessionIdsOrderedByLastMessageDate();
+    }
+    
 }

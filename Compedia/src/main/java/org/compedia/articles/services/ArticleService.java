@@ -107,6 +107,7 @@ public class ArticleService {
         this.validateArticlePresence(articleId);
         
         try {
+            //TODO delete assets metadata and ratings related to the article
             articleRepository.deleteById(articleId);
             return true;
         } catch (Exception e) {
