@@ -1,5 +1,6 @@
 package org.compedia.articles.resolvers;
 
+import org.compedia.articles.DTO.PagedArticlesDTO;
 import org.compedia.articles.DTO.RatingDTO;
 import org.compedia.articles.entities.Article;
 import org.compedia.articles.services.ArticleService;
@@ -35,13 +36,13 @@ class ArticleResolverTest {
     @DisplayName("Should return all articles when service provides them")
     @Test
     void articlesReturnsAllArticles () {
-        List<Article> mockArticles = List.of(new Article(), new Article());
-        when(service.getAllArticles()).thenReturn(mockArticles);
+        PagedArticlesDTO mockArticlesDTO = new PagedArticlesDTO(List.of(new Article(), new Article()), 0, 10, 2, 1);
+        when(service.getAllArticles(0, 10, "id", true)).thenReturn(mockArticlesDTO);
         
-        List<Article> result = resolver.articles();
+        PagedArticlesDTO result = resolver.articles(0, 10, "id", true);
         
-        assertEquals(mockArticles, result);
-        verify(service, times(1)).getAllArticles();
+        assertEquals(mockArticlesDTO, result);
+        verify(service, times(1)).getAllArticles(0, 10, "id", true);
     }
     
     @DisplayName("Should return rating for article via resolver")

@@ -1,6 +1,7 @@
 package org.compedia.articles.resolvers;
 
 import lombok.RequiredArgsConstructor;
+import org.compedia.articles.DTO.PagedArticlesDTO;
 import org.compedia.articles.DTO.PagedCommentsDTO;
 import org.compedia.articles.DTO.RatingDTO;
 import org.compedia.articles.entities.Article;
@@ -26,12 +27,15 @@ public class ArticleResolver {
     private final ArticleService articleService;
     
     @QueryMapping
-    public List<Article> articles () {
-        return service.getAllArticles();
+    public PagedArticlesDTO articles (
+      @Argument int page,
+      @Argument int size,
+      @Argument String sortBy,
+      @Argument boolean ascending
+    ) {
+        return service.getAllArticles(page, size, sortBy, ascending);
     }
     
-    
-    //TODO add pagination
     @QueryMapping
     public Article article (@Argument String id)
       throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException {

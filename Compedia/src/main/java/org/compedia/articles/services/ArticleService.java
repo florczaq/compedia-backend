@@ -3,6 +3,7 @@ package org.compedia.articles.services;
 import jakarta.transaction.Transactional;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
+import org.compedia.articles.DTO.PagedArticlesDTO;
 import org.compedia.articles.DTO.RatingDTO;
 import org.compedia.articles.entities.Article;
 import org.compedia.articles.entities.ArticleRating;
@@ -10,6 +11,7 @@ import org.compedia.articles.entities.Subject;
 import org.compedia.articles.enums.ArticleComplexity;
 import org.compedia.articles.generator.IdGenerator;
 import org.compedia.articles.generator.enums.CHARACTERS;
+import org.compedia.articles.mappers.ArticlesMapper;
 import org.compedia.articles.repositories.ArticleRatingRepository;
 import org.compedia.articles.repositories.ArticleRepository;
 import org.compedia.articles.repositories.SubjectRepository;
@@ -18,11 +20,13 @@ import org.compedia.exception.general.EntityNotFoundException;
 import org.compedia.exception.general.MissingArgumentException;
 import org.compedia.security.authentication.entities.User;
 import org.compedia.security.authentication.repositories.UserRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.graphql.execution.ErrorType;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
-import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -32,8 +36,17 @@ public class ArticleService {
     private final UserRepository userRepository;
     private final SubjectRepository subjectRepository;
     
-    public List<Article> getAllArticles () {
-        return articleRepository.findAll();
+    public PagedArticlesDTO getAllArticles (int page, int size, String sortBy, boolean ascending) {
+        Page<Article> articlesPage = articleRepository.findAllArticles(
+          PageRequest.of(
+            page, size,
+            ascending
+            ? Sort.by(sortBy).ascending()
+            : Sort.by(sortBy).descending()
+          )
+        );
+        
+        return ArticlesMapper.toPagedArticlesDTO(articlesPage);
     }
     
     public Article getArticleById (@NonNull String articleId)

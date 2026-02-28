@@ -1,5 +1,7 @@
 package org.compedia.articles.services;
 
+import org.compedia.articles.DTO.PagedArticlesDTO;
+import org.compedia.articles.DTO.PagedCommentsDTO;
 import org.compedia.articles.DTO.RatingDTO;
 import org.compedia.articles.entities.Article;
 import org.compedia.articles.entities.Comment;
@@ -15,8 +17,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import org.compedia.articles.DTO.PagedCommentsDTO;
 import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
 import java.util.List;
@@ -65,12 +67,13 @@ class ArticleServiceTest {
     @Test
     void getAllArticlesReturnsAllArticles () {
         List<Article> mockArticles = List.of(new Article(), new Article());
-        when(articleRepository.findAll()).thenReturn(mockArticles);
+        PagedArticlesDTO mockArticlesDTO = new PagedArticlesDTO(mockArticles, 0, 10, 2, 1);
+        when(articleRepository.findAllArticles(any(Pageable.class))).thenReturn(new PageImpl<>(mockArticles, PageRequest.of(0, 10), 2));
         
-        List<Article> result = articleService.getAllArticles();
+        PagedArticlesDTO result = articleService.getAllArticles(0, 10, "id", true);
         
-        assertEquals(mockArticles, result);
-        verify(articleRepository, times(1)).findAll();
+        assertEquals(mockArticlesDTO, result);
+        verify(articleRepository, times(1)).findAllArticles(any(Pageable.class));
     }
     
     @DisplayName("Should return article rating when article exists")

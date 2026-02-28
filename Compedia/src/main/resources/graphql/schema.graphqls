@@ -1,7 +1,7 @@
 # noinspection GraphQLTypeRedefinition
 type Query {
     subjects: [Subject]!
-    articles: [Article]!
+    articles( page: Int!, size: Int!, sortBy: String!, ascending: Boolean!): PagedArticles!
     comments(articleId: String!, page: Int!, size: Int!, sortBy: String!, ascending: Boolean!): PagedComments!
     article(id: String!): Article!
     complexities: [ArticleComplexity]!
@@ -87,6 +87,15 @@ type PagedComments {
     totalElements: Int!
     totalPages: Int!
 }
+
+type PagedArticles {
+    articles: [Article!]!
+    page: Int!
+    size: Int!
+    totalElements: Int!
+    totalPages: Int!
+}
+
 
 type AssetMetadata {
     id: String!

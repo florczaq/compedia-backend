@@ -30,34 +30,37 @@ public class CommentService {
     private final ArticleService articleService;
     private final UserRepository userRepository;
     
+    //TODO exceptions for invalid page and size parameters
     public PagedCommentsDTO getCommentsForArticle (
       String articleId, int page, int size, String sortBy, boolean ascending)
       throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException {
+        // Validate article ID presence
         if (articleId == null || articleId.isEmpty()) {
             throw new MissingArgumentException("articleId argument is required", ErrorType.BAD_REQUEST, 422);
         }
         
+        // Validate article ID format and existence
         articleService.validateArticleId(articleId);
         articleService.validateArticlePresence(articleId);
         
         Page<Comment> result;
         
+        // Special handling for sorting by rating, as it is not a direct field of Comment entity
         if ("rating".equalsIgnoreCase(sortBy)) {
             Pageable pageable = PageRequest.of(page, size);
-            if (ascending) {
-                result = commentRepository.findCommentsByArticleIdOrderByRatingAsc(articleId, pageable);
-            } else {
-                result = commentRepository.findCommentsByArticleIdOrderByRatingDesc(articleId, pageable);
-            }
-        } else {
-            Pageable commentsPageable = PageRequest.of(
-              page, size,
-              ascending
-              ? Sort.by(sortBy).ascending()
-              : Sort.by(sortBy).descending()
-            );
-            result = commentRepository.findCommentsByArticleId(articleId, commentsPageable);
+            result = ascending ? commentRepository.findCommentsByArticleIdOrderByRatingAsc(articleId, pageable)
+                               : commentRepository.findCommentsByArticleIdOrderByRatingDesc(articleId, pageable);
+            return CommentsMapper.toPagedComments(result);
         }
+        
+        // For other fields
+        Pageable commentsPageable = PageRequest.of(
+          page, size,
+          ascending
+          ? Sort.by(sortBy).ascending()
+          : Sort.by(sortBy).descending()
+        );
+        result = commentRepository.findCommentsByArticleId(articleId, commentsPageable);
         
         return CommentsMapper.toPagedComments(result);
     }
