@@ -1,6 +1,7 @@
 package org.compedia.articles.resolvers;
 
 import lombok.RequiredArgsConstructor;
+import org.compedia.articles.DTO.PagedCommentsDTO;
 import org.compedia.articles.DTO.RatingDTO;
 import org.compedia.articles.entities.Comment;
 import org.compedia.articles.services.CommentService;
@@ -13,17 +14,20 @@ import org.springframework.graphql.data.method.annotation.QueryMapping;
 import org.springframework.graphql.data.method.annotation.SchemaMapping;
 import org.springframework.stereotype.Controller;
 
-import java.util.List;
-
 @Controller
 @RequiredArgsConstructor
 public class CommentResolver {
     private final CommentService service;
     
     @QueryMapping
-    public List<Comment> comments (@Argument String articleId)
-      throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException {
-        return service.getCommentsForArticle(articleId);
+    public PagedCommentsDTO comments (
+      @Argument String articleId,
+      @Argument int page,
+      @Argument int size,
+      @Argument String sortBy,
+      @Argument boolean ascending
+    ) throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException {
+        return service.getCommentsForArticle(articleId, page, size, sortBy, ascending);
     }
     
     @SchemaMapping(typeName = "Comment", field = "rating")

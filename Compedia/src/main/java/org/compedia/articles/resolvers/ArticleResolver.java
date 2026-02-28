@@ -1,9 +1,9 @@
 package org.compedia.articles.resolvers;
 
 import lombok.RequiredArgsConstructor;
+import org.compedia.articles.DTO.PagedCommentsDTO;
 import org.compedia.articles.DTO.RatingDTO;
 import org.compedia.articles.entities.Article;
-import org.compedia.articles.entities.Comment;
 import org.compedia.articles.enums.ArticleComplexity;
 import org.compedia.articles.services.ArticleService;
 import org.compedia.articles.services.CommentService;
@@ -30,6 +30,8 @@ public class ArticleResolver {
         return service.getAllArticles();
     }
     
+    
+    //TODO add pagination
     @QueryMapping
     public Article article (@Argument String id)
       throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException {
@@ -48,9 +50,12 @@ public class ArticleResolver {
     }
     
     @SchemaMapping(typeName = "Article", field = "comments")
-    public List<Comment> getComments (Article article)
+    public PagedCommentsDTO getComments (
+      Article article, @Argument int page, @Argument int size, @Argument String sortBy,
+      @Argument boolean ascending
+    )
       throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException {
-        return commentService.getCommentsForArticle(article.getId());
+        return commentService.getCommentsForArticle(article.getId(), page, size, sortBy, ascending);
     }
     
     @MutationMapping

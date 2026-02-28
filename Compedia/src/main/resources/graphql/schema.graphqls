@@ -2,8 +2,8 @@
 type Query {
     subjects: [Subject]!
     articles: [Article]!
-    comments(articleId: String!): [Comment]!
-    article(id: ID!): Article!
+    comments(articleId: String!, page: Int!, size: Int!, sortBy: String!, ascending: Boolean!): PagedComments!
+    article(id: String!): Article!
     complexities: [ArticleComplexity]!
     chatSessions(userId: ID!): [ChatSessionInfo!]!
     chatHistory(sessionId: String!): [Message!]!
@@ -63,7 +63,7 @@ type Article {
     complexity: ArticleComplexity!
     subject: Subject!
     rating: Rating!
-    comments: [Comment]!
+    comments(page: Int!, size: Int!, sortBy: String!, ascending: Boolean!): PagedComments!
 }
 
 type Rating {
@@ -78,6 +78,14 @@ type Comment {
     datePosted: String!
     editedAt: String
     rating: Rating!
+}
+
+type PagedComments {
+    comments: [Comment!]!
+    page: Int!
+    size: Int!
+    totalElements: Int!
+    totalPages: Int!
 }
 
 type AssetMetadata {

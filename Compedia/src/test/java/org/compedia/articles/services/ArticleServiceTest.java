@@ -9,16 +9,23 @@ import org.compedia.exception.general.EntityNotFoundException;
 import org.compedia.exception.general.MissingArgumentException;
 import org.compedia.security.authentication.repositories.UserRepository;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.InjectMocks;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
-import org.mockito.MockitoAnnotations;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import org.compedia.articles.DTO.PagedCommentsDTO;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
+@ExtendWith(MockitoExtension.class)
 class ArticleServiceTest {
     
     @Mock
@@ -39,15 +46,12 @@ class ArticleServiceTest {
     @Mock
     private CommentRatingRepository commentRatingRepository;
     
-    @InjectMocks
-    private final ArticleService articleService;
+    private ArticleService articleService;
     
-    @InjectMocks
-    private final CommentService commentService;
+    private CommentService commentService;
     
-    public ArticleServiceTest () {
-        MockitoAnnotations.openMocks(this);
-        // Manually construct services with mocked repositories to ensure dependencies are non-null
+    @BeforeEach
+    void setUp() {
         this.articleService = spy(
           new ArticleService(
             this.articleRepository, this.ratingRepository, this.userRepository,
@@ -147,15 +151,17 @@ class ArticleServiceTest {
     void getCommentsForArticleReturnsCommentsForValidId ()
       throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException {
         String articleId = "ABC123";
-        List<Comment> comments = List.of();
-        when(commentRepository.findByArticleId(articleId)).thenReturn(comments);
+        PagedCommentsDTO comments = new PagedCommentsDTO(List.of(new Comment(), new Comment()), 0, 2, 2, 1);
+        when(commentRepository.findCommentsByArticleId(eq(articleId), any(Pageable.class)))
+          .thenReturn(new PageImpl<>(comments.comments()));
+        
         when(articleRepository.existsArticleById(articleId)).thenReturn(true);
         
-        List<Comment> result = commentService.getCommentsForArticle(articleId);
+        PagedCommentsDTO result = commentService.getCommentsForArticle(articleId, 0, 5, "id", true);
         
         assertEquals(comments, result);
         verify(articleService, times(1)).validateArticleId(articleId);
-        verify(commentRepository, times(1)).findByArticleId(articleId);
+        verify(commentRepository, times(1)).findCommentsByArticleId(eq(articleId), any(Pageable.class));
     }
     
     @DisplayName("Should throw WrongArticleIdFormat when article id format is invalid")
@@ -163,7 +169,8 @@ class ArticleServiceTest {
     void getCommentsForArticleThrowsWrongArticleIdFormatForInvalidId () throws WrongArticleIdFormat {
         String invalidId = "abc-123";
         
-        assertThrows(WrongArticleIdFormat.class, () -> commentService.getCommentsForArticle(invalidId));
+        assertThrows(
+          WrongArticleIdFormat.class, () -> commentService.getCommentsForArticle(invalidId, 0, 0, "id", true));
         verify(articleService, times(1)).validateArticleId(invalidId);
         verifyNoInteractions(commentRepository);
     }
@@ -171,8 +178,10 @@ class ArticleServiceTest {
     @DisplayName("Should throw MissingArgumentException when article id is empty")
     @Test
     void getCommentsForArticleThrowsNPEWhenIdIsNull () {
-        assertThrows(MissingArgumentException.class, () -> commentService.getCommentsForArticle(null));
-        assertThrows(MissingArgumentException.class, () -> commentService.getCommentsForArticle(""));
+        assertThrows(
+          MissingArgumentException.class, () -> commentService.getCommentsForArticle(null, 0, 0, "id", true));
+        assertThrows(
+          MissingArgumentException.class, () -> commentService.getCommentsForArticle("", 0, 0, "id", true));
         verifyNoInteractions(articleService, commentRepository);
     }
 }

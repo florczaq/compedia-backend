@@ -1,5 +1,6 @@
 package org.compedia.articles.resolvers;
 
+import org.compedia.articles.DTO.PagedCommentsDTO;
 import org.compedia.articles.DTO.RatingDTO;
 import org.compedia.articles.entities.Comment;
 import org.compedia.articles.services.CommentService;
@@ -17,37 +18,37 @@ import static org.mockito.Mockito.*;
 class CommentResolverTest {
     @Mock
     private CommentService service;
-
+    
     @InjectMocks
     private CommentResolver resolver;
-
-    public CommentResolverTest() {
+    
+    public CommentResolverTest () {
         MockitoAnnotations.openMocks(this);
     }
-
+    
     @DisplayName("Should return list of comments from service")
     @Test
-    void commentsDelegatesToService() throws Exception {
-        List<Comment> comments = List.of(new Comment(), new Comment());
-        when(service.getCommentsForArticle("ABC123")).thenReturn(comments);
-
-        List<Comment> result = resolver.comments("ABC123");
-
+    void commentsDelegatesToService () throws Exception {
+        PagedCommentsDTO comments = new PagedCommentsDTO(List.of(new Comment(), new Comment()), 0, 0, 0, 0);
+        when(service.getCommentsForArticle("ABC123", 0, 0, "", true)).thenReturn(comments);
+        
+        PagedCommentsDTO result = resolver.comments("ABC123", 0, 0, "", true);
+        
         assertEquals(comments, result);
-        verify(service, times(1)).getCommentsForArticle("ABC123");
+        verify(service, times(1)).getCommentsForArticle("ABC123", 0, 0, "", true);
     }
-
+    
     @DisplayName("Should return rating DTO for a comment")
     @Test
-    void getRatingReturnsRatingDTO() {
+    void getRatingReturnsRatingDTO () {
         Comment comment = new Comment();
         comment.setId(42);
-
+        
         RatingDTO rating = new RatingDTO(2, 0);
         when(service.getCommentRating(comment.getId())).thenReturn(rating);
-
+        
         RatingDTO result = resolver.getRating(comment);
-
+        
         assertEquals(2, result.positive());
         assertEquals(0, result.negative());
         verify(service, times(1)).getCommentRating(comment.getId());

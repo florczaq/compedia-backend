@@ -2,20 +2,25 @@ package org.compedia.articles.services;
 
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.compedia.articles.DTO.PagedCommentsDTO;
 import org.compedia.articles.DTO.RatingDTO;
 import org.compedia.articles.entities.Comment;
 import org.compedia.articles.entities.CommentRating;
+import org.compedia.articles.mappers.CommentsMapper;
 import org.compedia.articles.repositories.CommentRatingRepository;
 import org.compedia.articles.repositories.CommentRepository;
 import org.compedia.exception.article.WrongArticleIdFormat;
 import org.compedia.exception.general.EntityNotFoundException;
 import org.compedia.exception.general.MissingArgumentException;
 import org.compedia.security.authentication.repositories.UserRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.graphql.execution.ErrorType;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
-import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -25,7 +30,8 @@ public class CommentService {
     private final ArticleService articleService;
     private final UserRepository userRepository;
     
-    public List<Comment> getCommentsForArticle (String articleId)
+    public PagedCommentsDTO getCommentsForArticle (
+      String articleId, int page, int size, String sortBy, boolean ascending)
       throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException {
         if (articleId == null || articleId.isEmpty()) {
             throw new MissingArgumentException("articleId argument is required", ErrorType.BAD_REQUEST, 422);
@@ -34,7 +40,26 @@ public class CommentService {
         articleService.validateArticleId(articleId);
         articleService.validateArticlePresence(articleId);
         
-        return commentRepository.findByArticleId(articleId);
+        Page<Comment> result;
+        
+        if ("rating".equalsIgnoreCase(sortBy)) {
+            Pageable pageable = PageRequest.of(page, size);
+            if (ascending) {
+                result = commentRepository.findCommentsByArticleIdOrderByRatingAsc(articleId, pageable);
+            } else {
+                result = commentRepository.findCommentsByArticleIdOrderByRatingDesc(articleId, pageable);
+            }
+        } else {
+            Pageable commentsPageable = PageRequest.of(
+              page, size,
+              ascending
+              ? Sort.by(sortBy).ascending()
+              : Sort.by(sortBy).descending()
+            );
+            result = commentRepository.findCommentsByArticleId(articleId, commentsPageable);
+        }
+        
+        return CommentsMapper.toPagedComments(result);
     }
     
     public RatingDTO getCommentRating (int commentId) {
