@@ -40,21 +40,30 @@ public class ArticleService {
     private final UserRepository userRepository;
     private final SubjectRepository subjectRepository;
     
-    public PagedArticlesDTO getAllArticles (int page, int size, String sortBy, boolean ascending)
+    public PagedArticlesDTO getAllArticles (int page, int size, String sortBy, Boolean ascending)
       throws IllegalArgumentCustomException {
         if (page < 0 || size <= 0) {
-            throw new IllegalArgumentCustomException("Page must be non-negative and size must be a positive integer.");
+            throw new IllegalArgumentCustomException(
+              "Page must be non-negative and size must be a positive integer.");
         }
         
         try {
+            // If sortBy is not provided, default to unsorted.
+            Sort sort = Sort.unsorted();
+            if (sortBy != null && !sortBy.isBlank()) {
+                ascending = ascending == null || ascending; // Set default to true if sortBy is provided but ascending is null
+                
+                sort = ascending
+                       ? Sort.by(sortBy).ascending()
+                       : Sort.by(sortBy).descending();
+            }
+            
             Page<Article> articlesPage = articleRepository.findAllArticles(
               PageRequest.of(
-                page, size,
-                ascending
-                ? Sort.by(sortBy).ascending()
-                : Sort.by(sortBy).descending()
+                page, size, sort
               )
             );
+            
             return ArticlesMapper.toPagedArticlesDTO(articlesPage);
         } catch (InvalidDataAccessApiUsageException e) {
             throw new IllegalArgumentCustomException(

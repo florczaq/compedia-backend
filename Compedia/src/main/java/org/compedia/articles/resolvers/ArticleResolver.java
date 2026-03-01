@@ -31,8 +31,8 @@ public class ArticleResolver {
     public PagedArticlesDTO articles (
       @Argument int page,
       @Argument int size,
-      @Argument String sortBy,
-      @Argument boolean ascending
+      @Argument String sortBy, // Optional, defaults to unsorted
+      @Argument Boolean ascending // Optional, defaults to true if sortBy is provided, otherwise ignored
     ) throws IllegalArgumentCustomException {
         return service.getAllArticles(page, size, sortBy, ascending);
     }
@@ -57,7 +57,7 @@ public class ArticleResolver {
     @SchemaMapping(typeName = "Article", field = "comments")
     public PagedCommentsDTO getComments (
       Article article, @Argument int page, @Argument int size, @Argument String sortBy,
-      @Argument boolean ascending
+      @Argument Boolean ascending
     )
       throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException, IllegalArgumentCustomException {
         return commentService.getCommentsForArticle(article.getId(), page, size, sortBy, ascending);

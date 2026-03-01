@@ -31,14 +31,14 @@ public class CommentService {
     private final CommentRatingRepository commentRatingRepository;
     private final ArticleService articleService;
     private final UserRepository userRepository;
-
+    
     public PagedCommentsDTO getCommentsForArticle (
-      String articleId, int page, int size, String sortBy, boolean ascending)
+      String articleId, int page, int size, String sortBy, Boolean ascending)
       throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException, IllegalArgumentCustomException {
         if (page < 0 || size <= 0) {
-            throw new IllegalArgumentCustomException("Page must be non-negative and size must be a positive integer.");
+            throw new IllegalArgumentCustomException(
+              "Page must be non-negative and size must be a positive integer.");
         }
-        
         
         // Validate article ID presence
         if (articleId == null || articleId.isEmpty()) {
@@ -52,13 +52,21 @@ public class CommentService {
         Page<Comment> result;
         
         try {
+            // If sortBy is not provided, default to unsorted.
+            if (sortBy == null || sortBy.isBlank()) {
+                Pageable pageable = PageRequest.of(page, size);
+                result = commentRepository.findCommentsByArticleId(articleId, pageable);
+                return CommentsMapper.toPagedComments(result);
+            }
+            
+            ascending = ascending == null || ascending; // Set default to true if sortBy is provided but ascending is null
+            
             // Special handling for sorting by rating, as it is not a direct field of Comment entity
             if ("rating".equalsIgnoreCase(sortBy)) {
                 Pageable pageable = PageRequest.of(page, size);
-                result = ascending ? commentRepository.findCommentsByArticleIdOrderByRatingAsc(
-                  articleId, pageable)
-                                   : commentRepository.findCommentsByArticleIdOrderByRatingDesc(
-                                     articleId, pageable);
+                result = ascending
+                         ? commentRepository.findCommentsByArticleIdOrderByRatingAsc(articleId, pageable)
+                         : commentRepository.findCommentsByArticleIdOrderByRatingDesc(articleId, pageable);
                 return CommentsMapper.toPagedComments(result);
             }
             
@@ -70,6 +78,7 @@ public class CommentService {
               : Sort.by(sortBy).descending()
             );
             result = commentRepository.findCommentsByArticleId(articleId, commentsPageable);
+            
         } catch (InvalidDataAccessApiUsageException e) {
             throw new IllegalArgumentCustomException(
               "Sorting parameter is invalid. Allowed values: id, content, datePosted, editedAt, rating.");

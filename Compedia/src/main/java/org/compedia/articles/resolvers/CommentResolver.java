@@ -25,8 +25,8 @@ public class CommentResolver {
       @Argument String articleId,
       @Argument int page,
       @Argument int size,
-      @Argument String sortBy,
-      @Argument boolean ascending
+      @Argument String sortBy, // Optional, defaults to unsorted
+      @Argument Boolean ascending // Optional, defaults to true if sortBy is provided, otherwise ignored
     )
       throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException, IllegalArgumentCustomException {
         return service.getCommentsForArticle(articleId, page, size, sortBy, ascending);

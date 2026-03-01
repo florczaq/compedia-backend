@@ -174,7 +174,7 @@ class ArticleServiceTest {
         String invalidId = "abc-123";
         
         assertThrows(
-          WrongArticleIdFormat.class, () -> commentService.getCommentsForArticle(invalidId, 0, 0, "id", true));
+          WrongArticleIdFormat.class, () -> commentService.getCommentsForArticle(invalidId, 0, 1, "id", true));
         verify(articleService, times(1)).validateArticleId(invalidId);
         verifyNoInteractions(commentRepository);
     }
@@ -183,9 +183,9 @@ class ArticleServiceTest {
     @Test
     void getCommentsForArticleThrowsNPEWhenIdIsNull () {
         assertThrows(
-          MissingArgumentException.class, () -> commentService.getCommentsForArticle(null, 0, 0, "id", true));
+          MissingArgumentException.class, () -> commentService.getCommentsForArticle(null, 0, 1, "id", true));
         assertThrows(
-          MissingArgumentException.class, () -> commentService.getCommentsForArticle("", 0, 0, "id", true));
+          MissingArgumentException.class, () -> commentService.getCommentsForArticle("", 0, 1, "id", true));
         verifyNoInteractions(articleService, commentRepository);
     }
 }
