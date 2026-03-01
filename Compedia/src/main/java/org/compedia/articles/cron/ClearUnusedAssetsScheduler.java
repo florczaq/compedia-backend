@@ -24,16 +24,20 @@ import java.util.stream.Stream;
 public class ClearUnusedAssetsScheduler {
     private final ArticleAssetRepository articleAssetRepository;
     
+    // Delete assets that are not referenced in the database. Runs on the first day of every month at midnight.
     @Scheduled(cron = "0 0 0 1 * ?")
     public void clearUnusedAssets () {
         log.info("Scheduler started: clearUnusedAssets");
         AtomicInteger counter = new AtomicInteger();
         
+        // Get all asset IDs from the database
         List<String> savedIds = articleAssetRepository
           .findAll()
           .stream()
           .map(AssetMetadata::getId)
           .toList();
+        
+        // Get all asset IDs from the file system and delete those that are not in the database
         List<String> storedIds = this.getIdsOfStoredAssets();
         for (String storedId : storedIds) {
             if (!savedIds.contains(storedId)) {
@@ -41,12 +45,14 @@ public class ClearUnusedAssetsScheduler {
                 try (Stream<Path> stream = Files.list(assetsDir)) {
                     stream
                       .filter(Files::isRegularFile)
+                      // Match files that have the same base name as the storedId (ignoring extension)
                       .filter(p -> {
                           String name = p.getFileName().toString();
                           int idx = name.lastIndexOf('.');
                           String base = idx > 0 ? name.substring(0, idx) : name;
                           return storedId.equals(base);
                       })
+                      // Delete the file and increment the counter if deletion was successful
                       .forEach(p -> {
                           try {
                               Files.deleteIfExists(p);
@@ -55,6 +61,7 @@ public class ClearUnusedAssetsScheduler {
                               // Log error if needed
                           }
                       });
+                    
                 } catch (IOException e) {
                     log.error("Cron unable to clear unused assets: {}", e.getMessage());
                 }
@@ -72,6 +79,7 @@ public class ClearUnusedAssetsScheduler {
             return stream
               .filter(Files::isRegularFile)
               .map(p -> p.getFileName().toString())
+              // Remove file extension to get the base name (ID)
               .map(name -> {
                   int idx = name.lastIndexOf('.');
                   return idx > 0 ? name.substring(0, idx) : name;

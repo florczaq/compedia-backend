@@ -42,51 +42,22 @@ public class ArticleService {
     
     public PagedArticlesDTO getAllArticles (int page, int size, String sortBy, Boolean ascending)
       throws IllegalArgumentCustomException {
-        if (page < 0 || size <= 0) {
-            throw new IllegalArgumentCustomException(
-              "Page must be non-negative and size must be a positive integer.");
-        }
+        validatePaginationParameters(page, size);
         
-        try {
-            // If sortBy is not provided, default to unsorted.
-            Sort sort = Sort.unsorted();
-            if (sortBy != null && !sortBy.isBlank()) {
-                ascending = ascending == null || ascending; // Set default to true if sortBy is provided but ascending is null
-                
-                sort = ascending
-                       ? Sort.by(sortBy).ascending()
-                       : Sort.by(sortBy).descending();
-            }
-            
-            Page<Article> articlesPage = articleRepository.findAllArticles(
-              PageRequest.of(
-                page, size, sort
-              )
-            );
-            
-            return ArticlesMapper.toPagedArticlesDTO(articlesPage);
-        } catch (InvalidDataAccessApiUsageException e) {
-            throw new IllegalArgumentCustomException(
-              "Sorting parameter is invalid. Allowed values: id, title, datePosted, complexity.");
-        }
+        Page<Article> articlesPage = fetchArticlesWithSorting(page, size, sortBy, ascending);
+        return ArticlesMapper.toPagedArticlesDTO(articlesPage);
     }
     
     public Article getArticleById (@NonNull String articleId)
       throws WrongArticleIdFormat, EntityNotFoundException {
-        this.validateArticleId(articleId);
-        return articleRepository
-          .findById(articleId)
-          .orElseThrow(
-            () -> new EntityNotFoundException(
-              "Article with id: [" + articleId + "] does not exists."
-            )
-          );
+        validateArticleId(articleId);
+        return findArticleById(articleId);
     }
     
     public RatingDTO getRatingForArticle (@NonNull String articleId)
       throws WrongArticleIdFormat, EntityNotFoundException {
-        this.validateArticleId(articleId);
-        this.validateArticlePresence(articleId);
+        validateArticleId(articleId);
+        validateArticlePresence(articleId);
         
         int positive = ratingRepository.countByArticleIdAndPositive(articleId, true);
         int negative = ratingRepository.countByArticleIdAndPositive(articleId, false);
@@ -96,36 +67,12 @@ public class ArticleService {
     
     public String addArticle (String title, String content, String authorId, int subjectId, String complexity
     ) throws EntityNotFoundException, MissingArgumentException {
+        validateAddArticleParameters(title, content, authorId);
         
-        if (title == null || title.isBlank()) {
-            throw new MissingArgumentException("Title argument is missing or blank");
-        }
-        if (content == null || content.isBlank()) {
-            throw new MissingArgumentException("Content argument is missing or blank");
-        }
-        if (authorId == null || authorId.isBlank()) {
-            throw new MissingArgumentException("Author ID argument is missing or blank");
-        }
-        
-        User user = userRepository
-          .findById(authorId)
-          .orElseThrow(() -> new EntityNotFoundException("Author with provided ID not found"));
-        
-        Subject subject = subjectRepository
-          .findById(subjectId)
-          .orElseThrow(() -> new EntityNotFoundException("Subject with provided ID not found"));
-        
-        String generatedId;
-        do generatedId = IdGenerator.generateId(6, CHARACTERS.ALL);
-        while (articleRepository.existsArticleById(generatedId));
-        
-        ArticleComplexity complexityValue;
-        
-        try {
-            complexityValue = ArticleComplexity.valueOf(complexity);
-        } catch (IllegalArgumentException e) {
-            throw new MissingArgumentException("Invalid complexity value provided");
-        }
+        User user = findUserById(authorId);
+        Subject subject = findSubjectById(subjectId);
+        String generatedId = generateUniqueArticleId();
+        ArticleComplexity complexityValue = parseComplexity(complexity);
         
         articleRepository.save(new Article(
           generatedId, title, content, LocalDateTime.now(), user,
@@ -138,8 +85,8 @@ public class ArticleService {
     @Transactional
     public boolean deleteArticle (@NonNull String articleId)
       throws WrongArticleIdFormat, EntityNotFoundException {
-        this.validateArticleId(articleId);
-        this.validateArticlePresence(articleId);
+        validateArticleId(articleId);
+        validateArticlePresence(articleId);
         
         try {
             articleRepository.deleteById(articleId);
@@ -152,23 +99,18 @@ public class ArticleService {
     public String rateArticle (
       @NonNull String articleId, @NonNull String userId, boolean positive
     ) throws WrongArticleIdFormat, EntityNotFoundException {
-        this.validateArticleId(articleId);
-        this.validateArticlePresence(articleId);
+        validateArticleId(articleId);
+        validateArticlePresence(articleId);
         
-        var article = articleRepository
-          .findById(articleId)
-          .orElseThrow(() -> new EntityNotFoundException("Article with provided ID not found"));
-        
-        var user = userRepository
-          .findById(userId)
-          .orElseThrow(() -> new EntityNotFoundException("User with provided ID not found"));
+        var article = findArticleById(articleId);
+        var user = findUserById(userId);
         
         ratingRepository.save(new ArticleRating(user, positive, article));
         
         return article.getId();
     }
     
-    public void validateArticleId (@NonNull String id) throws WrongArticleIdFormat {
+    public static void validateArticleId (@NonNull String id) throws WrongArticleIdFormat {
         if (!id.matches("^[A-Za-z0-9]{6}$")) {
             throw new WrongArticleIdFormat(
               "Wrong article ID format. Expected format: 6 alphanumeric characters (A-Z, a-z, 0-9).",
@@ -185,20 +127,105 @@ public class ArticleService {
         }
     }
     
-    
     @Transactional
     public Article editArticle (String articleId, String title, String content, String complexity)
       throws EntityNotFoundException, WrongArticleIdFormat, MissingArgumentException {
+        validateArticleIdForEdit(articleId);
+        validateArticleId(articleId);
+        
+        var article = findArticleById(articleId);
+        
+        updateArticleFields(article, title, content, complexity);
+        
+        return articleRepository.save(article);
+    }
+    
+    private void validatePaginationParameters (int page, int size) throws IllegalArgumentCustomException {
+        if (page < 0 || size <= 0) {
+            throw new IllegalArgumentCustomException(
+              "Page must be non-negative and size must be a positive integer.");
+        }
+    }
+    
+    private Page<Article> fetchArticlesWithSorting (int page, int size, String sortBy, Boolean ascending)
+      throws IllegalArgumentCustomException {
+        try {
+            // If sortBy is not provided, default to unsorted.
+            Sort sort = Sort.unsorted();
+            if (sortBy != null && !sortBy.isBlank()) {
+                ascending = ascending == null || ascending; // Set default to true if sortBy is provided but ascending is null
+                
+                sort = ascending
+                       ? Sort.by(sortBy).ascending()
+                       : Sort.by(sortBy).descending();
+            }
+            
+            return articleRepository.findAllArticles(
+              PageRequest.of(page, size, sort)
+            );
+        } catch (InvalidDataAccessApiUsageException e) {
+            throw new IllegalArgumentCustomException(
+              "Sorting parameter is invalid. Allowed values: id, title, datePosted, complexity.");
+        }
+    }
+    
+    private Article findArticleById (String articleId) throws EntityNotFoundException {
+        return articleRepository
+          .findById(articleId)
+          .orElseThrow(
+            () -> new EntityNotFoundException(
+              "Article with id: [" + articleId + "] does not exists."
+            )
+          );
+    }
+    
+    private void validateAddArticleParameters (String title, String content, String authorId)
+      throws MissingArgumentException {
+        if (title == null || title.isBlank()) {
+            throw new MissingArgumentException("Title argument is missing or blank");
+        }
+        if (content == null || content.isBlank()) {
+            throw new MissingArgumentException("Content argument is missing or blank");
+        }
+        if (authorId == null || authorId.isBlank()) {
+            throw new MissingArgumentException("Author ID argument is missing or blank");
+        }
+    }
+    
+    private User findUserById (String userId) throws EntityNotFoundException {
+        return userRepository
+          .findById(userId)
+          .orElseThrow(() -> new EntityNotFoundException("User with provided ID not found"));
+    }
+    
+    private Subject findSubjectById (int subjectId) throws EntityNotFoundException {
+        return subjectRepository
+          .findById(subjectId)
+          .orElseThrow(() -> new EntityNotFoundException("Subject with provided ID not found"));
+    }
+    
+    private String generateUniqueArticleId () {
+        String generatedId;
+        do generatedId = IdGenerator.generateId(6, CHARACTERS.ALL);
+        while (articleRepository.existsArticleById(generatedId));
+        return generatedId;
+    }
+    
+    private ArticleComplexity parseComplexity (String complexity) throws MissingArgumentException {
+        try {
+            return ArticleComplexity.valueOf(complexity);
+        } catch (IllegalArgumentException e) {
+            throw new MissingArgumentException("Invalid complexity value provided");
+        }
+    }
+    
+    private void validateArticleIdForEdit (String articleId) throws MissingArgumentException {
         if (articleId == null || articleId.isBlank()) {
             throw new MissingArgumentException("Article ID is required for editing an article");
         }
-        
-        validateArticleId(articleId);
-        
-        var article = articleRepository
-          .findById(articleId)
-          .orElseThrow(() -> new EntityNotFoundException("Article with provided ID not found"));
-        
+    }
+    
+    private void updateArticleFields (Article article, String title, String content, String complexity) {
         if (title != null && !title.isBlank()) {
             article.setTitle(title);
         }
@@ -206,6 +233,7 @@ public class ArticleService {
         if (content != null && !content.isBlank()) {
             article.setContent(content);
         }
+        
         if (complexity != null && !complexity.isBlank()) {
             try {
                 article.setComplexity(ArticleComplexity.valueOf(complexity));
@@ -213,7 +241,5 @@ public class ArticleService {
                 //Ignore
             }
         }
-        
-        return articleRepository.save(article);
     }
 }

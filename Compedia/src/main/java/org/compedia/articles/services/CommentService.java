@@ -35,55 +35,10 @@ public class CommentService {
     public PagedCommentsDTO getCommentsForArticle (
       String articleId, int page, int size, String sortBy, Boolean ascending)
       throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException, IllegalArgumentCustomException {
-        if (page < 0 || size <= 0) {
-            throw new IllegalArgumentCustomException(
-              "Page must be non-negative and size must be a positive integer.");
-        }
+        validatePaginationParameters(page, size);
+        validateAndCheckArticle(articleId);
         
-        // Validate article ID presence
-        if (articleId == null || articleId.isEmpty()) {
-            throw new MissingArgumentException("articleId argument is required", ErrorType.BAD_REQUEST, 422);
-        }
-        
-        // Validate article ID format and existence
-        articleService.validateArticleId(articleId);
-        articleService.validateArticlePresence(articleId);
-        
-        Page<Comment> result;
-        
-        try {
-            // If sortBy is not provided, default to unsorted.
-            if (sortBy == null || sortBy.isBlank()) {
-                Pageable pageable = PageRequest.of(page, size);
-                result = commentRepository.findCommentsByArticleId(articleId, pageable);
-                return CommentsMapper.toPagedComments(result);
-            }
-            
-            ascending = ascending == null || ascending; // Set default to true if sortBy is provided but ascending is null
-            
-            // Special handling for sorting by rating, as it is not a direct field of Comment entity
-            if ("rating".equalsIgnoreCase(sortBy)) {
-                Pageable pageable = PageRequest.of(page, size);
-                result = ascending
-                         ? commentRepository.findCommentsByArticleIdOrderByRatingAsc(articleId, pageable)
-                         : commentRepository.findCommentsByArticleIdOrderByRatingDesc(articleId, pageable);
-                return CommentsMapper.toPagedComments(result);
-            }
-            
-            // For other fields
-            Pageable commentsPageable = PageRequest.of(
-              page, size,
-              ascending
-              ? Sort.by(sortBy).ascending()
-              : Sort.by(sortBy).descending()
-            );
-            result = commentRepository.findCommentsByArticleId(articleId, commentsPageable);
-            
-        } catch (InvalidDataAccessApiUsageException e) {
-            throw new IllegalArgumentCustomException(
-              "Sorting parameter is invalid. Allowed values: id, content, datePosted, editedAt, rating.");
-        }
-        
+        Page<Comment> result = fetchCommentsByArticleWithSorting(articleId, page, size, sortBy, ascending);
         return CommentsMapper.toPagedComments(result);
     }
     
@@ -110,22 +65,10 @@ public class CommentService {
     @Transactional
     public int addCommentToArticle (String articleId, String content, String userId)
       throws WrongArticleIdFormat, EntityNotFoundException, MissingArgumentException {
-        if (articleId == null || articleId.isEmpty()) {
-            throw new MissingArgumentException("articleId argument is required");
-        }
-        
-        if (content == null || content.isEmpty()) {
-            throw new MissingArgumentException("content argument is required");
-        }
-        
-        if (userId == null || userId.isEmpty()) {
-            throw new MissingArgumentException("userId argument is required");
-        }
+        validateAddCommentParameters(articleId, content, userId);
         
         var article = articleService.getArticleById(articleId);
-        var user = userRepository
-          .findById(userId)
-          .orElseThrow(() -> new EntityNotFoundException("User with id " + userId + " not found"));
+        var user = findUserById(userId);
         
         Comment comment = new Comment(content, user, article);
         return commentRepository.save(comment).getId();
@@ -133,16 +76,10 @@ public class CommentService {
     
     @Transactional
     public int rateComment (int commentId, String userId, boolean positive) throws EntityNotFoundException {
-        if (!commentRepository.existsById(commentId)) {
-            throw new EntityNotFoundException("Comment with provided ID not found");
-        }
+        validateCommentExists(commentId);
         
-        var user = userRepository
-          .findById(userId)
-          .orElseThrow(() -> new EntityNotFoundException("User with id " + userId + " not found"));
-        
-        var comment = commentRepository.findById(commentId)
-          .orElseThrow(() -> new EntityNotFoundException("Comment with provided ID not found"));
+        var user = findUserById(userId);
+        var comment = findCommentById(commentId);
         
         commentRatingRepository.save(new CommentRating(user, positive, comment));
         
@@ -152,17 +89,112 @@ public class CommentService {
     @Transactional
     public Comment editComment (int commentId, String newContent)
       throws EntityNotFoundException, MissingArgumentException {
-        if (newContent == null || newContent.isBlank()) {
-            throw new MissingArgumentException("New content for the comment cannot be null or empty");
-        }
+        validateCommentContent(newContent);
         
-        var comment = commentRepository
-          .findById(commentId)
-          .orElseThrow(() -> new EntityNotFoundException("Comment with provided ID not found"));
+        var comment = findCommentById(commentId);
         
         comment.setContent(newContent);
         comment.setEditedAt(LocalDateTime.now());
         
         return commentRepository.save(comment);
+    }
+    
+    private void validatePaginationParameters (int page, int size) throws IllegalArgumentCustomException {
+        if (page < 0 || size <= 0) {
+            throw new IllegalArgumentCustomException(
+              "Page must be non-negative and size must be a positive integer.");
+        }
+    }
+    
+    private void validateAndCheckArticle (String articleId)
+      throws MissingArgumentException, WrongArticleIdFormat, EntityNotFoundException {
+        if (articleId == null || articleId.isEmpty()) {
+            throw new MissingArgumentException("articleId argument is required", ErrorType.BAD_REQUEST, 422);
+        }
+        ArticleService.validateArticleId(articleId);
+        articleService.validateArticlePresence(articleId);
+    }
+    
+    private Page<Comment> fetchCommentsByArticleWithSorting (
+      String articleId, int page, int size, String sortBy, Boolean ascending)
+      throws IllegalArgumentCustomException {
+        try {
+            // If sortBy is not provided, default to unsorted.
+            if (sortBy == null || sortBy.isBlank()) {
+                Pageable pageable = PageRequest.of(page, size);
+                return commentRepository.findCommentsByArticleId(articleId, pageable);
+            }
+            
+            ascending = ascending == null || ascending; // Set default to true if sortBy is provided but ascending is null
+            
+            // Special handling for sorting by rating, as it is not a direct field of Comment entity
+            if ("rating".equalsIgnoreCase(sortBy)) {
+                return fetchCommentsSortedByRating(articleId, page, size, ascending);
+            }
+            
+            // For other fields
+            return fetchCommentsSortedByField(articleId, page, size, sortBy, ascending);
+            
+        } catch (InvalidDataAccessApiUsageException e) {
+            throw new IllegalArgumentCustomException(
+              "Sorting parameter is invalid. Allowed values: id, content, datePosted, editedAt, rating.");
+        }
+    }
+    
+    private Page<Comment> fetchCommentsSortedByRating (
+      String articleId, int page, int size, boolean ascending) {
+        Pageable pageable = PageRequest.of(page, size);
+        return ascending
+               ? commentRepository.findCommentsByArticleIdOrderByRatingAsc(articleId, pageable)
+               : commentRepository.findCommentsByArticleIdOrderByRatingDesc(articleId, pageable);
+    }
+    
+    private Page<Comment> fetchCommentsSortedByField (
+      String articleId, int page, int size, String sortBy, boolean ascending) {
+        Pageable commentsPageable = PageRequest.of(
+          page, size,
+          ascending
+          ? Sort.by(sortBy).ascending()
+          : Sort.by(sortBy).descending()
+        );
+        return commentRepository.findCommentsByArticleId(articleId, commentsPageable);
+    }
+    
+    private void validateAddCommentParameters (String articleId, String content, String userId)
+      throws MissingArgumentException {
+        if (articleId == null || articleId.isEmpty()) {
+            throw new MissingArgumentException("articleId argument is required");
+        }
+        if (content == null || content.isEmpty()) {
+            throw new MissingArgumentException("content argument is required");
+        }
+        if (userId == null || userId.isEmpty()) {
+            throw new MissingArgumentException("userId argument is required");
+        }
+    }
+    
+    private void validateCommentContent (String content) throws MissingArgumentException {
+        if (content == null || content.isBlank()) {
+            throw new MissingArgumentException("New content for the comment cannot be null or empty");
+        }
+    }
+    
+    private void validateCommentExists (int commentId) throws EntityNotFoundException {
+        if (!commentRepository.existsById(commentId)) {
+            throw new EntityNotFoundException("Comment with provided ID not found");
+        }
+    }
+    
+    private org.compedia.security.authentication.entities.User findUserById (String userId)
+      throws EntityNotFoundException {
+        return userRepository
+          .findById(userId)
+          .orElseThrow(() -> new EntityNotFoundException("User with id " + userId + " not found"));
+    }
+    
+    private Comment findCommentById (int commentId) throws EntityNotFoundException {
+        return commentRepository
+          .findById(commentId)
+          .orElseThrow(() -> new EntityNotFoundException("Comment with provided ID not found"));
     }
 }

@@ -32,37 +32,15 @@ public class AssetsService {
     @Transactional
     public void uploadAssetMetadata (String assetId, String name, String articleId)
       throws MissingArgumentException, EntityNotFoundException {
-        if (assetId == null || assetId.isBlank()) {
-            throw new MissingArgumentException("assetId is required");
-        }
-        
-        if (articleId == null || articleId.isBlank()) {
-            throw new MissingArgumentException("articleId is required");
-        }
-        
+        validateAssetMetadataParameters(assetId, articleId);
         articleService.validateArticlePresence(articleId);
+        validateAssetExists(assetId);
         
-        if (findAssetPath(assetId).isEmpty()) {
-            throw new MissingArgumentException("No asset found for the given assetId");
-        }
-        
-        AssetMetadata asset = new AssetMetadata(assetId, name, articleId);
-        try {
-            articleAssetRepository.save(asset);
-        } catch (Exception e) {
-            log.error("Failed to save asset metadata due to a transaction conflict: {}", e.getMessage());
-        }
+        saveAssetMetadata(assetId, name, articleId);
     }
     
     public Optional<byte[]> getAssetByIdBytes (String assetId) {
-        return findAssetPath(assetId).flatMap(path -> {
-            try {
-                return Optional.of(Files.readAllBytes(path));
-            } catch (IOException e) {
-                log.warn("Failed to read asset bytes for id {} from path {}: {}", assetId, path, e.getMessage());
-                return Optional.empty();
-            }
-        });
+        return findAssetPath(assetId).flatMap(this::readAssetBytes);
     }
     
     private Optional<Path> findAssetPath (String assetId) {
@@ -71,8 +49,8 @@ public class AssetsService {
         }
         
         for (String ext : EXTENSIONS) {
-            Path candidate = ASSETS_DIR.resolve(assetId + "." + ext).normalize();
-            if (!candidate.startsWith(ASSETS_DIR)) {
+            Path candidate = buildAssetPath(assetId, ext);
+            if (!isPathSafe(candidate)) {
                 log.warn("Rejected candidate path outside assets dir: {}", candidate);
                 continue;
             }
@@ -85,65 +63,134 @@ public class AssetsService {
     }
     
     public String uploadAsset (MultipartFile file) throws MissingArgumentException {
-        if (file == null || file.isEmpty()) {
-            throw new MissingArgumentException("No file provided or file is empty");
-        }
+        validateUploadedFile(file);
         
         String originalFilename = file.getOriginalFilename();
         String extension = getExtension(file, originalFilename);
         
-        final String normalizedExtension = extension;
-        boolean allowed = normalizedExtension != null && Arrays
-          .stream(EXTENSIONS)
-          .anyMatch(ext -> ext.equalsIgnoreCase(normalizedExtension));
-        
-        if (!allowed) {
-            throw new MissingArgumentException("Unsupported file extension/content type");
-        }
+        validateFileExtension(extension);
         
         String id = UUID.randomUUID().toString();
+        ensureAssetsDirectoryExists();
         
-        try {
-            Files.createDirectories(ASSETS_DIR);
-        } catch (IOException e) {
-            log.error("Failed to create assets directory {}: {}", ASSETS_DIR, e.getMessage());
-            throw new RuntimeException("Failed to create assets directory", e);
-        }
-        
-        Path target = ASSETS_DIR.resolve(id + "." + extension).normalize();
-        if (!target.startsWith(ASSETS_DIR)) {
-            log.error("Refusing to write asset outside assets directory: {}", target);
-            throw new SecurityException("Invalid asset path");
-        }
-        
-        try (InputStream in = file.getInputStream()) {
-            Files.copy(in, target);
-        } catch (IOException e) {
-            log.error("Failed to write asset {} to disk: {}", target, e.getMessage());
-            throw new RuntimeException("Failed to store asset", e);
-        }
+        Path target = buildAndValidateTargetPath(id, extension);
+        writeAssetToDisk(file, target);
         
         log.info("Stored asset {} as {}", originalFilename, target);
         return id;
     }
     
     private String getExtension (MultipartFile file, String originalFilename) {
-        String extension = null;
-        if (originalFilename != null && originalFilename.contains(".")) {
-            extension = originalFilename.substring(originalFilename.lastIndexOf('.') + 1).toLowerCase();
-        }
+        String extension = extractExtensionFromFilename(originalFilename);
         
         if (extension == null || extension.isBlank()) {
-            String contentType = file.getContentType();
-            if ("image/png".equalsIgnoreCase(contentType)) {
-                extension = "png";
-            } else if ("image/gif".equalsIgnoreCase(contentType)) {
-                extension = "gif";
-            } else if ("image/jpeg".equalsIgnoreCase(contentType) || "image/jpg".equalsIgnoreCase(contentType)) {
-                extension = "jpg";
-            }
+            extension = extractExtensionFromContentType(file.getContentType());
         }
         return extension;
+    }
+    
+    
+    private void validateAssetMetadataParameters (String assetId, String articleId)
+      throws MissingArgumentException {
+        if (assetId == null || assetId.isBlank()) {
+            throw new MissingArgumentException("assetId is required");
+        }
+        if (articleId == null || articleId.isBlank()) {
+            throw new MissingArgumentException("articleId is required");
+        }
+    }
+    
+    private void validateAssetExists (String assetId) throws MissingArgumentException {
+        if (findAssetPath(assetId).isEmpty()) {
+            throw new MissingArgumentException("No asset found for the given assetId");
+        }
+    }
+    
+    private void saveAssetMetadata (String assetId, String name, String articleId) {
+        AssetMetadata asset = new AssetMetadata(assetId, name, articleId);
+        try {
+            articleAssetRepository.save(asset);
+        } catch (Exception e) {
+            log.error("Failed to save asset metadata due to a transaction conflict: {}", e.getMessage());
+        }
+    }
+    
+    private Optional<byte[]> readAssetBytes (Path path) {
+        try {
+            return Optional.of(Files.readAllBytes(path));
+        } catch (IOException e) {
+            log.warn("Failed to read asset bytes from path {}: {}", path, e.getMessage());
+            return Optional.empty();
+        }
+    }
+    
+    private Path buildAssetPath (String assetId, String extension) {
+        return ASSETS_DIR.resolve(assetId + "." + extension).normalize();
+    }
+    
+    private boolean isPathSafe (Path path) {
+        return path.startsWith(ASSETS_DIR);
+    }
+    
+    private void validateUploadedFile (MultipartFile file) throws MissingArgumentException {
+        if (file == null || file.isEmpty()) {
+            throw new MissingArgumentException("No file provided or file is empty");
+        }
+    }
+    
+    private void validateFileExtension (String extension) throws MissingArgumentException {
+        boolean allowed = extension != null && Arrays
+          .stream(EXTENSIONS)
+          .anyMatch(ext -> ext.equalsIgnoreCase(extension));
+        
+        if (!allowed) {
+            throw new MissingArgumentException("Unsupported file extension/content type");
+        }
+    }
+    
+    private void ensureAssetsDirectoryExists () {
+        try {
+            Files.createDirectories(ASSETS_DIR);
+        } catch (IOException e) {
+            log.error("Failed to create assets directory {}: {}", ASSETS_DIR, e.getMessage());
+            throw new RuntimeException("Failed to create assets directory", e);
+        }
+    }
+    
+    private Path buildAndValidateTargetPath (String id, String extension) {
+        Path target = ASSETS_DIR.resolve(id + "." + extension).normalize();
+        if (!target.startsWith(ASSETS_DIR)) {
+            log.error("Refusing to write asset outside assets directory: {}", target);
+            throw new SecurityException("Invalid asset path");
+        }
+        return target;
+    }
+    
+    private void writeAssetToDisk (MultipartFile file, Path target) {
+        try (InputStream in = file.getInputStream()) {
+            Files.copy(in, target);
+        } catch (IOException e) {
+            log.error("Failed to write asset {} to disk: {}", target, e.getMessage());
+            throw new RuntimeException("Failed to store asset", e);
+        }
+    }
+    
+    private String extractExtensionFromFilename (String originalFilename) {
+        if (originalFilename != null && originalFilename.contains(".")) {
+            return originalFilename.substring(originalFilename.lastIndexOf('.') + 1).toLowerCase();
+        }
+        return null;
+    }
+    
+    private String extractExtensionFromContentType (String contentType) {
+        if ("image/png".equalsIgnoreCase(contentType)) {
+            return "png";
+        } else if ("image/gif".equalsIgnoreCase(contentType)) {
+            return "gif";
+        } else if ("image/jpeg".equalsIgnoreCase(contentType) || "image/jpg".equalsIgnoreCase(contentType)) {
+            return "jpg";
+        }
+        return null;
     }
     
 }
