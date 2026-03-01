@@ -3,6 +3,7 @@ package org.compedia.articles.services;
 import jakarta.transaction.Transactional;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.compedia.articles.DTO.PagedArticlesDTO;
 import org.compedia.articles.DTO.RatingDTO;
 import org.compedia.articles.entities.Article;
@@ -15,11 +16,13 @@ import org.compedia.articles.mappers.ArticlesMapper;
 import org.compedia.articles.repositories.ArticleRatingRepository;
 import org.compedia.articles.repositories.ArticleRepository;
 import org.compedia.articles.repositories.SubjectRepository;
+import org.compedia.exception.article.IllegalArgumentCustomException;
 import org.compedia.exception.article.WrongArticleIdFormat;
 import org.compedia.exception.general.EntityNotFoundException;
 import org.compedia.exception.general.MissingArgumentException;
 import org.compedia.security.authentication.entities.User;
 import org.compedia.security.authentication.repositories.UserRepository;
+import org.springframework.dao.InvalidDataAccessApiUsageException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -28,6 +31,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class ArticleService {
@@ -36,17 +40,26 @@ public class ArticleService {
     private final UserRepository userRepository;
     private final SubjectRepository subjectRepository;
     
-    public PagedArticlesDTO getAllArticles (int page, int size, String sortBy, boolean ascending) {
-        Page<Article> articlesPage = articleRepository.findAllArticles(
-          PageRequest.of(
-            page, size,
-            ascending
-            ? Sort.by(sortBy).ascending()
-            : Sort.by(sortBy).descending()
-          )
-        );
+    public PagedArticlesDTO getAllArticles (int page, int size, String sortBy, boolean ascending)
+      throws IllegalArgumentCustomException {
+        if (page < 0 || size <= 0) {
+            throw new IllegalArgumentCustomException("Page must be non-negative and size must be a positive integer.");
+        }
         
-        return ArticlesMapper.toPagedArticlesDTO(articlesPage);
+        try {
+            Page<Article> articlesPage = articleRepository.findAllArticles(
+              PageRequest.of(
+                page, size,
+                ascending
+                ? Sort.by(sortBy).ascending()
+                : Sort.by(sortBy).descending()
+              )
+            );
+            return ArticlesMapper.toPagedArticlesDTO(articlesPage);
+        } catch (InvalidDataAccessApiUsageException e) {
+            throw new IllegalArgumentCustomException(
+              "Sorting parameter is invalid. Allowed values: id, title, datePosted, complexity.");
+        }
     }
     
     public Article getArticleById (@NonNull String articleId)
@@ -120,7 +133,6 @@ public class ArticleService {
         this.validateArticlePresence(articleId);
         
         try {
-            //TODO delete assets metadata and ratings related to the article
             articleRepository.deleteById(articleId);
             return true;
         } catch (Exception e) {

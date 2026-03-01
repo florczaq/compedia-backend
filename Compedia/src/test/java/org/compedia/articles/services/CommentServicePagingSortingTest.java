@@ -4,6 +4,7 @@ import org.compedia.articles.DTO.PagedCommentsDTO;
 import org.compedia.articles.entities.Comment;
 import org.compedia.articles.repositories.CommentRatingRepository;
 import org.compedia.articles.repositories.CommentRepository;
+import org.compedia.exception.article.IllegalArgumentCustomException;
 import org.compedia.exception.article.WrongArticleIdFormat;
 import org.compedia.exception.general.EntityNotFoundException;
 import org.compedia.exception.general.MissingArgumentException;
@@ -62,7 +63,7 @@ class CommentServicePagingSortingTest {
     @DisplayName("Should return first page of comments with correct page number")
     @Test
     void testGetCommentsForArticle_ReturnsFirstPage()
-            throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException {
+      throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException, IllegalArgumentCustomException {
         // given
         List<Comment> comments = createMockComments(5);
         Page<Comment> mockPage = new PageImpl<>(comments, PageRequest.of(0, 10), 45);
@@ -88,7 +89,7 @@ class CommentServicePagingSortingTest {
     @DisplayName("Should return second page of comments with correct page number")
     @Test
     void testGetCommentsForArticle_ReturnsSecondPage()
-            throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException {
+      throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException, IllegalArgumentCustomException {
         // given
         List<Comment> secondPageComments = createMockComments(10, 10);
         Page<Comment> mockPage = new PageImpl<>(secondPageComments, PageRequest.of(1, 10), 25);
@@ -114,7 +115,7 @@ class CommentServicePagingSortingTest {
     @DisplayName("Should return last page with fewer items than page size")
     @Test
     void testGetCommentsForArticle_ReturnsLastPageWithFewerItems()
-            throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException {
+      throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException, IllegalArgumentCustomException {
         // given
         List<Comment> lastPageComments = createMockComments(5, 20);
         Page<Comment> mockPage = new PageImpl<>(lastPageComments, PageRequest.of(2, 10), 25);
@@ -139,7 +140,7 @@ class CommentServicePagingSortingTest {
     @DisplayName("Should return empty page when no comments exist")
     @Test
     void testGetCommentsForArticle_ReturnsEmptyPage()
-            throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException {
+      throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException, IllegalArgumentCustomException {
         // given
         Page<Comment> emptyPage = new PageImpl<>(List.of(), PageRequest.of(0, 10), 0);
         
@@ -163,7 +164,7 @@ class CommentServicePagingSortingTest {
     @ParameterizedTest
     @ValueSource(ints = {5, 10, 20, 50})
     void testGetCommentsForArticle_HandlesDifferentPageSizes(int pageSize)
-            throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException {
+      throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException, IllegalArgumentCustomException {
         // given
         List<Comment> comments = createMockComments(pageSize);
         Page<Comment> mockPage = new PageImpl<>(comments, PageRequest.of(0, pageSize), 100);
@@ -187,7 +188,7 @@ class CommentServicePagingSortingTest {
     @DisplayName("Should sort comments by datePosted in ascending order")
     @Test
     void testGetCommentsForArticle_SortByDatePostedAscending()
-            throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException {
+      throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException, IllegalArgumentCustomException {
         // given
         List<Comment> comments = createMockComments(3);
         Page<Comment> mockPage = new PageImpl<>(comments, PageRequest.of(0, 10), 3);
@@ -217,7 +218,7 @@ class CommentServicePagingSortingTest {
     @DisplayName("Should sort comments by datePosted in descending order")
     @Test
     void testGetCommentsForArticle_SortByDatePostedDescending()
-            throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException {
+      throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException, IllegalArgumentCustomException {
         // given
         List<Comment> comments = createMockComments(3);
         Page<Comment> mockPage = new PageImpl<>(comments, PageRequest.of(0, 10), 3);
@@ -247,7 +248,7 @@ class CommentServicePagingSortingTest {
     @DisplayName("Should sort comments by rating in ascending order")
     @Test
     void testGetCommentsForArticle_SortByRatingAscending()
-            throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException {
+      throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException, IllegalArgumentCustomException {
         // given
         List<Comment> comments = createMockComments(3);
         Page<Comment> mockPage = new PageImpl<>(comments, PageRequest.of(0, 10), 3);
@@ -275,7 +276,7 @@ class CommentServicePagingSortingTest {
     @DisplayName("Should sort comments by rating in descending order")
     @Test
     void testGetCommentsForArticle_SortByRatingDescending()
-            throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException {
+      throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException, IllegalArgumentCustomException {
         // given
         List<Comment> comments = createMockComments(3);
         Page<Comment> mockPage = new PageImpl<>(comments, PageRequest.of(0, 10), 3);
@@ -304,7 +305,7 @@ class CommentServicePagingSortingTest {
     @DisplayName("Should sort comments by custom field in ascending order")
     @Test
     void testGetCommentsForArticle_SortByCustomFieldAscending()
-            throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException {
+      throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException, IllegalArgumentCustomException {
         // given
         List<Comment> comments = createMockComments(3);
         Page<Comment> mockPage = new PageImpl<>(comments, PageRequest.of(0, 10), 3);
@@ -333,7 +334,7 @@ class CommentServicePagingSortingTest {
     @DisplayName("Should sort comments by custom field in descending order")
     @Test
     void testGetCommentsForArticle_SortByCustomFieldDescending()
-            throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException {
+      throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException, IllegalArgumentCustomException {
         // given
         List<Comment> comments = createMockComments(3);
         Page<Comment> mockPage = new PageImpl<>(comments, PageRequest.of(0, 10), 3);
@@ -360,7 +361,7 @@ class CommentServicePagingSortingTest {
     @DisplayName("Should handle case-insensitive 'rating' sort parameter")
     @Test
     void testGetCommentsForArticle_HandlesCaseInsensitiveRatingSort()
-            throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException {
+      throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException, IllegalArgumentCustomException {
         // given
         List<Comment> comments = createMockComments(3);
         Page<Comment> mockPage = new PageImpl<>(comments, PageRequest.of(0, 10), 3);
@@ -384,7 +385,7 @@ class CommentServicePagingSortingTest {
     @DisplayName("Should apply both pagination and sorting by rating")
     @Test
     void testGetCommentsForArticle_CombinesPaginationAndRatingSorting()
-            throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException {
+      throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException, IllegalArgumentCustomException {
         // given
         int pageNum = 2;
         int pageSize = 15;
@@ -418,7 +419,7 @@ class CommentServicePagingSortingTest {
     @DisplayName("Should apply both pagination and sorting by date posted")
     @Test
     void testGetCommentsForArticle_CombinesPaginationAndDateSorting()
-            throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException {
+      throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException, IllegalArgumentCustomException {
         // given
         int pageNum = 1;
         int pageSize = 20;
@@ -456,7 +457,7 @@ class CommentServicePagingSortingTest {
     @DisplayName("Should correctly calculate total pages from total elements and page size")
     @Test
     void testGetCommentsForArticle_CalculatesTotalPages()
-            throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException {
+      throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException, IllegalArgumentCustomException {
         // given
         List<Comment> comments = createMockComments(5);
         long totalElements = 48; // Should result in 5 total pages with size 10
@@ -480,7 +481,7 @@ class CommentServicePagingSortingTest {
     @DisplayName("Should handle very large page numbers gracefully")
     @Test
     void testGetCommentsForArticle_HandlesLargePageNumbers()
-            throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException {
+      throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException, IllegalArgumentCustomException {
         // given
         Page<Comment> emptyPage = new PageImpl<>(List.of(), PageRequest.of(9999, 10), 100);
         
@@ -502,7 +503,7 @@ class CommentServicePagingSortingTest {
     @DisplayName("Should handle single comment correctly")
     @Test
     void testGetCommentsForArticle_HandlesSingleComment()
-            throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException {
+      throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException, IllegalArgumentCustomException {
         // given
         List<Comment> singleComment = createMockComments(1);
         Page<Comment> mockPage = new PageImpl<>(singleComment, PageRequest.of(0, 10), 1);
@@ -526,7 +527,7 @@ class CommentServicePagingSortingTest {
     @DisplayName("Should maintain comment order in result")
     @Test
     void testGetCommentsForArticle_MaintainsCommentOrder()
-            throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException {
+      throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException, IllegalArgumentCustomException {
         // given
         List<Comment> orderedComments = createMockComments(5);
         Page<Comment> mockPage = new PageImpl<>(orderedComments, PageRequest.of(0, 10), 5);

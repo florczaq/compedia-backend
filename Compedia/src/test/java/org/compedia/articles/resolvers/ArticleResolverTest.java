@@ -5,6 +5,7 @@ import org.compedia.articles.DTO.RatingDTO;
 import org.compedia.articles.entities.Article;
 import org.compedia.articles.services.ArticleService;
 import org.compedia.articles.services.CommentService;
+import org.compedia.exception.article.IllegalArgumentCustomException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
@@ -35,7 +36,7 @@ class ArticleResolverTest {
     
     @DisplayName("Should return all articles when service provides them")
     @Test
-    void articlesReturnsAllArticles () {
+    void articlesReturnsAllArticles () throws IllegalArgumentCustomException {
         PagedArticlesDTO mockArticlesDTO = new PagedArticlesDTO(List.of(new Article(), new Article()), 0, 10, 2, 1);
         when(service.getAllArticles(0, 10, "id", true)).thenReturn(mockArticlesDTO);
         

@@ -1,4 +1,4 @@
-package org.compedia.global.config.security;
+package org.compedia.security.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

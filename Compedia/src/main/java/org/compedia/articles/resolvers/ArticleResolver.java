@@ -8,6 +8,7 @@ import org.compedia.articles.entities.Article;
 import org.compedia.articles.enums.ArticleComplexity;
 import org.compedia.articles.services.ArticleService;
 import org.compedia.articles.services.CommentService;
+import org.compedia.exception.article.IllegalArgumentCustomException;
 import org.compedia.exception.article.WrongArticleIdFormat;
 import org.compedia.exception.general.EntityNotFoundException;
 import org.compedia.exception.general.MissingArgumentException;
@@ -32,7 +33,7 @@ public class ArticleResolver {
       @Argument int size,
       @Argument String sortBy,
       @Argument boolean ascending
-    ) {
+    ) throws IllegalArgumentCustomException {
         return service.getAllArticles(page, size, sortBy, ascending);
     }
     
@@ -58,7 +59,7 @@ public class ArticleResolver {
       Article article, @Argument int page, @Argument int size, @Argument String sortBy,
       @Argument boolean ascending
     )
-      throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException {
+      throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException, IllegalArgumentCustomException {
         return commentService.getCommentsForArticle(article.getId(), page, size, sortBy, ascending);
     }
     

@@ -5,6 +5,7 @@ import org.compedia.articles.DTO.PagedCommentsDTO;
 import org.compedia.articles.DTO.RatingDTO;
 import org.compedia.articles.entities.Comment;
 import org.compedia.articles.services.CommentService;
+import org.compedia.exception.article.IllegalArgumentCustomException;
 import org.compedia.exception.article.WrongArticleIdFormat;
 import org.compedia.exception.general.EntityNotFoundException;
 import org.compedia.exception.general.MissingArgumentException;
@@ -26,7 +27,8 @@ public class CommentResolver {
       @Argument int size,
       @Argument String sortBy,
       @Argument boolean ascending
-    ) throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException {
+    )
+      throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException, IllegalArgumentCustomException {
         return service.getCommentsForArticle(articleId, page, size, sortBy, ascending);
     }
     

@@ -6,6 +6,7 @@ import org.compedia.articles.DTO.RatingDTO;
 import org.compedia.articles.entities.Article;
 import org.compedia.articles.entities.Comment;
 import org.compedia.articles.repositories.*;
+import org.compedia.exception.article.IllegalArgumentCustomException;
 import org.compedia.exception.article.WrongArticleIdFormat;
 import org.compedia.exception.general.EntityNotFoundException;
 import org.compedia.exception.general.MissingArgumentException;
@@ -65,7 +66,7 @@ class ArticleServiceTest {
     
     @DisplayName("Should return all articles when repository provides them")
     @Test
-    void getAllArticlesReturnsAllArticles () {
+    void getAllArticlesReturnsAllArticles () throws IllegalArgumentCustomException {
         List<Article> mockArticles = List.of(new Article(), new Article());
         PagedArticlesDTO mockArticlesDTO = new PagedArticlesDTO(mockArticles, 0, 10, 2, 1);
         when(articleRepository.findAllArticles(any(Pageable.class))).thenReturn(new PageImpl<>(mockArticles, PageRequest.of(0, 10), 2));
@@ -152,7 +153,7 @@ class ArticleServiceTest {
     @DisplayName("Should return comments for existing article id")
     @Test
     void getCommentsForArticleReturnsCommentsForValidId ()
-      throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException {
+      throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException, IllegalArgumentCustomException {
         String articleId = "ABC123";
         PagedCommentsDTO comments = new PagedCommentsDTO(List.of(new Comment(), new Comment()), 0, 2, 2, 1);
         when(commentRepository.findCommentsByArticleId(eq(articleId), any(Pageable.class)))

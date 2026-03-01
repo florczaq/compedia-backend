@@ -9,10 +9,12 @@ import org.compedia.articles.entities.CommentRating;
 import org.compedia.articles.mappers.CommentsMapper;
 import org.compedia.articles.repositories.CommentRatingRepository;
 import org.compedia.articles.repositories.CommentRepository;
+import org.compedia.exception.article.IllegalArgumentCustomException;
 import org.compedia.exception.article.WrongArticleIdFormat;
 import org.compedia.exception.general.EntityNotFoundException;
 import org.compedia.exception.general.MissingArgumentException;
 import org.compedia.security.authentication.repositories.UserRepository;
+import org.springframework.dao.InvalidDataAccessApiUsageException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -29,11 +31,15 @@ public class CommentService {
     private final CommentRatingRepository commentRatingRepository;
     private final ArticleService articleService;
     private final UserRepository userRepository;
-    
-    //TODO exceptions for invalid page and size parameters
+
     public PagedCommentsDTO getCommentsForArticle (
       String articleId, int page, int size, String sortBy, boolean ascending)
-      throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException {
+      throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException, IllegalArgumentCustomException {
+        if (page < 0 || size <= 0) {
+            throw new IllegalArgumentCustomException("Page must be non-negative and size must be a positive integer.");
+        }
+        
+        
         // Validate article ID presence
         if (articleId == null || articleId.isEmpty()) {
             throw new MissingArgumentException("articleId argument is required", ErrorType.BAD_REQUEST, 422);
@@ -45,22 +51,29 @@ public class CommentService {
         
         Page<Comment> result;
         
-        // Special handling for sorting by rating, as it is not a direct field of Comment entity
-        if ("rating".equalsIgnoreCase(sortBy)) {
-            Pageable pageable = PageRequest.of(page, size);
-            result = ascending ? commentRepository.findCommentsByArticleIdOrderByRatingAsc(articleId, pageable)
-                               : commentRepository.findCommentsByArticleIdOrderByRatingDesc(articleId, pageable);
-            return CommentsMapper.toPagedComments(result);
+        try {
+            // Special handling for sorting by rating, as it is not a direct field of Comment entity
+            if ("rating".equalsIgnoreCase(sortBy)) {
+                Pageable pageable = PageRequest.of(page, size);
+                result = ascending ? commentRepository.findCommentsByArticleIdOrderByRatingAsc(
+                  articleId, pageable)
+                                   : commentRepository.findCommentsByArticleIdOrderByRatingDesc(
+                                     articleId, pageable);
+                return CommentsMapper.toPagedComments(result);
+            }
+            
+            // For other fields
+            Pageable commentsPageable = PageRequest.of(
+              page, size,
+              ascending
+              ? Sort.by(sortBy).ascending()
+              : Sort.by(sortBy).descending()
+            );
+            result = commentRepository.findCommentsByArticleId(articleId, commentsPageable);
+        } catch (InvalidDataAccessApiUsageException e) {
+            throw new IllegalArgumentCustomException(
+              "Sorting parameter is invalid. Allowed values: id, content, datePosted, editedAt, rating.");
         }
-        
-        // For other fields
-        Pageable commentsPageable = PageRequest.of(
-          page, size,
-          ascending
-          ? Sort.by(sortBy).ascending()
-          : Sort.by(sortBy).descending()
-        );
-        result = commentRepository.findCommentsByArticleId(articleId, commentsPageable);
         
         return CommentsMapper.toPagedComments(result);
     }

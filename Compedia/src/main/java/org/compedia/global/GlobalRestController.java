@@ -1,4 +1,4 @@
-package org.compedia.global.config;
+package org.compedia.global;
 
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.boot.webmvc.error.ErrorController;
@@ -16,7 +16,12 @@ public class GlobalRestController implements ErrorController {
     
     @GetMapping("/")
     public ResponseEntity<String> root () {
-        return ResponseEntity.ok("<h1>Welcome to Compedia API</h1><p>Use the <a href='/graphiql'>/graphiql</a> endpoint for GraphQL queries and mutations.</p>");
+        return ResponseEntity.ok(
+          """
+          <h1>Welcome to Compedia API</h1>
+          <h2>Use the <a href='/graphiql'>/graphiql</a> endpoint for GraphQL queries and mutations.</h2>
+          """
+        );
     }
     
     @RequestMapping(value = "/error")
