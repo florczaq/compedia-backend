@@ -145,7 +145,7 @@ class ArticleServiceTest {
         EntityNotFoundException exception = assertThrows(
           EntityNotFoundException.class, () -> articleService.getRatingForArticle(articleId));
         
-        assertEquals("Article with id: [123456] does not exists.", exception.getMessage());
+        assertEquals("Article with id: [123456] does not exist.", exception.getMessage());
         verify(articleRepository, times(1)).existsArticleById(articleId);
         verifyNoInteractions(ratingRepository);
     }
@@ -164,18 +164,16 @@ class ArticleServiceTest {
         PagedCommentsDTO result = commentService.getCommentsForArticle(articleId, 0, 5, "id", true);
         
         assertEquals(comments, result);
-        verify(articleService, times(1)).validateArticleId(articleId);
         verify(commentRepository, times(1)).findCommentsByArticleId(eq(articleId), any(Pageable.class));
     }
     
     @DisplayName("Should throw WrongArticleIdFormat when article id format is invalid")
     @Test
-    void getCommentsForArticleThrowsWrongArticleIdFormatForInvalidId () throws WrongArticleIdFormat {
+    void getCommentsForArticleThrowsWrongArticleIdFormatForInvalidId () {
         String invalidId = "abc-123";
         
         assertThrows(
           WrongArticleIdFormat.class, () -> commentService.getCommentsForArticle(invalidId, 0, 1, "id", true));
-        verify(articleService, times(1)).validateArticleId(invalidId);
         verifyNoInteractions(commentRepository);
     }
     

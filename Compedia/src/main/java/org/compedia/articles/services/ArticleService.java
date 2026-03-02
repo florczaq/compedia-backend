@@ -110,7 +110,7 @@ public class ArticleService {
         return article.getId();
     }
     
-    public static void validateArticleId (@NonNull String id) throws WrongArticleIdFormat {
+    public void validateArticleId (@NonNull String id) throws WrongArticleIdFormat {
         if (!id.matches("^[A-Za-z0-9]{6}$")) {
             throw new WrongArticleIdFormat(
               "Wrong article ID format. Expected format: 6 alphanumeric characters (A-Z, a-z, 0-9).",
@@ -123,7 +123,7 @@ public class ArticleService {
       throws EntityNotFoundException {
         if (!articleRepository.existsArticleById(articleId)) {
             throw new EntityNotFoundException(
-              String.format("Article with id: [%s] does not exists.", articleId));
+              String.format("Article with id: [%s] does not exist.", articleId));
         }
     }
     
@@ -153,7 +153,8 @@ public class ArticleService {
             // If sortBy is not provided, default to unsorted.
             Sort sort = Sort.unsorted();
             if (sortBy != null && !sortBy.isBlank()) {
-                ascending = ascending == null || ascending; // Set default to true if sortBy is provided but ascending is null
+                // Set default to true if sortBy is provided but ascending is null
+                ascending = ascending == null || ascending;
                 
                 sort = ascending
                        ? Sort.by(sortBy).ascending()
@@ -174,7 +175,7 @@ public class ArticleService {
           .findById(articleId)
           .orElseThrow(
             () -> new EntityNotFoundException(
-              "Article with id: [" + articleId + "] does not exists."
+              "Article with id: [" + articleId + "] does not exist."
             )
           );
     }
@@ -237,8 +238,7 @@ public class ArticleService {
         if (complexity != null && !complexity.isBlank()) {
             try {
                 article.setComplexity(ArticleComplexity.valueOf(complexity));
-            } catch (IllegalArgumentException e) {
-                //Ignore
+            } catch (IllegalArgumentException ignored) {
             }
         }
     }

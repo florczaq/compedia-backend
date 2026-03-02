@@ -27,6 +27,7 @@ public class ArticleResolver {
     private final CommentService commentService;
     private final ArticleService articleService;
     
+    //TODO add search by title and content, filter by complexity and subject
     @QueryMapping
     public PagedArticlesDTO articles (
       @Argument int page,

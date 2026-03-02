@@ -111,7 +111,7 @@ public class CommentService {
         if (articleId == null || articleId.isEmpty()) {
             throw new MissingArgumentException("articleId argument is required", ErrorType.BAD_REQUEST, 422);
         }
-        ArticleService.validateArticleId(articleId);
+        articleService.validateArticleId(articleId);
         articleService.validateArticlePresence(articleId);
     }
     
