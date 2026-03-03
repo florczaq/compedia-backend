@@ -12,6 +12,8 @@ import org.compedia.exception.article.IllegalArgumentCustomException;
 import org.compedia.exception.article.WrongArticleIdFormat;
 import org.compedia.exception.general.EntityNotFoundException;
 import org.compedia.exception.general.MissingArgumentException;
+import org.springframework.cache.CacheManager;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.graphql.data.method.annotation.Argument;
 import org.springframework.graphql.data.method.annotation.MutationMapping;
 import org.springframework.graphql.data.method.annotation.QueryMapping;
@@ -19,6 +21,7 @@ import org.springframework.graphql.data.method.annotation.SchemaMapping;
 import org.springframework.stereotype.Controller;
 
 import java.util.List;
+import java.util.Objects;
 
 @Controller
 @RequiredArgsConstructor
@@ -26,6 +29,7 @@ public class ArticleResolver {
     private final ArticleService service;
     private final CommentService commentService;
     private final ArticleService articleService;
+    private final CacheManager cacheManager;
     
     //TODO add search by title and content, filter by complexity and subject
     @QueryMapping
@@ -39,6 +43,7 @@ public class ArticleResolver {
     }
     
     @QueryMapping
+    @Cacheable(value = "articles", key = "#id")
     public Article article (@Argument String id)
       throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException {
         return service.getArticleById(id);
@@ -78,6 +83,7 @@ public class ArticleResolver {
     @MutationMapping
     public boolean deleteArticle (@Argument String articleId)
       throws WrongArticleIdFormat, EntityNotFoundException {
+        Objects.requireNonNull(cacheManager.getCache("articles")).evict(articleId);
         return service.deleteArticle(articleId);
     }
     
@@ -97,6 +103,11 @@ public class ArticleResolver {
       @Argument String content,
       @Argument String complexity
     ) throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException {
+        var cachedArticle = Objects.requireNonNull(cacheManager.getCache("articles")).get(articleId, Article.class);
+        if (cachedArticle != null) {
+            Objects.requireNonNull(cacheManager.getCache("articles")).evict(articleId);
+            Objects.requireNonNull(cacheManager.getCache("articles")).put(articleId, cachedArticle);
+        }
         return service.editArticle(articleId, title, content, complexity);
     }
     

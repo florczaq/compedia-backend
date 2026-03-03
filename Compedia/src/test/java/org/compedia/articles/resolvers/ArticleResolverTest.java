@@ -10,6 +10,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
+import org.springframework.cache.CacheManager;
 
 import java.util.List;
 
@@ -27,11 +28,14 @@ class ArticleResolverTest {
     @Mock
     private CommentService commentService;
     
+    @Mock
+    private CacheManager cacheManager;
+    
     private final ArticleResolver resolver;
     
     public ArticleResolverTest () {
         MockitoAnnotations.openMocks(this);
-        this.resolver = new ArticleResolver(service, commentService, articleService);
+        this.resolver = new ArticleResolver(service, commentService, articleService, cacheManager);
     }
     
     @DisplayName("Should return all articles when service provides them")

@@ -22,6 +22,9 @@ import org.compedia.exception.general.EntityNotFoundException;
 import org.compedia.exception.general.MissingArgumentException;
 import org.compedia.security.authentication.entities.User;
 import org.compedia.security.authentication.repositories.UserRepository;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.dao.InvalidDataAccessApiUsageException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -40,6 +43,7 @@ public class ArticleService {
     private final UserRepository userRepository;
     private final SubjectRepository subjectRepository;
     
+    @Cacheable(value = "articles", key = "'page:' + #page + ':size:' + #size + ':sortBy:' + #sortBy + ':ascending:' + #ascending")
     public PagedArticlesDTO getAllArticles (int page, int size, String sortBy, Boolean ascending)
       throws IllegalArgumentCustomException {
         validatePaginationParameters(page, size);
@@ -48,6 +52,7 @@ public class ArticleService {
         return ArticlesMapper.toPagedArticlesDTO(articlesPage);
     }
     
+    @Cacheable(value = "article", key = "#articleId")
     public Article getArticleById (@NonNull String articleId)
       throws WrongArticleIdFormat, EntityNotFoundException {
         validateArticleId(articleId);
@@ -64,7 +69,7 @@ public class ArticleService {
         return new RatingDTO(positive, negative);
     }
     
-    
+    @CacheEvict(value = "articles", allEntries = true)
     public String addArticle (String title, String content, String authorId, int subjectId, String complexity
     ) throws EntityNotFoundException, MissingArgumentException {
         validateAddArticleParameters(title, content, authorId);
@@ -83,15 +88,19 @@ public class ArticleService {
     }
     
     @Transactional
+    @Caching(evict = {
+        @CacheEvict(value = "articles", allEntries = true),
+        @CacheEvict(value = "article", key = "#articleId")
+    })
     public boolean deleteArticle (@NonNull String articleId)
       throws WrongArticleIdFormat, EntityNotFoundException {
         validateArticleId(articleId);
         validateArticlePresence(articleId);
-        
         try {
             articleRepository.deleteById(articleId);
             return true;
-        } catch (Exception e) {
+        } catch (InvalidDataAccessApiUsageException e) {
+            log.error("Failed to delete article with id {} due to invalid data access usage.", articleId, e);
             return false;
         }
     }
@@ -128,6 +137,10 @@ public class ArticleService {
     }
     
     @Transactional
+    @Caching(evict = {
+        @CacheEvict(value = "articles", allEntries = true),
+        @CacheEvict(value = "article", key = "#articleId")
+    })
     public Article editArticle (String articleId, String title, String content, String complexity)
       throws EntityNotFoundException, WrongArticleIdFormat, MissingArgumentException {
         validateArticleIdForEdit(articleId);

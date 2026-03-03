@@ -1,6 +1,7 @@
 package org.compedia.articles.cache;
 
 import lombok.Getter;
+import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 import org.springframework.cache.Cache;
@@ -10,6 +11,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.Callable;
 
+@Slf4j
 public class LRUCache implements Cache {
     @Getter
     private final int capacity;
@@ -43,6 +45,7 @@ public class LRUCache implements Cache {
     public @Nullable ValueWrapper get (@NonNull Object key) {
         if (cacheMap.containsKey(key)) {
             cacheMap.get(key); // Access to update order
+            log.info("Cache hit for key: {}", key);
             return () -> cacheMap.get(key);
         }
         return null;
@@ -59,7 +62,7 @@ public class LRUCache implements Cache {
         if (type != null && !type.isInstance(value)) {
             return null;
         }
-        
+        log.info("Cache hit for key: {} 2", key);
         return Objects.requireNonNull(type).cast(value);
     }
     
@@ -72,6 +75,7 @@ public class LRUCache implements Cache {
                 return (T) value;
             }
             
+            log.info("Cache hit for key: {} 3", key);
             T newValue = valueLoader.call();
             cacheMap.put(key, newValue);
             return newValue;
