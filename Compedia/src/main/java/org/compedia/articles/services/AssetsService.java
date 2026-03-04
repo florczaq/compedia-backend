@@ -7,6 +7,8 @@ import org.compedia.articles.entities.AssetMetadata;
 import org.compedia.articles.repositories.ArticleAssetRepository;
 import org.compedia.exception.general.EntityNotFoundException;
 import org.compedia.exception.general.MissingArgumentException;
+import org.springframework.cache.CacheManager;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -16,6 +18,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Arrays;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -28,17 +31,24 @@ public class AssetsService {
     private static final String[] EXTENSIONS = {"png", "jpg", "jpeg", "gif"};
     private final ArticleAssetRepository articleAssetRepository;
     private final ArticleService articleService;
+    private final CacheManager cacheManager;
+    
+    protected Path getAssetsDir() {
+        return ASSETS_DIR;
+    }
     
     @Transactional
     public void uploadAssetMetadata (String assetId, String name, String articleId)
       throws MissingArgumentException, EntityNotFoundException {
         validateAssetMetadataParameters(assetId, articleId);
         articleService.validateArticlePresence(articleId);
-        validateAssetExists(assetId);
+        
+        validateAssetDoesntAlreadyExists(assetId);
         
         saveAssetMetadata(assetId, name, articleId);
     }
     
+    @Cacheable(value = "assets", key = "#assetId")
     public Optional<byte[]> getAssetByIdBytes (String assetId) {
         return findAssetPath(assetId).flatMap(this::readAssetBytes);
     }
@@ -62,7 +72,8 @@ public class AssetsService {
         return Optional.empty();
     }
     
-    public String uploadAsset (MultipartFile file) throws MissingArgumentException {
+    @Transactional
+    public String uploadAsset (MultipartFile file) throws MissingArgumentException, IOException {
         validateUploadedFile(file);
         
         String originalFilename = file.getOriginalFilename();
@@ -75,6 +86,9 @@ public class AssetsService {
         
         Path target = buildAndValidateTargetPath(id, extension);
         writeAssetToDisk(file, target);
+        
+        //Upload asset to cache after writing to disk for faster retrievals
+        Objects.requireNonNull(cacheManager.getCache("assets")).put(id, file.getBytes());
         
         log.info("Stored asset {} as {}", originalFilename, target);
         return id;
@@ -100,7 +114,7 @@ public class AssetsService {
         }
     }
     
-    private void validateAssetExists (String assetId) throws MissingArgumentException {
+    private void validateAssetDoesntAlreadyExists (String assetId) throws MissingArgumentException {
         if (findAssetPath(assetId).isEmpty()) {
             throw new MissingArgumentException("No asset found for the given assetId");
         }
@@ -125,11 +139,11 @@ public class AssetsService {
     }
     
     private Path buildAssetPath (String assetId, String extension) {
-        return ASSETS_DIR.resolve(assetId + "." + extension).normalize();
+        return getAssetsDir().resolve(assetId + "." + extension).normalize();
     }
     
     private boolean isPathSafe (Path path) {
-        return path.startsWith(ASSETS_DIR);
+        return path.startsWith(getAssetsDir());
     }
     
     private void validateUploadedFile (MultipartFile file) throws MissingArgumentException {
@@ -150,16 +164,16 @@ public class AssetsService {
     
     private void ensureAssetsDirectoryExists () {
         try {
-            Files.createDirectories(ASSETS_DIR);
+            Files.createDirectories(getAssetsDir());
         } catch (IOException e) {
-            log.error("Failed to create assets directory {}: {}", ASSETS_DIR, e.getMessage());
+            log.error("Failed to create assets directory {}: {}", getAssetsDir(), e.getMessage());
             throw new RuntimeException("Failed to create assets directory", e);
         }
     }
     
     private Path buildAndValidateTargetPath (String id, String extension) {
-        Path target = ASSETS_DIR.resolve(id + "." + extension).normalize();
-        if (!target.startsWith(ASSETS_DIR)) {
+        Path target = getAssetsDir().resolve(id + "." + extension).normalize();
+        if (!target.startsWith(getAssetsDir())) {
             log.error("Refusing to write asset outside assets directory: {}", target);
             throw new SecurityException("Invalid asset path");
         }

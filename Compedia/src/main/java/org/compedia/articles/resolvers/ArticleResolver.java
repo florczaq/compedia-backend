@@ -28,7 +28,6 @@ import java.util.Objects;
 public class ArticleResolver {
     private final ArticleService service;
     private final CommentService commentService;
-    private final ArticleService articleService;
     private final CacheManager cacheManager;
     
     //TODO add search by title and content, filter by complexity and subject
@@ -77,7 +76,7 @@ public class ArticleResolver {
       @Argument int subjectId,
       @Argument String complexity
     ) throws MissingArgumentException, EntityNotFoundException {
-        return articleService.addArticle(title, content, authorId, subjectId, complexity);
+        return service.addArticle(title, content, authorId, subjectId, complexity);
     }
     
     @MutationMapping

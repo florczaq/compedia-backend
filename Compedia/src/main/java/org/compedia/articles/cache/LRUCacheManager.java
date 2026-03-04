@@ -1,10 +1,10 @@
 package org.compedia.articles.cache;
 
 import lombok.Getter;
-import org.jspecify.annotations.NonNull;
-import org.jspecify.annotations.Nullable;
 import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
+import org.springframework.lang.NonNull;
+import org.springframework.lang.Nullable;
 
 import java.util.Collection;
 import java.util.HashMap;
@@ -43,7 +43,8 @@ public class LRUCacheManager implements CacheManager {
     }
     
     @Override
-    public @Nullable Cache getCache (@NonNull String name) {
+    @Nullable
+    public Cache getCache (@NonNull String name) {
         return caches.get(name);
     }
     

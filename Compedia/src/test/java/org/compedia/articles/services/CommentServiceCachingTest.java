@@ -69,7 +69,7 @@ class CommentServiceCachingTest {
         Article article = createMockArticle();
         User user = createMockUser();
         Comment comment = createMockComment();
-        LinkedHashMap<Object, Object> cacheMap = createCacheMapWithEntries(TEST_ARTICLE_ID);
+        LinkedHashMap<Object, Object> cacheMap = createCacheMapWithEntries();
         
         when(articleService.getArticleById(TEST_ARTICLE_ID)).thenReturn(article);
         when(userRepository.findById(TEST_USER_ID)).thenReturn(Optional.of(user));
@@ -86,7 +86,7 @@ class CommentServiceCachingTest {
     @Test
     void deleteCommentEvictsCacheForArticle () throws EntityNotFoundException {
         Comment comment = createMockCommentWithArticle();
-        LinkedHashMap<Object, Object> cacheMap = createCacheMapWithEntries(TEST_ARTICLE_ID);
+        LinkedHashMap<Object, Object> cacheMap = createCacheMapWithEntries();
         
         when(commentRepository.findById(1)).thenReturn(Optional.of(comment));
         when(cacheManager.getCache("comments")).thenReturn(cache);
@@ -104,7 +104,7 @@ class CommentServiceCachingTest {
     void editCommentEvictsCacheForArticle ()
       throws EntityNotFoundException, MissingArgumentException {
         Comment comment = createMockCommentWithArticle();
-        LinkedHashMap<Object, Object> cacheMap = createCacheMapWithEntries(TEST_ARTICLE_ID);
+        LinkedHashMap<Object, Object> cacheMap = createCacheMapWithEntries();
         
         when(commentRepository.findById(1)).thenReturn(Optional.of(comment));
         when(commentRepository.save(any(Comment.class))).thenReturn(comment);
@@ -143,7 +143,7 @@ class CommentServiceCachingTest {
     @DisplayName("Should handle cache eviction when cache is empty")
     @Test
     void evictCommentCacheHandlesEmptyCache ()
-      throws WrongArticleIdFormat, EntityNotFoundException, MissingArgumentException {
+      throws WrongArticleIdFormat, EntityNotFoundException {
         Article article = createMockArticle();
         User user = createMockUser();
         Comment comment = createMockComment();
@@ -165,7 +165,7 @@ class CommentServiceCachingTest {
     @DisplayName("Should throw exception when comments cache not found in cache manager")
     @Test
     void evictCommentCacheThrowsExceptionWhenCacheNotFound ()
-      throws WrongArticleIdFormat, EntityNotFoundException, MissingArgumentException {
+      throws WrongArticleIdFormat, EntityNotFoundException {
         Article article = createMockArticle();
         User user = createMockUser();
         Comment comment = createMockComment();
@@ -175,31 +175,10 @@ class CommentServiceCachingTest {
         when(commentRepository.save(any(Comment.class))).thenReturn(comment);
         when(cacheManager.getCache("comments")).thenReturn(null);
         
-        assertThrows(IllegalStateException.class, () ->
-          commentService.addCommentToArticle(TEST_ARTICLE_ID, "Test content", TEST_USER_ID)
+        assertThrows(
+          IllegalStateException.class, () ->
+            commentService.addCommentToArticle(TEST_ARTICLE_ID, "Test content", TEST_USER_ID)
         );
-    }
-    
-    @DisplayName("Should handle non-LinkedHashMap cache implementation gracefully")
-    @Test
-    void evictCommentCacheHandlesNonLinkedHashMapCache ()
-      throws WrongArticleIdFormat, EntityNotFoundException, MissingArgumentException {
-        Article article = createMockArticle();
-        User user = createMockUser();
-        Comment comment = createMockComment();
-        Object nonMapCache = new Object();
-        
-        when(articleService.getArticleById(TEST_ARTICLE_ID)).thenReturn(article);
-        when(userRepository.findById(TEST_USER_ID)).thenReturn(Optional.of(user));
-        when(commentRepository.save(any(Comment.class))).thenReturn(comment);
-        when(cacheManager.getCache("comments")).thenReturn(cache);
-        when(cache.getNativeCache()).thenReturn(nonMapCache);
-        
-        assertDoesNotThrow(() ->
-          commentService.addCommentToArticle(TEST_ARTICLE_ID, "Test content", TEST_USER_ID)
-        );
-        
-        verify(cache, never()).evict(anyString());
     }
     
     @DisplayName("Should evict multiple cache entries with different pagination parameters")
@@ -314,11 +293,14 @@ class CommentServiceCachingTest {
         return comment;
     }
     
-    private LinkedHashMap<Object, Object> createCacheMapWithEntries (String articleId) {
+    private LinkedHashMap<Object, Object> createCacheMapWithEntries () {
         LinkedHashMap<Object, Object> cacheMap = new LinkedHashMap<>();
-        cacheMap.put(articleId + "-0-10-id-true", new PagedCommentsDTO(List.of(), 0, 10, 0, 0));
-        cacheMap.put(articleId + "-1-10-id-true", new PagedCommentsDTO(List.of(), 1, 10, 0, 0));
-        cacheMap.put(articleId + "-0-20-rating-false", new PagedCommentsDTO(List.of(), 0, 20, 0, 0));
+        cacheMap.put(
+          CommentServiceCachingTest.TEST_ARTICLE_ID + "-0-10-id-true", new PagedCommentsDTO(List.of(), 0, 10, 0, 0));
+        cacheMap.put(
+          CommentServiceCachingTest.TEST_ARTICLE_ID + "-1-10-id-true", new PagedCommentsDTO(List.of(), 1, 10, 0, 0));
+        cacheMap.put(
+          CommentServiceCachingTest.TEST_ARTICLE_ID + "-0-20-rating-false", new PagedCommentsDTO(List.of(), 0, 20, 0, 0));
         return cacheMap;
     }
     

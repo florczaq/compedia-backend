@@ -15,10 +15,11 @@ public class CacheConfig {
     
     @Bean
     public CacheManager cacheManager () {
-        LRUCacheManager cacheManager = new LRUCacheManager(5);
+        LRUCacheManager cacheManager = new LRUCacheManager(4);
         cacheManager.newCache("articles", PagedArticlesDTO.class, 10);
         cacheManager.newCache("article", Article.class, 20);
         cacheManager.newCache("comments", PagedCommentsDTO.class, 50);
+        cacheManager.newCache("assets", byte[].class, 30);
         return cacheManager;
     }
     

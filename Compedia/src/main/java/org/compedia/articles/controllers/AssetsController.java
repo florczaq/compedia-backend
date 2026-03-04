@@ -9,6 +9,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
+
 @RestController
 @RequestMapping("/api/v1/articles/assets")
 @RequiredArgsConstructor
@@ -28,7 +30,8 @@ public class AssetsController {
     }
     
     @PostMapping(consumes = "multipart/form-data")
-    public String uploadAsset (@RequestParam("file") MultipartFile file) throws MissingArgumentException {
+    public String uploadAsset (@RequestParam("file") MultipartFile file)
+      throws MissingArgumentException, IOException {
         return assetsService.uploadAsset(file);
     }
 }
