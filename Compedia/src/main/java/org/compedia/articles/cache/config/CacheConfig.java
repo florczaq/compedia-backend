@@ -1,6 +1,7 @@
 package org.compedia.articles.cache.config;
 
 import org.compedia.articles.DTO.PagedArticlesDTO;
+import org.compedia.articles.DTO.PagedCommentsDTO;
 import org.compedia.articles.cache.LRUCacheManager;
 import org.compedia.articles.entities.Article;
 import org.springframework.cache.CacheManager;
@@ -15,8 +16,9 @@ public class CacheConfig {
     @Bean
     public CacheManager cacheManager () {
         LRUCacheManager cacheManager = new LRUCacheManager(5);
-        cacheManager.newCache("articles", PagedArticlesDTO.class);
-        cacheManager.newCache("article", Article.class);
+        cacheManager.newCache("articles", PagedArticlesDTO.class, 10);
+        cacheManager.newCache("article", Article.class, 20);
+        cacheManager.newCache("comments", PagedCommentsDTO.class, 50);
         return cacheManager;
     }
     

@@ -14,6 +14,8 @@ import org.compedia.exception.article.WrongArticleIdFormat;
 import org.compedia.exception.general.EntityNotFoundException;
 import org.compedia.exception.general.MissingArgumentException;
 import org.compedia.security.authentication.repositories.UserRepository;
+import org.springframework.cache.CacheManager;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.dao.InvalidDataAccessApiUsageException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -23,6 +25,8 @@ import org.springframework.graphql.execution.ErrorType;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
+import java.util.LinkedList;
 
 @Service
 @RequiredArgsConstructor
@@ -31,7 +35,9 @@ public class CommentService {
     private final CommentRatingRepository commentRatingRepository;
     private final ArticleService articleService;
     private final UserRepository userRepository;
+    private final CacheManager cacheManager;
     
+    @Cacheable(value = "comments", key = "#articleId + '-' + #page + '-' + #size + '-' + #sortBy + '-' + #ascending")
     public PagedCommentsDTO getCommentsForArticle (
       String articleId, int page, int size, String sortBy, Boolean ascending)
       throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException, IllegalArgumentCustomException {
@@ -50,12 +56,12 @@ public class CommentService {
     
     @Transactional
     public boolean deleteComment (int commentId) throws EntityNotFoundException {
-        if (!commentRepository.existsById(commentId)) {
-            throw new EntityNotFoundException("Comment not found");
-        }
+        var comment = findCommentById(commentId);
+        String articleId = comment.getArticle().getId();
         
         try {
             commentRepository.deleteById(commentId);
+            evictCommentCacheForArticle(articleId);
             return true;
         } catch (Exception e) {
             return false;
@@ -71,7 +77,10 @@ public class CommentService {
         var user = findUserById(userId);
         
         Comment comment = new Comment(content, user, article);
-        return commentRepository.save(comment).getId();
+        int commentId = commentRepository.save(comment).getId();
+        
+        evictCommentCacheForArticle(articleId);
+        return commentId;
     }
     
     @Transactional
@@ -92,11 +101,15 @@ public class CommentService {
         validateCommentContent(newContent);
         
         var comment = findCommentById(commentId);
+        String articleId = comment.getArticle().getId();
         
         comment.setContent(newContent);
         comment.setEditedAt(LocalDateTime.now());
         
-        return commentRepository.save(comment);
+        Comment savedComment = commentRepository.save(comment);
+        evictCommentCacheForArticle(articleId);
+        
+        return savedComment;
     }
     
     private void validatePaginationParameters (int page, int size) throws IllegalArgumentCustomException {
@@ -196,5 +209,22 @@ public class CommentService {
         return commentRepository
           .findById(commentId)
           .orElseThrow(() -> new EntityNotFoundException("Comment with provided ID not found"));
+    }
+    
+    private void evictCommentCacheForArticle (String articleId) {
+        var cache = cacheManager.getCache("comments");
+        if (cache == null) {
+            throw new IllegalStateException("Comments cache not found in cache manager.");
+        }
+        Object nativeCache = cache.getNativeCache();
+        if (nativeCache instanceof LinkedHashMap<?, ?>) {
+            LinkedList<Object> keysToEvict = new LinkedList<>();
+            for (Object key : ((LinkedHashMap<?, ?>) cache.getNativeCache()).keySet()) {
+                if (key instanceof String keyStr && keyStr.startsWith(articleId + "-")) {
+                    keysToEvict.add(key);
+                }
+            }
+            keysToEvict.forEach(cache::evict);
+        }
     }
 }

@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.cache.CacheManager;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -49,19 +50,24 @@ class ArticleServiceTest {
     @Mock
     private CommentRatingRepository commentRatingRepository;
     
+    @Mock
+    private CacheManager cacheManager;
+    
     private ArticleService articleService;
     
     private CommentService commentService;
     
     @BeforeEach
-    void setUp() {
+    void setUp () {
         this.articleService = spy(
           new ArticleService(
             this.articleRepository, this.ratingRepository, this.userRepository,
             this.subjectRepository
           ));
         this.commentService = new CommentService(
-          this.commentRepository, this.commentRatingRepository, this.articleService, this.userRepository);
+          this.commentRepository, this.commentRatingRepository, this.articleService, this.userRepository,
+          cacheManager
+        );
     }
     
     @DisplayName("Should return all articles when repository provides them")
@@ -69,7 +75,8 @@ class ArticleServiceTest {
     void getAllArticlesReturnsAllArticles () throws IllegalArgumentCustomException {
         List<Article> mockArticles = List.of(new Article(), new Article());
         PagedArticlesDTO mockArticlesDTO = new PagedArticlesDTO(mockArticles, 0, 10, 2, 1);
-        when(articleRepository.findAllArticles(any(Pageable.class))).thenReturn(new PageImpl<>(mockArticles, PageRequest.of(0, 10), 2));
+        when(articleRepository.findAllArticles(any(Pageable.class))).thenReturn(
+          new PageImpl<>(mockArticles, PageRequest.of(0, 10), 2));
         
         PagedArticlesDTO result = articleService.getAllArticles(0, 10, "id", true);
         
