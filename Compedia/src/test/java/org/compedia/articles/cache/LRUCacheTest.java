@@ -13,7 +13,7 @@ class LRUCacheTest {
 
     @BeforeEach
     void setUp() {
-        cache = new LRUCache(CACHE_NAME, CACHE_CAPACITY);
+        cache = new LRUCache(CACHE_NAME, CACHE_CAPACITY, 1000 * 60 * 60 * 6); // 6 hours expiration time
     }
 
     @Test
@@ -158,8 +158,7 @@ class LRUCacheTest {
         cache.put(key, null);
 
         Cache.ValueWrapper result = cache.get(key);
-        assertNotNull(result);
-        assertNull(result.get());
+        assertNull(result);
     }
 
     @Test
@@ -197,4 +196,5 @@ class LRUCacheTest {
         assertNotNull(cache.get("e"));
     }
 }
+
 

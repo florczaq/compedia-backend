@@ -35,12 +35,13 @@ public class LRUCacheManager implements CacheManager {
               "Cache limit reached. Cannot create more than " + this.capacity + " caches.");
         }
         
-        caches.put(name, new LRUCache(name, capacity));
+        caches.put(name, new LRUCache(name, capacity, 21_600_000L)); // Default expiration time of 6 hours
     }
     
     public <T> void newCache (String name, Class<T> type) {
         newCache(name, type, 10);
     }
+    
     
     @Override
     @Nullable

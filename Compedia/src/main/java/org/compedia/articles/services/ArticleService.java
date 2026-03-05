@@ -89,8 +89,8 @@ public class ArticleService {
     
     @Transactional
     @Caching(evict = {
-        @CacheEvict(value = "articles", allEntries = true),
-        @CacheEvict(value = "article", key = "#articleId")
+      @CacheEvict(value = "articles", allEntries = true),
+      @CacheEvict(value = "article", key = "#articleId")
     })
     public boolean deleteArticle (@NonNull String articleId)
       throws WrongArticleIdFormat, EntityNotFoundException {
@@ -138,8 +138,8 @@ public class ArticleService {
     
     @Transactional
     @Caching(evict = {
-        @CacheEvict(value = "articles", allEntries = true),
-        @CacheEvict(value = "article", key = "#articleId")
+      @CacheEvict(value = "articles", allEntries = true),
+      @CacheEvict(value = "article", key = "#articleId")
     })
     public Article editArticle (String articleId, String title, String content, String complexity)
       throws EntityNotFoundException, WrongArticleIdFormat, MissingArgumentException {
