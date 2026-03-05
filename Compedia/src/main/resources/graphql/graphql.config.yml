@@ -1,4 +1,0 @@
-schema:
-    - schema.graphql
-    - http://localhost:8080/graphiql
-documents: '**/*.graphql'

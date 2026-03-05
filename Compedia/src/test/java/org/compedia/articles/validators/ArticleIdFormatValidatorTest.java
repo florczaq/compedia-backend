@@ -1,0 +1,70 @@
+package org.compedia.articles.validators;
+
+import jakarta.validation.ConstraintValidatorContext;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.compedia.articles.annotations.ValidArticleIdFormat;
+
+import java.lang.annotation.Annotation;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+public class ArticleIdFormatValidatorTest {
+
+    @DisplayName("isValid returns true for string matching the pattern")
+    @Test
+    void isValid_acceptsAlphanumericString() {
+        ArticleIdFormatValidator validator = new ArticleIdFormatValidator();
+        ValidArticleIdFormat annotation = new ValidArticleIdFormat() {
+            @Override public String pattern() { return "^[a-zA-Z0-9]+$"; }
+            @Override public String message() { return "Article ID must be alphanumeric"; }
+            @Override public Class<? extends Annotation> annotationType() { return ValidArticleIdFormat.class; }
+        };
+        validator.initialize(annotation);
+        ConstraintValidatorContext context = mock(ConstraintValidatorContext.class);
+
+        boolean result = validator.isValid("abc123", context);
+
+        assertTrue(result);
+        verifyNoInteractions(context);
+    }
+
+    @DisplayName("isValid returns false and builds violation for non-matching string")
+    @Test
+    void isValid_buildsConstraintViolationForInvalidString() {
+        ArticleIdFormatValidator validator = new ArticleIdFormatValidator();
+        ValidArticleIdFormat annotation = new ValidArticleIdFormat() {
+            @Override public String pattern() { return "^[a-zA-Z0-9]+$"; }
+            @Override public String message() { return "Must be alphanumeric"; }
+            @Override public Class<? extends Annotation> annotationType() { return ValidArticleIdFormat.class; }
+        };
+        validator.initialize(annotation);
+        ConstraintValidatorContext context = mock(ConstraintValidatorContext.class);
+        ConstraintValidatorContext.ConstraintViolationBuilder builder = mock(ConstraintValidatorContext.ConstraintViolationBuilder.class);
+        when(context.buildConstraintViolationWithTemplate("Must be alphanumeric")).thenReturn(builder);
+
+        boolean result = validator.isValid("ab$123", context);
+
+        assertFalse(result);
+        verify(context).disableDefaultConstraintViolation();
+        verify(context).buildConstraintViolationWithTemplate("Must be alphanumeric");
+    }
+
+    @DisplayName("isValid throws NullPointerException for null input")
+    @Test
+    @SuppressWarnings("ConstantConditions")
+    void isValid_throwsNPEForNull() {
+        ArticleIdFormatValidator validator = new ArticleIdFormatValidator();
+        ValidArticleIdFormat annotation = new ValidArticleIdFormat() {
+            @Override public String pattern() { return "^[a-zA-Z0-9]+$"; }
+            @Override public String message() { return "Must be alphanumeric"; }
+            @Override public Class<? extends Annotation> annotationType() { return ValidArticleIdFormat.class; }
+        };
+        validator.initialize(annotation);
+        ConstraintValidatorContext context = mock(ConstraintValidatorContext.class);
+
+        assertThrows(NullPointerException.class, () -> validator.isValid(null, context));
+    }
+}
+

@@ -3,9 +3,10 @@ package org.compedia.articles.services;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.compedia.articles.annotations.ExistingArticle;
+import org.compedia.articles.annotations.ValidArticleIdFormat;
 import org.compedia.articles.entities.AssetMetadata;
 import org.compedia.articles.repositories.ArticleAssetRepository;
-import org.compedia.exception.general.EntityNotFoundException;
 import org.compedia.exception.general.MissingArgumentException;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.Cacheable;
@@ -30,18 +31,19 @@ public class AssetsService {
     private static final Path ASSETS_DIR = Paths.get(".", "assets").toAbsolutePath().normalize();
     private static final String[] EXTENSIONS = {"png", "jpg", "jpeg", "gif"};
     private final ArticleAssetRepository articleAssetRepository;
-    private final ArticleService articleService;
     private final CacheManager cacheManager;
     
-    protected Path getAssetsDir() {
+    protected Path getAssetsDir () {
         return ASSETS_DIR;
     }
     
     @Transactional
-    public void uploadAssetMetadata (String assetId, String name, String articleId)
-      throws MissingArgumentException, EntityNotFoundException {
+    public void uploadAssetMetadata (String assetId,
+      String name,
+      @ValidArticleIdFormat @ExistingArticle String articleId
+    )
+      throws MissingArgumentException {
         validateAssetMetadataParameters(assetId, articleId);
-        articleService.validateArticlePresence(articleId);
         
         validateAssetDoesntAlreadyExists(assetId);
         

@@ -5,9 +5,6 @@ import org.compedia.articles.entities.Comment;
 import org.compedia.articles.repositories.CommentRatingRepository;
 import org.compedia.articles.repositories.CommentRepository;
 import org.compedia.exception.article.IllegalArgumentCustomException;
-import org.compedia.exception.article.WrongArticleIdFormat;
-import org.compedia.exception.general.EntityNotFoundException;
-import org.compedia.exception.general.MissingArgumentException;
 import org.compedia.security.authentication.repositories.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -19,11 +16,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.cache.CacheManager;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.*;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -31,7 +24,8 @@ import java.util.Objects;
 import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -68,13 +62,11 @@ class CommentServicePagingSortingTest {
     @DisplayName("Should return first page of comments with correct page number")
     @Test
     void testGetCommentsForArticle_ReturnsFirstPage ()
-      throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException, IllegalArgumentCustomException {
+      throws IllegalArgumentCustomException {
         // given
         List<Comment> comments = createMockComments(5);
         Page<Comment> mockPage = new PageImpl<>(comments, PageRequest.of(0, 10), 45);
         
-        doNothing().when(articleService).validateArticleId(TEST_ARTICLE_ID);
-        doNothing().when(articleService).validateArticlePresence(TEST_ARTICLE_ID);
         when(commentRepository.findCommentsByArticleId(eq(TEST_ARTICLE_ID), any(Pageable.class)))
           .thenReturn(mockPage);
         
@@ -94,13 +86,11 @@ class CommentServicePagingSortingTest {
     @DisplayName("Should return second page of comments with correct page number")
     @Test
     void testGetCommentsForArticle_ReturnsSecondPage ()
-      throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException, IllegalArgumentCustomException {
+      throws IllegalArgumentCustomException {
         // given
         List<Comment> secondPageComments = createMockComments(10, 10);
         Page<Comment> mockPage = new PageImpl<>(secondPageComments, PageRequest.of(1, 10), 25);
         
-        doNothing().when(articleService).validateArticleId(TEST_ARTICLE_ID);
-        doNothing().when(articleService).validateArticlePresence(TEST_ARTICLE_ID);
         when(commentRepository.findCommentsByArticleId(eq(TEST_ARTICLE_ID), any(Pageable.class)))
           .thenReturn(mockPage);
         
@@ -120,13 +110,11 @@ class CommentServicePagingSortingTest {
     @DisplayName("Should return last page with fewer items than page size")
     @Test
     void testGetCommentsForArticle_ReturnsLastPageWithFewerItems ()
-      throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException, IllegalArgumentCustomException {
+      throws IllegalArgumentCustomException {
         // given
         List<Comment> lastPageComments = createMockComments(5, 20);
         Page<Comment> mockPage = new PageImpl<>(lastPageComments, PageRequest.of(2, 10), 25);
         
-        doNothing().when(articleService).validateArticleId(TEST_ARTICLE_ID);
-        doNothing().when(articleService).validateArticlePresence(TEST_ARTICLE_ID);
         when(commentRepository.findCommentsByArticleId(eq(TEST_ARTICLE_ID), any(Pageable.class)))
           .thenReturn(mockPage);
         
@@ -145,12 +133,11 @@ class CommentServicePagingSortingTest {
     @DisplayName("Should return empty page when no comments exist")
     @Test
     void testGetCommentsForArticle_ReturnsEmptyPage ()
-      throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException, IllegalArgumentCustomException {
+      throws
+      IllegalArgumentCustomException {
         // given
         Page<Comment> emptyPage = new PageImpl<>(List.of(), PageRequest.of(0, 10), 0);
         
-        doNothing().when(articleService).validateArticleId(TEST_ARTICLE_ID);
-        doNothing().when(articleService).validateArticlePresence(TEST_ARTICLE_ID);
         when(commentRepository.findCommentsByArticleId(eq(TEST_ARTICLE_ID), any(Pageable.class)))
           .thenReturn(emptyPage);
         
@@ -169,13 +156,11 @@ class CommentServicePagingSortingTest {
     @ParameterizedTest
     @ValueSource(ints = {5, 10, 20, 50})
     void testGetCommentsForArticle_HandlesDifferentPageSizes (int pageSize)
-      throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException, IllegalArgumentCustomException {
+      throws IllegalArgumentCustomException {
         // given
         List<Comment> comments = createMockComments(pageSize);
         Page<Comment> mockPage = new PageImpl<>(comments, PageRequest.of(0, pageSize), 100);
         
-        doNothing().when(articleService).validateArticleId(TEST_ARTICLE_ID);
-        doNothing().when(articleService).validateArticlePresence(TEST_ARTICLE_ID);
         when(commentRepository.findCommentsByArticleId(eq(TEST_ARTICLE_ID), any(Pageable.class)))
           .thenReturn(mockPage);
         
@@ -193,14 +178,12 @@ class CommentServicePagingSortingTest {
     @DisplayName("Should sort comments by datePosted in ascending order")
     @Test
     void testGetCommentsForArticle_SortByDatePostedAscending ()
-      throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException, IllegalArgumentCustomException {
+      throws IllegalArgumentCustomException {
         // given
         List<Comment> comments = createMockComments(3);
         Page<Comment> mockPage = new PageImpl<>(comments, PageRequest.of(0, 10), 3);
         ArgumentCaptor<Pageable> pageableCaptor = ArgumentCaptor.forClass(Pageable.class);
         
-        doNothing().when(articleService).validateArticleId(TEST_ARTICLE_ID);
-        doNothing().when(articleService).validateArticlePresence(TEST_ARTICLE_ID);
         when(commentRepository.findCommentsByArticleId(eq(TEST_ARTICLE_ID), any(Pageable.class)))
           .thenReturn(mockPage);
         
@@ -225,14 +208,12 @@ class CommentServicePagingSortingTest {
     @DisplayName("Should sort comments by datePosted in descending order")
     @Test
     void testGetCommentsForArticle_SortByDatePostedDescending ()
-      throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException, IllegalArgumentCustomException {
+      throws IllegalArgumentCustomException {
         // given
         List<Comment> comments = createMockComments(3);
         Page<Comment> mockPage = new PageImpl<>(comments, PageRequest.of(0, 10), 3);
         ArgumentCaptor<Pageable> pageableCaptor = ArgumentCaptor.forClass(Pageable.class);
         
-        doNothing().when(articleService).validateArticleId(TEST_ARTICLE_ID);
-        doNothing().when(articleService).validateArticlePresence(TEST_ARTICLE_ID);
         when(commentRepository.findCommentsByArticleId(eq(TEST_ARTICLE_ID), any(Pageable.class)))
           .thenReturn(mockPage);
         
@@ -257,13 +238,11 @@ class CommentServicePagingSortingTest {
     @DisplayName("Should sort comments by rating in ascending order")
     @Test
     void testGetCommentsForArticle_SortByRatingAscending ()
-      throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException, IllegalArgumentCustomException {
+      throws IllegalArgumentCustomException {
         // given
         List<Comment> comments = createMockComments(3);
         Page<Comment> mockPage = new PageImpl<>(comments, PageRequest.of(0, 10), 3);
         
-        doNothing().when(articleService).validateArticleId(TEST_ARTICLE_ID);
-        doNothing().when(articleService).validateArticlePresence(TEST_ARTICLE_ID);
         when(commentRepository.findCommentsByArticleIdOrderByRatingAsc(eq(TEST_ARTICLE_ID), any(Pageable.class)))
           .thenReturn(mockPage);
         
@@ -285,13 +264,11 @@ class CommentServicePagingSortingTest {
     @DisplayName("Should sort comments by rating in descending order")
     @Test
     void testGetCommentsForArticle_SortByRatingDescending ()
-      throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException, IllegalArgumentCustomException {
+      throws IllegalArgumentCustomException {
         // given
         List<Comment> comments = createMockComments(3);
         Page<Comment> mockPage = new PageImpl<>(comments, PageRequest.of(0, 10), 3);
         
-        doNothing().when(articleService).validateArticleId(TEST_ARTICLE_ID);
-        doNothing().when(articleService).validateArticlePresence(TEST_ARTICLE_ID);
         when(commentRepository.findCommentsByArticleIdOrderByRatingDesc(eq(TEST_ARTICLE_ID), any(Pageable.class)))
           .thenReturn(mockPage);
         
@@ -314,14 +291,12 @@ class CommentServicePagingSortingTest {
     @DisplayName("Should sort comments by custom field in ascending order")
     @Test
     void testGetCommentsForArticle_SortByCustomFieldAscending ()
-      throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException, IllegalArgumentCustomException {
+      throws IllegalArgumentCustomException {
         // given
         List<Comment> comments = createMockComments(3);
         Page<Comment> mockPage = new PageImpl<>(comments, PageRequest.of(0, 10), 3);
         ArgumentCaptor<Pageable> pageableCaptor = ArgumentCaptor.forClass(Pageable.class);
         
-        doNothing().when(articleService).validateArticleId(TEST_ARTICLE_ID);
-        doNothing().when(articleService).validateArticlePresence(TEST_ARTICLE_ID);
         when(commentRepository.findCommentsByArticleId(eq(TEST_ARTICLE_ID), any(Pageable.class)))
           .thenReturn(mockPage);
         
@@ -345,14 +320,12 @@ class CommentServicePagingSortingTest {
     @DisplayName("Should sort comments by custom field in descending order")
     @Test
     void testGetCommentsForArticle_SortByCustomFieldDescending ()
-      throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException, IllegalArgumentCustomException {
+      throws IllegalArgumentCustomException {
         // given
         List<Comment> comments = createMockComments(3);
         Page<Comment> mockPage = new PageImpl<>(comments, PageRequest.of(0, 10), 3);
         ArgumentCaptor<Pageable> pageableCaptor = ArgumentCaptor.forClass(Pageable.class);
         
-        doNothing().when(articleService).validateArticleId(TEST_ARTICLE_ID);
-        doNothing().when(articleService).validateArticlePresence(TEST_ARTICLE_ID);
         when(commentRepository.findCommentsByArticleId(eq(TEST_ARTICLE_ID), any(Pageable.class)))
           .thenReturn(mockPage);
         
@@ -375,13 +348,11 @@ class CommentServicePagingSortingTest {
     @DisplayName("Should handle case-insensitive 'rating' sort parameter")
     @Test
     void testGetCommentsForArticle_HandlesCaseInsensitiveRatingSort ()
-      throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException, IllegalArgumentCustomException {
+      throws IllegalArgumentCustomException {
         // given
         List<Comment> comments = createMockComments(3);
         Page<Comment> mockPage = new PageImpl<>(comments, PageRequest.of(0, 10), 3);
         
-        doNothing().when(articleService).validateArticleId(TEST_ARTICLE_ID);
-        doNothing().when(articleService).validateArticlePresence(TEST_ARTICLE_ID);
         when(commentRepository.findCommentsByArticleIdOrderByRatingDesc(eq(TEST_ARTICLE_ID), any(Pageable.class)))
           .thenReturn(mockPage);
         
@@ -400,7 +371,7 @@ class CommentServicePagingSortingTest {
     @DisplayName("Should apply both pagination and sorting by rating")
     @Test
     void testGetCommentsForArticle_CombinesPaginationAndRatingSorting ()
-      throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException, IllegalArgumentCustomException {
+      throws IllegalArgumentCustomException {
         // given
         int pageNum = 2;
         int pageSize = 15;
@@ -408,8 +379,6 @@ class CommentServicePagingSortingTest {
         Page<Comment> mockPage = new PageImpl<>(comments, PageRequest.of(pageNum, pageSize), 100);
         ArgumentCaptor<Pageable> pageableCaptor = ArgumentCaptor.forClass(Pageable.class);
         
-        doNothing().when(articleService).validateArticleId(TEST_ARTICLE_ID);
-        doNothing().when(articleService).validateArticlePresence(TEST_ARTICLE_ID);
         when(commentRepository.findCommentsByArticleIdOrderByRatingAsc(eq(TEST_ARTICLE_ID), any(Pageable.class)))
           .thenReturn(mockPage);
         
@@ -434,7 +403,7 @@ class CommentServicePagingSortingTest {
     @DisplayName("Should apply both pagination and sorting by date posted")
     @Test
     void testGetCommentsForArticle_CombinesPaginationAndDateSorting ()
-      throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException, IllegalArgumentCustomException {
+      throws IllegalArgumentCustomException {
         // given
         int pageNum = 1;
         int pageSize = 20;
@@ -442,8 +411,6 @@ class CommentServicePagingSortingTest {
         Page<Comment> mockPage = new PageImpl<>(comments, PageRequest.of(pageNum, pageSize), 75);
         ArgumentCaptor<Pageable> pageableCaptor = ArgumentCaptor.forClass(Pageable.class);
         
-        doNothing().when(articleService).validateArticleId(TEST_ARTICLE_ID);
-        doNothing().when(articleService).validateArticlePresence(TEST_ARTICLE_ID);
         when(commentRepository.findCommentsByArticleId(eq(TEST_ARTICLE_ID), any(Pageable.class)))
           .thenReturn(mockPage);
         
@@ -474,14 +441,12 @@ class CommentServicePagingSortingTest {
     @DisplayName("Should correctly calculate total pages from total elements and page size")
     @Test
     void testGetCommentsForArticle_CalculatesTotalPages ()
-      throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException, IllegalArgumentCustomException {
+      throws IllegalArgumentCustomException {
         // given
         List<Comment> comments = createMockComments(5);
         long totalElements = 48; // Should result in 5 total pages with size 10
         Page<Comment> mockPage = new PageImpl<>(comments, PageRequest.of(0, 10), totalElements);
         
-        doNothing().when(articleService).validateArticleId(TEST_ARTICLE_ID);
-        doNothing().when(articleService).validateArticlePresence(TEST_ARTICLE_ID);
         when(commentRepository.findCommentsByArticleId(eq(TEST_ARTICLE_ID), any(Pageable.class)))
           .thenReturn(mockPage);
         
@@ -498,12 +463,10 @@ class CommentServicePagingSortingTest {
     @DisplayName("Should handle very large page numbers gracefully")
     @Test
     void testGetCommentsForArticle_HandlesLargePageNumbers ()
-      throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException, IllegalArgumentCustomException {
+      throws IllegalArgumentCustomException {
         // given
         Page<Comment> emptyPage = new PageImpl<>(List.of(), PageRequest.of(9999, 10), 100);
         
-        doNothing().when(articleService).validateArticleId(TEST_ARTICLE_ID);
-        doNothing().when(articleService).validateArticlePresence(TEST_ARTICLE_ID);
         when(commentRepository.findCommentsByArticleId(eq(TEST_ARTICLE_ID), any(Pageable.class)))
           .thenReturn(emptyPage);
         
@@ -520,13 +483,11 @@ class CommentServicePagingSortingTest {
     @DisplayName("Should handle single comment correctly")
     @Test
     void testGetCommentsForArticle_HandlesSingleComment ()
-      throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException, IllegalArgumentCustomException {
+      throws IllegalArgumentCustomException {
         // given
         List<Comment> singleComment = createMockComments(1);
         Page<Comment> mockPage = new PageImpl<>(singleComment, PageRequest.of(0, 10), 1);
         
-        doNothing().when(articleService).validateArticleId(TEST_ARTICLE_ID);
-        doNothing().when(articleService).validateArticlePresence(TEST_ARTICLE_ID);
         when(commentRepository.findCommentsByArticleId(eq(TEST_ARTICLE_ID), any(Pageable.class)))
           .thenReturn(mockPage);
         
@@ -544,13 +505,11 @@ class CommentServicePagingSortingTest {
     @DisplayName("Should maintain comment order in result")
     @Test
     void testGetCommentsForArticle_MaintainsCommentOrder ()
-      throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException, IllegalArgumentCustomException {
+      throws IllegalArgumentCustomException {
         // given
         List<Comment> orderedComments = createMockComments(5);
         Page<Comment> mockPage = new PageImpl<>(orderedComments, PageRequest.of(0, 10), 5);
         
-        doNothing().when(articleService).validateArticleId(TEST_ARTICLE_ID);
-        doNothing().when(articleService).validateArticlePresence(TEST_ARTICLE_ID);
         when(commentRepository.findCommentsByArticleId(eq(TEST_ARTICLE_ID), any(Pageable.class)))
           .thenReturn(mockPage);
         

@@ -4,13 +4,14 @@ import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.compedia.articles.DTO.PagedCommentsDTO;
 import org.compedia.articles.DTO.RatingDTO;
+import org.compedia.articles.annotations.ExistingArticle;
+import org.compedia.articles.annotations.ValidArticleIdFormat;
 import org.compedia.articles.entities.Comment;
 import org.compedia.articles.entities.CommentRating;
 import org.compedia.articles.mappers.CommentsMapper;
 import org.compedia.articles.repositories.CommentRatingRepository;
 import org.compedia.articles.repositories.CommentRepository;
 import org.compedia.exception.article.IllegalArgumentCustomException;
-import org.compedia.exception.article.WrongArticleIdFormat;
 import org.compedia.exception.general.EntityNotFoundException;
 import org.compedia.exception.general.MissingArgumentException;
 import org.compedia.security.authentication.repositories.UserRepository;
@@ -21,7 +22,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
-import org.springframework.graphql.execution.ErrorType;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -39,10 +39,14 @@ public class CommentService {
     
     @Cacheable(value = "comments", key = "#articleId + '-' + #page + '-' + #size + '-' + #sortBy + '-' + #ascending")
     public PagedCommentsDTO getCommentsForArticle (
-      String articleId, int page, int size, String sortBy, Boolean ascending)
-      throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException, IllegalArgumentCustomException {
+      @ValidArticleIdFormat @ExistingArticle String articleId,
+      int page,
+      int size,
+      String sortBy,
+      Boolean ascending
+    )
+      throws IllegalArgumentCustomException {
         validatePaginationParameters(page, size);
-        validateAndCheckArticle(articleId);
         
         Page<Comment> result = fetchCommentsByArticleWithSorting(articleId, page, size, sortBy, ascending);
         return CommentsMapper.toPagedComments(result);
@@ -70,7 +74,7 @@ public class CommentService {
     
     @Transactional
     public int addCommentToArticle (String articleId, String content, String userId)
-      throws WrongArticleIdFormat, EntityNotFoundException, MissingArgumentException {
+      throws EntityNotFoundException, MissingArgumentException {
         validateAddCommentParameters(articleId, content, userId);
         
         var article = articleService.getArticleById(articleId);
@@ -119,14 +123,6 @@ public class CommentService {
         }
     }
     
-    private void validateAndCheckArticle (String articleId)
-      throws MissingArgumentException, WrongArticleIdFormat, EntityNotFoundException {
-        if (articleId == null || articleId.isEmpty()) {
-            throw new MissingArgumentException("articleId argument is required", ErrorType.BAD_REQUEST, 422);
-        }
-        articleService.validateArticleId(articleId);
-        articleService.validateArticlePresence(articleId);
-    }
     
     private Page<Comment> fetchCommentsByArticleWithSorting (
       String articleId, int page, int size, String sortBy, Boolean ascending)
