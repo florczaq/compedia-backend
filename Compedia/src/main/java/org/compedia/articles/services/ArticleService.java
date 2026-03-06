@@ -6,7 +6,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.compedia.articles.DTO.PagedArticlesDTO;
 import org.compedia.articles.DTO.RatingDTO;
-import org.compedia.articles.annotations.ExistingArticle;
+import org.compedia.articles.annotations.ValidArticle;
 import org.compedia.articles.annotations.ValidArticleIdFormat;
 import org.compedia.articles.entities.Article;
 import org.compedia.articles.entities.ArticleRating;
@@ -31,11 +31,13 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.validation.annotation.Validated;
 
 import java.time.LocalDateTime;
 
 @Slf4j
 @Service
+@Validated
 @RequiredArgsConstructor
 public class ArticleService {
     private final ArticleRepository articleRepository;
@@ -53,12 +55,12 @@ public class ArticleService {
     }
     
     @Cacheable(value = "article", key = "#articleId")
-    public Article getArticleById (@NonNull @ValidArticleIdFormat String articleId)
+    public Article getArticleById (@NonNull @ValidArticle String articleId)
       throws EntityNotFoundException {
         return findArticleById(articleId);
     }
     
-    public RatingDTO getRatingForArticle (@NonNull @ValidArticleIdFormat @ExistingArticle String articleId) {
+    public RatingDTO getRatingForArticle (@NonNull @ValidArticle String articleId) {
         int positive = ratingRepository.countByArticleIdAndPositive(articleId, true);
         int negative = ratingRepository.countByArticleIdAndPositive(articleId, false);
         return new RatingDTO(positive, negative);
@@ -84,7 +86,7 @@ public class ArticleService {
     @Caching(evict = {
       @CacheEvict(value = "articles", allEntries = true), @CacheEvict(value = "article", key = "#articleId")
     })
-    public boolean deleteArticle (@NonNull @ValidArticleIdFormat @ExistingArticle String articleId) {
+    public boolean deleteArticle (@NonNull @ValidArticle String articleId) {
         try {
             articleRepository.deleteById(articleId);
             return true;
@@ -94,7 +96,7 @@ public class ArticleService {
         }
     }
     
-    public String rateArticle (@NonNull @ValidArticleIdFormat @ExistingArticle String articleId,
+    public String rateArticle (@NonNull @ValidArticle String articleId,
       @NonNull String userId,
       boolean positive
     ) throws EntityNotFoundException {
@@ -150,7 +152,7 @@ public class ArticleService {
     private Article findArticleById (String articleId) throws EntityNotFoundException {
         return articleRepository
           .findById(articleId)
-          .orElseThrow(() -> new EntityNotFoundException("Article with id: [" + articleId + "] does not exist."));
+          .orElseThrow(() -> new EntityNotFoundException("[findArticleId] Article with id: [" + articleId + "] does not exist."));
     }
     
     private void validateAddArticleParameters (String title, String content, String authorId)

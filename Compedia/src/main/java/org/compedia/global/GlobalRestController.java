@@ -28,12 +28,12 @@ public class GlobalRestController implements ErrorController {
     public ResponseEntity<Map<String, Object>> handleError (HttpServletRequest request) {
         Integer statusCode = (Integer) request.getAttribute("javax.servlet.error.status_code");
         Object message = request.getAttribute("javax.servlet.error.message");
-        
+
         int code = statusCode != null ? statusCode : HttpStatus.NOT_FOUND.value();
         Map<String, Object> body = new HashMap<>();
         body.put("status", code);
         body.put("error", message != null ? message : "No mapping found for this endpoint");
-        
+
         return ResponseEntity.status(code).body(body);
     }
     

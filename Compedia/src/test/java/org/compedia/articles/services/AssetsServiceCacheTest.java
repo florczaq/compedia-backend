@@ -61,7 +61,10 @@ class AssetsServiceCacheTest {
         // Create a test asset file
         String assetId = "test-asset-id";
         // Simple 1x1 PNG in base64 (decoded to bytes)
-        byte[] testData = java.util.Base64.getDecoder().decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==");
+        byte[] testData = java.util.Base64
+          .getDecoder()
+          .decode(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==");
         
         Path assetPath = tempDir.resolve("assets").resolve(assetId + ".png");
         Files.createDirectories(assetPath.getParent());
@@ -160,13 +163,11 @@ class AssetsServiceCacheTest {
     @Configuration
     @EnableCaching
     static class TestCacheConfig {
-
+        
         @Bean
         public CacheManager cacheManager () {
             SimpleCacheManager cacheManager = new SimpleCacheManager();
-            cacheManager.setCaches(Collections.singletonList(
-              new ConcurrentMapCache("assets")
-            ));
+            cacheManager.setCaches(Collections.singletonList(new ConcurrentMapCache("assets")));
             cacheManager.initializeCaches();
             return cacheManager;
         }
@@ -182,35 +183,27 @@ class AssetsServiceCacheTest {
         }
         
         @Bean
-        public TestAssetsService assetsService (
-          ArticleAssetRepository articleAssetRepository,
-          ArticleService articleService,
+        public TestAssetsService assetsService (ArticleAssetRepository articleAssetRepository,
           CacheManager cacheManager
         ) {
-            return new TestAssetsService(
-              articleAssetRepository,
-              articleService,
-              cacheManager
-            );
+            return new TestAssetsService(articleAssetRepository, cacheManager);
         }
     }
-
+    
     // Test-specific AssetsService that uses a configurable temp directory
     static class TestAssetsService extends AssetsService {
         private Path testAssetsDir;
-
-        public TestAssetsService(ArticleAssetRepository articleAssetRepository,
-                               ArticleService articleService,
-                               CacheManager cacheManager) {
-            super(articleAssetRepository, articleService, cacheManager);
+        
+        public TestAssetsService (ArticleAssetRepository articleAssetRepository, CacheManager cacheManager) {
+            super(articleAssetRepository, cacheManager);
         }
         
-        public void setTestAssetsDir(Path testAssetsDir) {
+        public void setTestAssetsDir (Path testAssetsDir) {
             this.testAssetsDir = testAssetsDir.toAbsolutePath().normalize();
         }
-
+        
         @Override
-        protected Path getAssetsDir() {
+        protected Path getAssetsDir () {
             return testAssetsDir != null ? testAssetsDir : super.getAssetsDir();
         }
     }

@@ -1,6 +1,7 @@
 package org.compedia.articles.validators;
 
 import jakarta.validation.ConstraintValidatorContext;
+import jakarta.validation.Payload;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.compedia.articles.annotations.ValidArticleIdFormat;
@@ -19,6 +20,17 @@ public class ArticleIdFormatValidatorTest {
         ValidArticleIdFormat annotation = new ValidArticleIdFormat() {
             @Override public String pattern() { return "^[a-zA-Z0-9]+$"; }
             @Override public String message() { return "Article ID must be alphanumeric"; }
+            
+            @Override
+            public Class<?>[] groups () {
+                return new Class[0];
+            }
+            
+            @Override
+            public Class<? extends Payload>[] payload () {
+                return new Class[0];
+            }
+            
             @Override public Class<? extends Annotation> annotationType() { return ValidArticleIdFormat.class; }
         };
         validator.initialize(annotation);
@@ -37,6 +49,17 @@ public class ArticleIdFormatValidatorTest {
         ValidArticleIdFormat annotation = new ValidArticleIdFormat() {
             @Override public String pattern() { return "^[a-zA-Z0-9]+$"; }
             @Override public String message() { return "Must be alphanumeric"; }
+            
+            @Override
+            public Class<?>[] groups () {
+                return new Class[0];
+            }
+            
+            @Override
+            public Class<? extends Payload>[] payload () {
+                return new Class[0];
+            }
+            
             @Override public Class<? extends Annotation> annotationType() { return ValidArticleIdFormat.class; }
         };
         validator.initialize(annotation);
@@ -59,6 +82,17 @@ public class ArticleIdFormatValidatorTest {
         ValidArticleIdFormat annotation = new ValidArticleIdFormat() {
             @Override public String pattern() { return "^[a-zA-Z0-9]+$"; }
             @Override public String message() { return "Must be alphanumeric"; }
+            
+            @Override
+            public Class<?>[] groups () {
+                return new Class[0];
+            }
+            
+            @Override
+            public Class<? extends Payload>[] payload () {
+                return new Class[0];
+            }
+            
             @Override public Class<? extends Annotation> annotationType() { return ValidArticleIdFormat.class; }
         };
         validator.initialize(annotation);

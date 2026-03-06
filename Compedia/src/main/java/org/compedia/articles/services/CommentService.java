@@ -4,8 +4,7 @@ import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.compedia.articles.DTO.PagedCommentsDTO;
 import org.compedia.articles.DTO.RatingDTO;
-import org.compedia.articles.annotations.ExistingArticle;
-import org.compedia.articles.annotations.ValidArticleIdFormat;
+import org.compedia.articles.annotations.ValidArticle;
 import org.compedia.articles.entities.Comment;
 import org.compedia.articles.entities.CommentRating;
 import org.compedia.articles.mappers.CommentsMapper;
@@ -23,12 +22,14 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.validation.annotation.Validated;
 
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.LinkedList;
 
 @Service
+@Validated
 @RequiredArgsConstructor
 public class CommentService {
     private final CommentRepository commentRepository;
@@ -39,7 +40,7 @@ public class CommentService {
     
     @Cacheable(value = "comments", key = "#articleId + '-' + #page + '-' + #size + '-' + #sortBy + '-' + #ascending")
     public PagedCommentsDTO getCommentsForArticle (
-      @ValidArticleIdFormat @ExistingArticle String articleId,
+      @ValidArticle String articleId,
       int page,
       int size,
       String sortBy,
@@ -73,7 +74,7 @@ public class CommentService {
     }
     
     @Transactional
-    public int addCommentToArticle (String articleId, String content, String userId)
+    public int addCommentToArticle (@ValidArticle String articleId, String content, String userId)
       throws EntityNotFoundException, MissingArgumentException {
         validateAddCommentParameters(articleId, content, userId);
         

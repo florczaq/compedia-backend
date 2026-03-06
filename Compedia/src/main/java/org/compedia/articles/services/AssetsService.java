@@ -3,14 +3,14 @@ package org.compedia.articles.services;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.compedia.articles.annotations.ExistingArticle;
-import org.compedia.articles.annotations.ValidArticleIdFormat;
+import org.compedia.articles.annotations.ValidArticle;
 import org.compedia.articles.entities.AssetMetadata;
 import org.compedia.articles.repositories.ArticleAssetRepository;
 import org.compedia.exception.general.MissingArgumentException;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -26,6 +26,7 @@ import java.util.UUID;
 @Service
 @RequiredArgsConstructor
 @Slf4j
+@Validated
 public class AssetsService {
     
     private static final Path ASSETS_DIR = Paths.get(".", "assets").toAbsolutePath().normalize();
@@ -40,7 +41,7 @@ public class AssetsService {
     @Transactional
     public void uploadAssetMetadata (String assetId,
       String name,
-      @ValidArticleIdFormat @ExistingArticle String articleId
+      @ValidArticle String articleId
     )
       throws MissingArgumentException {
         validateAssetMetadataParameters(assetId, articleId);
