@@ -36,10 +36,10 @@ To install Compedia, follow these steps:
 4. The application will be available at `http://localhost:8080`.
 5. To stop the application, run:
 
+    <i>Add `-v` flag to remove volumes and start with an empty database</i> 
 ```bash
   docker-compose down
 ```
-
 ## REST API
 
 | Method | Endpoint                            | Description                              |
@@ -99,6 +99,7 @@ stompClient.connect({}, () => {
 - The GraphQL API is available at `http://localhost:8080/graphql`. You can use tools like Postman to
   interact with the API and test your queries and mutations.
 - More queries examples avalible in [QUERIES.md](./Compedia/docs/QUERIES.md) file.
+- More mutations examples available in [MUTATIONS.md](./Compedia/docs/MUTATIONS.md) file.
 
 ### Example Query
 
