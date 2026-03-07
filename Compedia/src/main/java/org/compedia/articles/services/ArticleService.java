@@ -8,6 +8,7 @@ import org.compedia.articles.DTO.PagedArticlesDTO;
 import org.compedia.articles.DTO.RatingDTO;
 import org.compedia.articles.annotations.ValidArticle;
 import org.compedia.articles.annotations.ValidArticleIdFormat;
+import org.compedia.articles.annotations.ValidComplexity;
 import org.compedia.articles.entities.Article;
 import org.compedia.articles.entities.ArticleRating;
 import org.compedia.articles.entities.Subject;
@@ -67,14 +68,19 @@ public class ArticleService {
     }
     
     @CacheEvict(value = "articles", allEntries = true)
-    public String addArticle (String title, String content, String authorId, int subjectId, String complexity)
+    public String addArticle (String title,
+      String content,
+      String authorId,
+      int subjectId,
+      @ValidComplexity String complexity
+    )
       throws EntityNotFoundException, MissingArgumentException {
         validateAddArticleParameters(title, content, authorId);
         
         User user = findUserById(authorId);
         Subject subject = findSubjectById(subjectId);
         String generatedId = generateUniqueArticleId();
-        ArticleComplexity complexityValue = parseComplexity(complexity);
+        ArticleComplexity complexityValue = ArticleComplexity.valueOf(complexity);
         
         articleRepository.save(
           new Article(generatedId, title, content, LocalDateTime.now(), user, complexityValue, subject));
@@ -152,7 +158,8 @@ public class ArticleService {
     private Article findArticleById (String articleId) throws EntityNotFoundException {
         return articleRepository
           .findById(articleId)
-          .orElseThrow(() -> new EntityNotFoundException("[findArticleId] Article with id: [" + articleId + "] does not exist."));
+          .orElseThrow(() -> new EntityNotFoundException(
+            "[findArticleId] Article with id: [" + articleId + "] does not exist."));
     }
     
     private void validateAddArticleParameters (String title, String content, String authorId)
@@ -185,14 +192,6 @@ public class ArticleService {
         do generatedId = IdGenerator.generateId(6, CHARACTERS.ALL); while (articleRepository.existsArticleById(
           generatedId));
         return generatedId;
-    }
-    
-    private ArticleComplexity parseComplexity (String complexity) throws MissingArgumentException {
-        try {
-            return ArticleComplexity.valueOf(complexity);
-        } catch (IllegalArgumentException e) {
-            throw new MissingArgumentException("Invalid complexity value provided");
-        }
     }
     
     private void updateArticleFields (Article article, String title, String content, String complexity) {
