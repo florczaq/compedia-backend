@@ -36,10 +36,10 @@ To install Compedia, follow these steps:
 4. The application will be available at `http://localhost:8080`.
 5. To stop the application, run:
 
+    <i>Add `-v` flag to remove volumes and start with an empty database</i> 
 ```bash
   docker-compose down
 ```
-
 ## REST API
 
 | Method | Endpoint                            | Description                              |
