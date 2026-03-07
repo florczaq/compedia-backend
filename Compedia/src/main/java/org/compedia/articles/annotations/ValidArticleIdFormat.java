@@ -9,7 +9,11 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
-
+/**
+ * Custom validation annotation to check if an article ID follows a specific format.
+ * This annotation can be applied to method parameters or fields that represent article IDs.
+ * The default pattern checks for exactly 6 alphanumeric characters.
+ */
 @Target({ElementType.ANNOTATION_TYPE, ElementType.FIELD, ElementType.PARAMETER})
 @Retention(RetentionPolicy.RUNTIME)
 @Constraint(validatedBy = ArticleIdFormatValidator.class)

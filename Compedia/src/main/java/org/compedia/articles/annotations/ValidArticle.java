@@ -6,6 +6,10 @@ import org.compedia.articles.validators.ArticleValidator;
 
 import java.lang.annotation.*;
 
+/**
+ * Custom validation annotation to check if an article ID corresponds to an existing article.
+ * This annotation can be applied to method parameters or fields that represent article IDs.
+ */
 @Constraint(validatedBy = ArticleValidator.class)
 @Target({ElementType.PARAMETER, ElementType.FIELD})
 @Retention(RetentionPolicy.RUNTIME)

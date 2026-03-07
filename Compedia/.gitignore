@@ -31,3 +31,5 @@ build/
 
 /assets/
 /src/main/resources/static/
+/hs_err_pid31140.jfr
+/hs_err_pid31140.log
