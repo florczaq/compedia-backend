@@ -112,7 +112,7 @@ public class ArticleValidatorTest {
                 () -> validator.isValid(missingId, context)
         );
 
-        assertEquals("Article with id [" + missingId + "]does not exist", exception.getMessage());
+        assertEquals("Article with id [" + missingId + "] does not exist", exception.getMessage());
         verify(articleRepository, times(1)).existsById(missingId);
     }
 

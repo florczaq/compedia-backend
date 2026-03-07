@@ -1,5 +1,6 @@
 package org.compedia.articles.services;
 
+import jakarta.annotation.PostConstruct;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -7,6 +8,7 @@ import org.compedia.articles.annotations.ValidArticle;
 import org.compedia.articles.entities.AssetMetadata;
 import org.compedia.articles.repositories.ArticleAssetRepository;
 import org.compedia.exception.general.MissingArgumentException;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
@@ -29,13 +31,20 @@ import java.util.UUID;
 @Validated
 public class AssetsService {
     
-    private static final Path ASSETS_DIR = Paths.get(".", "assets").toAbsolutePath().normalize();
+    @Value("${assets.path:./assets}")
+    private String assetsPath_raw;
+    private Path assetsDir;
     private static final String[] EXTENSIONS = {"png", "jpg", "jpeg", "gif"};
     private final ArticleAssetRepository articleAssetRepository;
     private final CacheManager cacheManager;
     
     protected Path getAssetsDir () {
-        return ASSETS_DIR;
+        return assetsDir;
+    }
+    
+    @PostConstruct
+    private void init () {
+        this.assetsDir = Paths.get(assetsPath_raw).toAbsolutePath().normalize();
     }
     
     @Transactional
@@ -83,6 +92,7 @@ public class AssetsService {
         String extension = getExtension(file, originalFilename);
         
         validateFileExtension(extension);
+        
         
         String id = UUID.randomUUID().toString();
         ensureAssetsDirectoryExists();
@@ -145,6 +155,9 @@ public class AssetsService {
         return getAssetsDir().resolve(assetId + "." + extension).normalize();
     }
     
+    /**
+     * Ensure the path is within the assets directory to prevent directory traversal attacks.
+     */
     private boolean isPathSafe (Path path) {
         return path.startsWith(getAssetsDir());
     }
