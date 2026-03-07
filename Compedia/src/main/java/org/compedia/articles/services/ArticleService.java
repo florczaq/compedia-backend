@@ -120,7 +120,7 @@ public class ArticleService {
     public Article editArticle (@NonNull @ValidArticleIdFormat String articleId,
       String title,
       String content,
-      String complexity
+      @ValidComplexity String complexity
     ) throws EntityNotFoundException {
         var article = findArticleById(articleId);
         
@@ -194,7 +194,11 @@ public class ArticleService {
         return generatedId;
     }
     
-    private void updateArticleFields (Article article, String title, String content, String complexity) {
+    private void updateArticleFields (Article article,
+      String title,
+      String content,
+      @ValidComplexity String complexity
+    ) {
         if (title != null && !title.isBlank()) {
             article.setTitle(title);
         }
@@ -203,11 +207,7 @@ public class ArticleService {
             article.setContent(content);
         }
         
-        if (complexity != null && !complexity.isBlank()) {
-            try {
-                article.setComplexity(ArticleComplexity.valueOf(complexity));
-            } catch (IllegalArgumentException ignored) {
-            }
-        }
+        article.setComplexity(ArticleComplexity.valueOf(complexity));
     }
+    
 }

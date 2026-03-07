@@ -15,6 +15,14 @@ public class ComplexityValidator implements ConstraintValidator<ValidComplexity,
     
     @Override
     public boolean isValid (@NotNull String value, jakarta.validation.ConstraintValidatorContext context) {
+        if (value.isBlank()) {
+            context.disableDefaultConstraintViolation();
+            context
+              .buildConstraintViolationWithTemplate("Complexity cannot be blank or empty")
+              .addConstraintViolation();
+            return false;
+        }
+        
         try {
             ArticleComplexity.valueOf(value);
             return true;
