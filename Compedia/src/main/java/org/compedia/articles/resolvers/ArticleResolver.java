@@ -9,11 +9,8 @@ import org.compedia.articles.enums.ArticleComplexity;
 import org.compedia.articles.services.ArticleService;
 import org.compedia.articles.services.CommentService;
 import org.compedia.exception.article.IllegalArgumentCustomException;
-import org.compedia.exception.article.WrongArticleIdFormat;
 import org.compedia.exception.general.EntityNotFoundException;
 import org.compedia.exception.general.MissingArgumentException;
-import org.springframework.cache.CacheManager;
-import org.springframework.cache.annotation.Cacheable;
 import org.springframework.graphql.data.method.annotation.Argument;
 import org.springframework.graphql.data.method.annotation.MutationMapping;
 import org.springframework.graphql.data.method.annotation.QueryMapping;
@@ -21,53 +18,96 @@ import org.springframework.graphql.data.method.annotation.SchemaMapping;
 import org.springframework.stereotype.Controller;
 
 import java.util.List;
-import java.util.Objects;
 
 @Controller
 @RequiredArgsConstructor
 public class ArticleResolver {
     private final ArticleService service;
     private final CommentService commentService;
-    private final CacheManager cacheManager;
     
-    //TODO add search by title and content, filter by complexity and subject
+    //TODO add filtering by complexity and subject
     @QueryMapping
     public PagedArticlesDTO articles (
+      @Argument String search, // Optional, defaults to empty string (matches all)
+      @Argument String complexity, //Optional
+      @Argument String subject, //Optional,
       @Argument int page,
       @Argument int size,
       @Argument String sortBy, // Optional, defaults to unsorted
       @Argument Boolean ascending // Optional, defaults to true if sortBy is provided, otherwise ignored
     ) throws IllegalArgumentCustomException {
-        return service.getAllArticles(page, size, sortBy, ascending);
+        if (complexity != null) { // If complexity is provided, convert it to uppercase to match enum values
+            complexity = complexity.toUpperCase();
+        }
+        return service.getAllArticles(search, page, size, sortBy, ascending, subject, complexity);
     }
     
+    /**
+     * Retrieves an article by its ID. The result is cached to improve performance for subsequent requests with the same ID.
+     *
+     * @param id the ID of the article to retrieve
+     * @return the Article object corresponding to the given ID
+     * @throws EntityNotFoundException if no article with the given ID exists
+     */
     @QueryMapping
-    @Cacheable(value = "articles", key = "#id")
     public Article article (@Argument String id)
-      throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException {
+      throws EntityNotFoundException {
         return service.getArticleById(id);
     }
     
+    /**
+     * Retrieves a list of all available article complexities.
+     *
+     * @return a list of ArticleComplexity enum values representing the different complexity levels for content
+     */
     @QueryMapping
     public List<ArticleComplexity> complexities () {
         return List.of(ArticleComplexity.values());
     }
     
+    /**
+     * Retrieves the rating for a given article. This method is used as a field resolver for the "rating" field of the Article type in the GraphQL schema.
+     *
+     * @param article the Article object for which to retrieve the rating
+     * @return a RatingDTO containing the average rating and total number of ratings for the article
+     */
     @SchemaMapping(typeName = "Article", field = "rating")
-    public RatingDTO getRating (Article article)
-      throws WrongArticleIdFormat, EntityNotFoundException {
+    public RatingDTO getRating (Article article) {
         return service.getRatingForArticle(String.valueOf(article.getId()));
     }
     
+    /**
+     * Retrieves a paginated list of comments for a given article. This method is used as a field resolver for the "comments" field of the Article type in the GraphQL schema.
+     *
+     * @param article   the Article object for which to retrieve comments
+     * @param page      the page number to retrieve (0-based index)
+     * @param size      the number of comments per page
+     * @param sortBy    the field by which to sort comments (optional, defaults to unsorted)
+     * @param ascending whether to sort in ascending order (optional, defaults to true if sortBy is provided, otherwise ignored)
+     * @return a PagedCommentsDTO containing the list of comments and pagination information
+     * @throws IllegalArgumentCustomException if any of the pagination or sorting arguments are invalid
+     */
     @SchemaMapping(typeName = "Article", field = "comments")
     public PagedCommentsDTO getComments (
       Article article, @Argument int page, @Argument int size, @Argument String sortBy,
       @Argument Boolean ascending
     )
-      throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException, IllegalArgumentCustomException {
+      throws IllegalArgumentCustomException {
         return commentService.getCommentsForArticle(article.getId(), page, size, sortBy, ascending);
     }
     
+    /**
+     * Adds a new article and evicts the content cache to ensure the new article is included in future queries.
+     *
+     * @param title      the title of the article
+     * @param content    the content of the article
+     * @param authorId   the ID of the author creating the article
+     * @param subjectId  the ID of the subject associated with the article
+     * @param complexity the complexity level of the article
+     * @return the ID of the newly created article
+     * @throws MissingArgumentException if any required argument is missing
+     * @throws EntityNotFoundException  if the author or subject with the given IDs do not exist
+     */
     @MutationMapping
     public String addArticle (
       @Argument String title,
@@ -79,34 +119,52 @@ public class ArticleResolver {
         return service.addArticle(title, content, authorId, subjectId, complexity);
     }
     
+    /**
+     * Deletes an article and evicts it from the cache if it is cached.
+     *
+     * @param articleId the ID of the article to delete
+     * @return true if the article was successfully deleted, false otherwise
+     */
     @MutationMapping
-    public boolean deleteArticle (@Argument String articleId)
-      throws WrongArticleIdFormat, EntityNotFoundException {
-        Objects.requireNonNull(cacheManager.getCache("articles")).evict(articleId);
+    public boolean deleteArticle (@Argument String articleId) {
         return service.deleteArticle(articleId);
     }
     
+    /**
+     * Rates an article and updates the cache if the article is cached.
+     *
+     * @param articleId the ID of the article to rate
+     * @param userId    the ID of the user rating the article
+     * @param positive  true for a positive rating, false for a negative rating
+     * @return a message indicating the result of the rating operation
+     * @throws EntityNotFoundException if the article with the given ID does not exist
+     */
     @MutationMapping
     public String rateArticle (
       @Argument String articleId,
       @Argument String userId,
       @Argument boolean positive
-    ) throws WrongArticleIdFormat, EntityNotFoundException {
+    ) throws EntityNotFoundException {
         return service.rateArticle(articleId, userId, positive);
     }
     
+    /**
+     * Edits an article and updates the cache if the article is cached.
+     *
+     * @param articleId  the ID of the article to edit
+     * @param title      the new title of the article
+     * @param content    the new content of the article
+     * @param complexity the new complexity level of the article
+     * @return the updated Article object
+     * @throws EntityNotFoundException if the article with the given ID does not exist
+     */
     @MutationMapping
     public Article editArticle (
       @Argument String articleId,
       @Argument String title,
       @Argument String content,
       @Argument String complexity
-    ) throws WrongArticleIdFormat, MissingArgumentException, EntityNotFoundException {
-        var cachedArticle = Objects.requireNonNull(cacheManager.getCache("articles")).get(articleId, Article.class);
-        if (cachedArticle != null) {
-            Objects.requireNonNull(cacheManager.getCache("articles")).evict(articleId);
-            Objects.requireNonNull(cacheManager.getCache("articles")).put(articleId, cachedArticle);
-        }
+    ) throws EntityNotFoundException {
         return service.editArticle(articleId, title, content, complexity);
     }
     

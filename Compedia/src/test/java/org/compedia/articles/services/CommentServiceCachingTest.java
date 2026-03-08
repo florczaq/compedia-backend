@@ -5,7 +5,6 @@ import org.compedia.articles.entities.Article;
 import org.compedia.articles.entities.Comment;
 import org.compedia.articles.repositories.CommentRatingRepository;
 import org.compedia.articles.repositories.CommentRepository;
-import org.compedia.exception.article.WrongArticleIdFormat;
 import org.compedia.exception.general.EntityNotFoundException;
 import org.compedia.exception.general.MissingArgumentException;
 import org.compedia.security.authentication.entities.User;
@@ -65,7 +64,7 @@ class CommentServiceCachingTest {
     @DisplayName("Should evict cache entries for article when comment is added")
     @Test
     void addCommentToArticleEvictsCacheForArticle ()
-      throws WrongArticleIdFormat, EntityNotFoundException, MissingArgumentException {
+      throws EntityNotFoundException, MissingArgumentException {
         Article article = createMockArticle();
         User user = createMockUser();
         Comment comment = createMockComment();
@@ -119,7 +118,7 @@ class CommentServiceCachingTest {
     @DisplayName("Should only evict cache entries matching the article ID")
     @Test
     void evictCommentCacheOnlyEvictsEntriesForSpecificArticle ()
-      throws WrongArticleIdFormat, EntityNotFoundException, MissingArgumentException {
+      throws EntityNotFoundException, MissingArgumentException {
         Article article = createMockArticle();
         User user = createMockUser();
         Comment comment = createMockComment();
@@ -143,7 +142,7 @@ class CommentServiceCachingTest {
     @DisplayName("Should handle cache eviction when cache is empty")
     @Test
     void evictCommentCacheHandlesEmptyCache ()
-      throws WrongArticleIdFormat, EntityNotFoundException {
+      throws EntityNotFoundException {
         Article article = createMockArticle();
         User user = createMockUser();
         Comment comment = createMockComment();
@@ -165,7 +164,7 @@ class CommentServiceCachingTest {
     @DisplayName("Should throw exception when comments cache not found in cache manager")
     @Test
     void evictCommentCacheThrowsExceptionWhenCacheNotFound ()
-      throws WrongArticleIdFormat, EntityNotFoundException {
+      throws EntityNotFoundException {
         Article article = createMockArticle();
         User user = createMockUser();
         Comment comment = createMockComment();
@@ -184,7 +183,7 @@ class CommentServiceCachingTest {
     @DisplayName("Should evict multiple cache entries with different pagination parameters")
     @Test
     void evictCommentCacheEvictsAllPaginationVariations ()
-      throws WrongArticleIdFormat, EntityNotFoundException, MissingArgumentException {
+      throws EntityNotFoundException, MissingArgumentException {
         Article article = createMockArticle();
         User user = createMockUser();
         Comment comment = createMockComment();
@@ -222,7 +221,7 @@ class CommentServiceCachingTest {
     @DisplayName("Should evict cache entries with null or empty sort parameters")
     @Test
     void evictCommentCacheHandlesNullSortParameters ()
-      throws WrongArticleIdFormat, EntityNotFoundException, MissingArgumentException {
+      throws EntityNotFoundException, MissingArgumentException {
         Article article = createMockArticle();
         User user = createMockUser();
         Comment comment = createMockComment();
@@ -241,10 +240,10 @@ class CommentServiceCachingTest {
         verify(cache, times(2)).evict(anyString());
     }
     
-    @DisplayName("Should preserve cache entries for different articles when one is modified")
+    @DisplayName("Should preserve cache entries for different content when one is modified")
     @Test
     void cacheEvictionDoesNotAffectOtherArticles ()
-      throws WrongArticleIdFormat, EntityNotFoundException, MissingArgumentException {
+      throws EntityNotFoundException, MissingArgumentException {
         Article article = createMockArticle();
         User user = createMockUser();
         Comment comment = createMockComment();

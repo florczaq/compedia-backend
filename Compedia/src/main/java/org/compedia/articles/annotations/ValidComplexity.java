@@ -15,4 +15,6 @@ public @interface ValidComplexity {
     Class<?>[] groups () default {};
     Class<? extends Payload>[] payload () default {};
     
+    boolean allowNull () default false;
+    boolean allowBlank () default false;
 }

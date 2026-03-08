@@ -39,17 +39,20 @@ Arguments:
 |----------|------|----------|-------------|
 | `page` | `Int` | ✅ | Zero-based page index |
 | `size` | `Int` | ✅ | Number of articles per page |
+| `search` | `String` | ❌ | Full-text search term |
+| `complexity` | `String` | ❌ | Filter by complexity (`SIMPLE`, `INTERMEDIATE`, `COMPLEX`) |
+| `subject` | `String` | ❌ | Filter by subject name |
 | `sortBy` | `String` | ❌ | Field to sort by (e.g. `"datePosted"`, `"title"`) |
 | `ascending` | `Boolean` | ❌ | Sort direction; defaults to `true` when `sortBy` is set |
 
 ```graphql
-query GetArticles($page: Int!, $size: Int!, $sortBy: String, $ascending: Boolean) {
-  articles(page: $page, size: $size, sortBy: $sortBy, ascending: $ascending) {
+query GetArticles($page: Int!, $size: Int!, $search: String, $complexity: String, $subject: String, $sortBy: String, $ascending: Boolean) {
+  articles(page: $page, size: $size, search: $search, complexity: $complexity, subject: $subject, sortBy: $sortBy, ascending: $ascending) {
     page
     size
     totalElements
     totalPages
-    articles {
+    content {
       id
       title
       content
@@ -93,7 +96,7 @@ query GetArticles($page: Int!, $size: Int!, $sortBy: String, $ascending: Boolean
       "size": 10,
       "totalElements": 42,
       "totalPages": 5,
-      "articles": [
+      "content": [
         {
           "id": "article-uuid",
           "title": "Introduction to Calculus",
@@ -147,7 +150,7 @@ query GetArticle($id: String!) {
       size
       totalElements
       totalPages
-      comments {
+      content {
         id
         content
         datePosted
@@ -192,7 +195,7 @@ query GetComments($articleId: String!, $page: Int!, $size: Int!, $sortBy: String
     size
     totalElements
     totalPages
-    comments {
+    content {
       id
       content
       datePosted
@@ -378,12 +381,12 @@ Arguments:
 | Argument | Type | Required |
 |----------|------|----------|
 | `articleId` | `ID` | ✅ |
-| `title` | `String` | ✅ |
-| `content` | `String` | ✅ |
-| `complexity` | `String` | ✅ |
+| `title` | `String` | ❌ |
+| `content` | `String` | ❌ |
+| `complexity` | `String` | ❌ |
 
 ```graphql
-mutation EditArticle($articleId: ID!, $title: String!, $content: String!, $complexity: String!) {
+mutation EditArticle($articleId: ID!, $title: String, $content: String, $complexity: String) {
   editArticle(articleId: $articleId, title: $title, content: $content, complexity: $complexity) {
     id
     title
@@ -616,4 +619,3 @@ mutation UploadAssetMetadata($id: String!, $name: String!, $articleId: String!) 
 ```json
 { "data": { "uploadAssetMetadata": "asset-uuid" } }
 ```
-

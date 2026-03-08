@@ -6,7 +6,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import java.util.Map;
 
-@RestControllerAdvice(basePackages = "org.compedia.articles.controllers")
+@RestControllerAdvice(basePackages = "org.compedia.content.controllers")
 public class AssetsExceptionHandler {
     
     @ExceptionHandler(AssetNotFoundException.class)

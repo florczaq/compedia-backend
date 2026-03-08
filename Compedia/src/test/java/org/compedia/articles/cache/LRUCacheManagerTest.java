@@ -23,32 +23,32 @@ class LRUCacheManagerTest {
 
     @Test
     void testNewCacheCreation() {
-        cacheManager.newCache("articles", String.class);
-        Cache cache = cacheManager.getCache("articles");
+        cacheManager.newCache("content", String.class);
+        Cache cache = cacheManager.getCache("content");
 
         assertNotNull(cache);
-        assertEquals("articles", cache.getName());
+        assertEquals("content", cache.getName());
     }
 
     @Test
     void testMultipleCachesCreation() {
-        cacheManager.newCache("articles", String.class);
+        cacheManager.newCache("content", String.class);
         cacheManager.newCache("users", String.class);
         cacheManager.newCache("comments", String.class);
 
         assertEquals(3, cacheManager.getCacheNames().size());
-        assertNotNull(cacheManager.getCache("articles"));
+        assertNotNull(cacheManager.getCache("content"));
         assertNotNull(cacheManager.getCache("users"));
         assertNotNull(cacheManager.getCache("comments"));
     }
 
     @Test
     void testDuplicateCacheThrowsException() {
-        cacheManager.newCache("articles", String.class);
+        cacheManager.newCache("content", String.class);
 
         IllegalArgumentException exception = assertThrows(
             IllegalArgumentException.class,
-            () -> cacheManager.newCache("articles", String.class)
+            () -> cacheManager.newCache("content", String.class)
         );
 
         assertTrue(exception.getMessage().contains("already exists"));
@@ -64,7 +64,7 @@ class LRUCacheManagerTest {
     void testNullTypeThrowsException() {
         IllegalArgumentException exception = assertThrows(
             IllegalArgumentException.class,
-            () -> cacheManager.newCache("articles", null)
+            () -> cacheManager.newCache("content", null)
         );
 
         assertTrue(exception.getMessage().contains("type cannot be null"));
@@ -88,12 +88,12 @@ class LRUCacheManagerTest {
 
     @Test
     void testGetCacheNames() {
-        cacheManager.newCache("articles", String.class);
+        cacheManager.newCache("content", String.class);
         cacheManager.newCache("users", String.class);
 
         var cacheNames = cacheManager.getCacheNames();
 
-        assertTrue(cacheNames.contains("articles"));
+        assertTrue(cacheNames.contains("content"));
         assertTrue(cacheNames.contains("users"));
         assertEquals(2, cacheNames.size());
     }
@@ -106,8 +106,8 @@ class LRUCacheManagerTest {
 
     @Test
     void testCacheTypeValidation() {
-        cacheManager.newCache("articles", String.class);
-        Cache cache = cacheManager.getCache("articles");
+        cacheManager.newCache("content", String.class);
+        Cache cache = cacheManager.getCache("content");
 
         assertNotNull(cache);
         assertInstanceOf(LRUCache.class, cache);
@@ -115,14 +115,14 @@ class LRUCacheManagerTest {
 
     @Test
     void testGetCacheNamesAfterMultipleCreations() {
-        cacheManager.newCache("articles", String.class);
+        cacheManager.newCache("content", String.class);
         cacheManager.newCache("comments", String.class);
         cacheManager.newCache("ratings", String.class);
 
         var names = cacheManager.getCacheNames();
 
         assertEquals(3, names.size());
-        assertTrue(names.containsAll(java.util.List.of("articles", "comments", "ratings")));
+        assertTrue(names.containsAll(java.util.List.of("content", "comments", "ratings")));
     }
 
     @Test

@@ -5,16 +5,16 @@ import org.compedia.articles.entities.Article;
 import java.util.List;
 
 /**
- * DTO for paginated articles response.
+ * DTO for paginated content response.
  *
- * @param articles      List of articles for the current page.
+ * @param content      List of content for the current page.
  * @param page          Current page number (0-indexed).
- * @param size          Number of articles per page.
- * @param totalElements Total number of articles across all pages.
+ * @param size          Number of content per page.
+ * @param totalElements Total number of content across all pages.
  * @param totalPages    Total number of pages available.
  */
 public record PagedArticlesDTO(
-  List<Article> articles,
+  List<Article> content,
   int page,
   int size,
   long totalElements,

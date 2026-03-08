@@ -1,8 +1,22 @@
 # noinspection GraphQLTypeRedefinition
 type Query {
     subjects: [Subject]!
-    articles( page: Int!, size: Int!, sortBy: String, ascending: Boolean): PagedArticles!
-    comments(articleId: String!, page: Int!, size: Int!, sortBy: String, ascending: Boolean): PagedComments!
+    articles(
+        search: String,
+        complexity: String,
+        subject: String,
+        page: Int!,
+        size: Int!,
+        sortBy: String,
+        ascending: Boolean
+    ): PagedArticles!
+    comments(
+        articleId: String!,
+        page: Int!,
+        size: Int!,
+        sortBy: String,
+        ascending: Boolean
+    ): PagedComments!
     article(id: String!): Article!
     complexities: [ArticleComplexity]!
     chatSessions(userId: ID!): [ChatSessionInfo!]!
@@ -22,12 +36,16 @@ type Mutation {
     deleteArticle(articleId: ID!): Boolean!
     addComment(articleId: ID!, content: String!, userId: ID!): Int!
     deleteComment(commentId: ID!): Boolean!
-    rateArticle(articleId: ID!, userId: String!, positive: Boolean!): String!
+    rateArticle(
+        articleId: ID!,
+        userId: String!,
+        positive: Boolean!
+    ): String!
     editArticle(
         articleId: ID!
-        title: String!
-        content: String!
-        complexity: String!
+        title: String
+        content: String
+        complexity: String
     ): Article!
     editComment(
         commentId: Int!
@@ -81,7 +99,7 @@ type Comment {
 }
 
 type PagedComments {
-    comments: [Comment!]!
+    content: [Comment!]!
     page: Int!
     size: Int!
     totalElements: Int!
@@ -89,7 +107,7 @@ type PagedComments {
 }
 
 type PagedArticles {
-    articles: [Article!]!
+    content: [Article!]!
     page: Int!
     size: Int!
     totalElements: Int!

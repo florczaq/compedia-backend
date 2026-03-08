@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class ArticleCachingIntegrationTest {
     private LRUCacheManager cacheManager;
     private LRUCache articleCache;
-    private static final String ARTICLES_CACHE_NAME = "articles";
+    private static final String ARTICLES_CACHE_NAME = "content";
     
     @BeforeEach
     void setUp () {
@@ -166,7 +166,7 @@ class ArticleCachingIntegrationTest {
     }
     
     @Test
-    void testArticleCacheWithCallable () throws Exception {
+    void testArticleCacheWithCallable () {
         String articleId = "article:1";
         
         Article article = articleCache.get(
@@ -187,7 +187,7 @@ class ArticleCachingIntegrationTest {
         Article article2 = createTestArticle("2", "Article 2", "Content 2");
         Article article3 = createTestArticle("3", "Article 3", "Content 3");
         
-        // Add articles
+        // Add content
         articleCache.put("article:1", article1);
         articleCache.put("article:2", article2);
         articleCache.put("article:3", article3);

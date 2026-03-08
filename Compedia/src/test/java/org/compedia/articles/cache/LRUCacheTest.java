@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class LRUCacheTest {
     private LRUCache cache;
-    private static final String CACHE_NAME = "articles";
+    private static final String CACHE_NAME = "content";
     private static final int CACHE_CAPACITY = 3;
 
     @BeforeEach

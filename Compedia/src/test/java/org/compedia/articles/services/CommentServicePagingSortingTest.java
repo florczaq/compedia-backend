@@ -80,7 +80,7 @@ class CommentServicePagingSortingTest {
         assertEquals(10, result.size());
         assertEquals(45, result.totalElements());
         assertEquals(5, result.totalPages());
-        assertEquals(5, result.comments().size());
+        assertEquals(5, result.content().size());
     }
     
     @DisplayName("Should return second page of comments with correct page number")
@@ -104,7 +104,7 @@ class CommentServicePagingSortingTest {
         assertEquals(10, result.size());
         assertEquals(25, result.totalElements());
         assertEquals(3, result.totalPages());
-        assertEquals(10, result.comments().size());
+        assertEquals(10, result.content().size());
     }
     
     @DisplayName("Should return last page with fewer items than page size")
@@ -125,7 +125,7 @@ class CommentServicePagingSortingTest {
         
         // then
         assertEquals(2, result.page());
-        assertEquals(5, result.comments().size());
+        assertEquals(5, result.content().size());
         assertEquals(25, result.totalElements());
         assertEquals(3, result.totalPages());
     }
@@ -147,7 +147,7 @@ class CommentServicePagingSortingTest {
         );
         
         // then
-        assertEquals(0, result.comments().size());
+        assertEquals(0, result.content().size());
         assertEquals(0, result.totalElements());
         assertEquals(0, result.totalPages());
     }
@@ -171,7 +171,7 @@ class CommentServicePagingSortingTest {
         
         // then
         assertEquals(pageSize, result.size());
-        assertEquals(pageSize, result.comments().size());
+        assertEquals(pageSize, result.content().size());
     }
     
     
@@ -252,7 +252,7 @@ class CommentServicePagingSortingTest {
         );
         
         // then
-        assertEquals(3, result.comments().size());
+        assertEquals(3, result.content().size());
         verify(commentRepository).findCommentsByArticleIdOrderByRatingAsc(
           eq(TEST_ARTICLE_ID), any(Pageable.class)
         );
@@ -278,7 +278,7 @@ class CommentServicePagingSortingTest {
         );
         
         // then
-        assertEquals(3, result.comments().size());
+        assertEquals(3, result.content().size());
         verify(commentRepository).findCommentsByArticleIdOrderByRatingDesc(
           eq(TEST_ARTICLE_ID), any(Pageable.class)
         );
@@ -362,7 +362,7 @@ class CommentServicePagingSortingTest {
         );
         
         // then
-        assertEquals(3, result.comments().size());
+        assertEquals(3, result.content().size());
         verify(commentRepository).findCommentsByArticleIdOrderByRatingDesc(
           eq(TEST_ARTICLE_ID), any(Pageable.class));
     }
@@ -390,7 +390,7 @@ class CommentServicePagingSortingTest {
         // then
         assertEquals(2, result.page());
         assertEquals(15, result.size());
-        assertEquals(10, result.comments().size());
+        assertEquals(10, result.content().size());
         verify(commentRepository).findCommentsByArticleIdOrderByRatingAsc(
           eq(TEST_ARTICLE_ID), pageableCaptor.capture()
         );
@@ -422,7 +422,7 @@ class CommentServicePagingSortingTest {
         // then
         assertEquals(1, result.page());
         assertEquals(20, result.size());
-        assertEquals(15, result.comments().size());
+        assertEquals(15, result.content().size());
         verify(commentRepository).findCommentsByArticleId(
           eq(TEST_ARTICLE_ID), pageableCaptor.capture()
         );
@@ -477,7 +477,7 @@ class CommentServicePagingSortingTest {
         
         // then
         assertEquals(9999, result.page());
-        assertEquals(0, result.comments().size());
+        assertEquals(0, result.content().size());
     }
     
     @DisplayName("Should handle single comment correctly")
@@ -497,7 +497,7 @@ class CommentServicePagingSortingTest {
         );
         
         // then
-        assertEquals(1, result.comments().size());
+        assertEquals(1, result.content().size());
         assertEquals(1, result.totalElements());
         assertEquals(1, result.totalPages());
     }
@@ -519,8 +519,8 @@ class CommentServicePagingSortingTest {
         );
         
         // then
-        for (int i = 0; i < result.comments().size(); i++) {
-            assertEquals(i, result.comments().get(i).getId());
+        for (int i = 0; i < result.content().size(); i++) {
+            assertEquals(i, result.content().get(i).getId());
         }
     }
     
