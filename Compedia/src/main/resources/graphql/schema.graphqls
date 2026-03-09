@@ -32,7 +32,7 @@ type Mutation {
         authorId: String!
         subjectId: Int!
         complexity: String!
-    ): String!
+    ): Article!
     deleteArticle(articleId: ID!): Boolean!
     addComment(articleId: ID!, content: String!, userId: ID!): Int!
     deleteComment(commentId: ID!): Boolean!

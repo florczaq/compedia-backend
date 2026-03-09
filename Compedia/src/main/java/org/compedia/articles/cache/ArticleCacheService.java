@@ -27,5 +27,6 @@ public class ArticleCacheService {
     
     @CacheEvict(value = "all_articles", allEntries = true)
     public void evictAllArticles () {}
+
 }
 

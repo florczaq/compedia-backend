@@ -1,15 +1,16 @@
 package org.compedia.articles.services;
 
 import jakarta.transaction.Transactional;
+import jakarta.validation.constraints.NotBlank;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.compedia.articles.cache.ArticleCacheService;
 import org.compedia.articles.DTO.PagedArticlesDTO;
 import org.compedia.articles.DTO.RatingDTO;
 import org.compedia.articles.annotations.ValidArticle;
 import org.compedia.articles.annotations.ValidArticleIdFormat;
 import org.compedia.articles.annotations.ValidComplexity;
+import org.compedia.articles.cache.ArticleCacheService;
 import org.compedia.articles.entities.Article;
 import org.compedia.articles.entities.ArticleRating;
 import org.compedia.articles.entities.Subject;
@@ -22,10 +23,10 @@ import org.compedia.articles.repositories.ArticleRepository;
 import org.compedia.articles.repositories.SubjectRepository;
 import org.compedia.exception.article.IllegalArgumentCustomException;
 import org.compedia.exception.general.EntityNotFoundException;
-import org.compedia.exception.general.MissingArgumentException;
 import org.compedia.security.authentication.entities.User;
 import org.compedia.security.authentication.repositories.UserRepository;
 import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.CachePut;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.dao.InvalidDataAccessApiUsageException;
 import org.springframework.stereotype.Service;
@@ -152,30 +153,28 @@ public class ArticleService {
      * @param subjectId  The ID of the subject associated with the article (must correspond to an existing subject)
      * @param complexity The complexity level of the article (must be a valid complexity value)
      * @return The generated unique ID of the newly created article
-     * @throws MissingArgumentException If any required argument is missing or blank
      * @throws EntityNotFoundException  If the authorId does not correspond to an existing user or if the subjectId does not correspond to an existing subject
      */
-    @CacheEvict(value = "article", allEntries = true)
-    public String addArticle (String title,
-      String content,
-      String authorId,
+    @CachePut(value = "article", key = "#result.id")
+    public Article addArticle (
+      @NotBlank String title,
+      @NotBlank String content,
+      @NotBlank String authorId,
       int subjectId,
       @ValidComplexity String complexity
     )
-      throws EntityNotFoundException, MissingArgumentException {
-        validateAddArticleParameters(title, content, authorId);
-        
+      throws EntityNotFoundException {
         User user = findUserById(authorId);
         Subject subject = findSubjectById(subjectId);
         String generatedId = generateUniqueArticleId();
         ArticleComplexity complexityValue = ArticleComplexity.valueOf(complexity.toUpperCase());
         
-        articleRepository.save(
+        var newArticle = articleRepository.save(
           new Article(generatedId, title, content, LocalDateTime.now(), user, complexityValue, subject)
         );
         
         articleCacheService.evictAllArticles();
-        return generatedId;
+        return newArticle;
     }
     
     /**
@@ -209,7 +208,6 @@ public class ArticleService {
      * @return The updated Article object after saving changes to the repository
      * @throws EntityNotFoundException If no article with the provided ID exists
      */
-    //todo move into annotation and validate before method execution, also for addArticle method
     @Transactional
     @CacheEvict(value = "article", key = "#articleId")
     public Article editArticle (@NonNull @ValidArticleIdFormat String articleId,
@@ -262,20 +260,6 @@ public class ArticleService {
             "[findArticleId] Article with id: [" + articleId + "] does not exist."));
     }
     
-    //todo move to annotation and validate before method execution, also for editArticle method
-    private void validateAddArticleParameters (String title, String content, String authorId)
-      throws MissingArgumentException {
-        if (title == null || title.isBlank()) {
-            throw new MissingArgumentException("Title argument is missing or blank");
-        }
-        if (content == null || content.isBlank()) {
-            throw new MissingArgumentException("Content argument is missing or blank");
-        }
-        if (authorId == null || authorId.isBlank()) {
-            throw new MissingArgumentException("Author ID argument is missing or blank");
-        }
-    }
-    
     //todo move to user service when created
     private User findUserById (String userId) throws EntityNotFoundException {
         return userRepository
@@ -290,7 +274,6 @@ public class ArticleService {
           .orElseThrow(() -> new EntityNotFoundException("Subject with provided ID not found"));
     }
     
-    //todo move to annotation
     private String generateUniqueArticleId () {
         String generatedId;
         do generatedId = IdGenerator.generateId(6, CHARACTERS.ALL);
@@ -308,7 +291,6 @@ public class ArticleService {
      * @param content    The new content for the article (optional)
      * @param complexity The new complexity level for the article (optional)
      */
-    // todo move into annotation and validate before method execution, also for addArticle method
     private void updateArticleFields (Article article,
       String title,
       String content,

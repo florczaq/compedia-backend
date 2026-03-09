@@ -18,7 +18,27 @@ Arguments:
 
 ```graphql
 mutation AddArticle($title: String!, $content: String!, $authorId: String!, $subjectId: Int!, $complexity: String!) {
-  addArticle(title: $title, content: $content, authorId: $authorId, subjectId: $subjectId, complexity: $complexity)
+  addArticle(title: $title, content: $content, authorId: $authorId, subjectId: $subjectId, complexity: $complexity) {
+    id
+    title
+    content
+    datePosted
+    complexity
+    subject {
+      id
+      name
+    }
+    author {
+      id
+      name
+      email
+      role
+    }
+    rating {
+      positive
+      negative
+    }
+  }
 }
 ```
 
@@ -33,9 +53,22 @@ mutation AddArticle($title: String!, $content: String!, $authorId: String!, $sub
 }
 ```
 
-**Response** — returns the new article's ID
+**Response** — returns the newly created `Article`
 ```json
-{ "data": { "addArticle": "new-article-uuid" } }
+{
+  "data": {
+    "addArticle": {
+      "id": "new-article-uuid",
+      "title": "Introduction to Calculus",
+      "content": "Calculus is the branch of mathematics...",
+      "datePosted": "2026-03-09T10:00:00",
+      "complexity": "SIMPLE",
+      "subject": { "id": "1", "name": "Mathematics" },
+      "author": { "id": "user-uuid", "name": "Jane Doe", "email": "jane@example.com", "role": "PROFESSOR" },
+      "rating": { "positive": 0, "negative": 0 }
+    }
+  }
+}
 ```
 
 ---
@@ -47,12 +80,12 @@ Arguments:
 | Argument | Type | Required | Description |
 |----------|------|----------|-------------|
 | `articleId` | `ID` | ✅ | ID of the article to edit |
-| `title` | `String` | ✅ | New title |
-| `content` | `String` | ✅ | New body content |
-| `complexity` | `String` | ✅ | `SIMPLE` \| `INTERMEDIATE` \| `COMPLEX` |
+| `title` | `String` | ❌ | New title |
+| `content` | `String` | ❌ | New body content |
+| `complexity` | `String` | ❌ | `SIMPLE` \| `INTERMEDIATE` \| `COMPLEX` |
 
 ```graphql
-mutation EditArticle($articleId: ID!, $title: String!, $content: String!, $complexity: String!) {
+mutation EditArticle($articleId: ID!, $title: String, $content: String, $complexity: String) {
   editArticle(articleId: $articleId, title: $title, content: $content, complexity: $complexity) {
     id
     title

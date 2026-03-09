@@ -10,7 +10,6 @@ import org.compedia.articles.services.ArticleService;
 import org.compedia.articles.services.CommentService;
 import org.compedia.exception.article.IllegalArgumentCustomException;
 import org.compedia.exception.general.EntityNotFoundException;
-import org.compedia.exception.general.MissingArgumentException;
 import org.springframework.graphql.data.method.annotation.Argument;
 import org.springframework.graphql.data.method.annotation.MutationMapping;
 import org.springframework.graphql.data.method.annotation.QueryMapping;
@@ -105,17 +104,16 @@ public class ArticleResolver {
      * @param subjectId  the ID of the subject associated with the article
      * @param complexity the complexity level of the article
      * @return the ID of the newly created article
-     * @throws MissingArgumentException if any required argument is missing
      * @throws EntityNotFoundException  if the author or subject with the given IDs do not exist
      */
     @MutationMapping
-    public String addArticle (
+    public Article addArticle (
       @Argument String title,
       @Argument String content,
       @Argument String authorId,
       @Argument int subjectId,
       @Argument String complexity
-    ) throws MissingArgumentException, EntityNotFoundException {
+    ) throws EntityNotFoundException {
         return service.addArticle(title, content, authorId, subjectId, complexity);
     }
     
