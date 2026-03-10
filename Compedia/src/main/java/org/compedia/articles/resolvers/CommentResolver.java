@@ -38,12 +38,13 @@ public class CommentResolver {
     }
     
     @MutationMapping
-    public int addComment (
+    public Comment addComment (
       @Argument String articleId,
       @Argument String content,
-      @Argument String userId
-    ) throws WrongArticleIdFormat, EntityNotFoundException, MissingArgumentException {
-        return service.addCommentToArticle(articleId, content, userId);
+      @Argument String userId,
+      @Argument Integer parentCommentId // Optional, for replies
+    ) throws EntityNotFoundException, MissingArgumentException, IllegalArgumentCustomException {
+        return service.addCommentToArticle(articleId, content, userId, parentCommentId);
     }
     
     @MutationMapping

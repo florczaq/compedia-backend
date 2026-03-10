@@ -36,10 +36,22 @@ public class Comment {
     @Column(name = "edited_at")
     private LocalDateTime editedAt;
     
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "parent_comment_id", referencedColumnName = "id")
+    private Comment parentComment;
+    
     public Comment (String content, User user, Article article) {
         this.content = content;
         this.user = user;
         this.article = article;
+        this.datePosted = LocalDateTime.now();
+    }
+    
+    public Comment (String content, User user, Article article, Comment parentComment) {
+        this.content = content;
+        this.user = user;
+        this.article = article;
+        this.parentComment = parentComment;
         this.datePosted = LocalDateTime.now();
     }
 }

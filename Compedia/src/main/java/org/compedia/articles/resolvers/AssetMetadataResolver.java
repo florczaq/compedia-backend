@@ -13,10 +13,11 @@ import org.springframework.stereotype.Controller;
 public class AssetMetadataResolver {
     private final AssetsService service;
     
+    //todo add alt
     @MutationMapping
     public String uploadAssetMetadata (
       @Argument String id, @Argument String name, @Argument String articleId)
-      throws MissingArgumentException, EntityNotFoundException {
+      throws MissingArgumentException {
         service.uploadAssetMetadata(id, name, articleId);
         return id;
     }

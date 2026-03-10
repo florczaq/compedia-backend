@@ -15,6 +15,7 @@ import org.compedia.exception.general.EntityNotFoundException;
 import org.compedia.exception.general.MissingArgumentException;
 import org.compedia.security.authentication.repositories.UserRepository;
 import org.springframework.cache.CacheManager;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.dao.InvalidDataAccessApiUsageException;
 import org.springframework.data.domain.Page;
@@ -38,7 +39,7 @@ public class CommentService {
     private final UserRepository userRepository;
     private final CacheManager cacheManager;
     
-    @Cacheable(value = "comments", key = "#articleId + '-' + #page + '-' + #size + '-' + #sortBy + '-' + #ascending")
+    @Cacheable(value = "comments", key = "#articleId")
     public PagedCommentsDTO getCommentsForArticle (
       @ValidArticle String articleId,
       int page,
@@ -74,18 +75,27 @@ public class CommentService {
     }
     
     @Transactional
-    public int addCommentToArticle (@ValidArticle String articleId, String content, String userId)
-      throws EntityNotFoundException, MissingArgumentException {
-        validateAddCommentParameters(articleId, content, userId);
+    @CacheEvict(value = "comments", key = "#articleId")
+    public Comment addCommentToArticle (
+      @ValidArticle String articleId,
+      String content,
+      String userId,
+      Integer parentCommentId
+    )
+      throws EntityNotFoundException, MissingArgumentException, IllegalArgumentCustomException {
+        validateAddCommentParameters(articleId, content, userId, parentCommentId);
         
         var article = articleService.getArticleById(articleId);
         var user = findUserById(userId);
         
-        Comment comment = new Comment(content, user, article);
-        int commentId = commentRepository.save(comment).getId();
+        Comment comment = new Comment(
+          content, user, article,
+          parentCommentId != null ? findCommentById(parentCommentId) : null
+        );
+        var savedComment = commentRepository.save(comment);
         
         evictCommentCacheForArticle(articleId);
-        return commentId;
+        return savedComment;
     }
     
     @Transactional
@@ -170,10 +180,17 @@ public class CommentService {
         return commentRepository.findCommentsByArticleId(articleId, commentsPageable);
     }
     
-    private void validateAddCommentParameters (String articleId, String content, String userId)
-      throws MissingArgumentException {
+    private void validateAddCommentParameters (String articleId,
+      String content,
+      String userId,
+      Integer parentCommentId
+    )
+      throws MissingArgumentException, IllegalArgumentCustomException {
         if (articleId == null || articleId.isEmpty()) {
             throw new MissingArgumentException("articleId argument is required");
+        }
+        if (parentCommentId != null && !commentRepository.existsById(parentCommentId)) {
+            throw new IllegalArgumentCustomException("Parent comment with provided ID does not exist");
         }
         if (content == null || content.isEmpty()) {
             throw new MissingArgumentException("content argument is required");

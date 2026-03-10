@@ -34,7 +34,7 @@ type Mutation {
         complexity: String!
     ): Article!
     deleteArticle(articleId: ID!): Boolean!
-    addComment(articleId: ID!, content: String!, userId: ID!): Int!
+    addComment(articleId: ID!, content: String!, userId: String!, parentCommentId: Int): Comment!
     deleteComment(commentId: ID!): Boolean!
     rateArticle(
         articleId: ID!,
@@ -96,6 +96,7 @@ type Comment {
     datePosted: String!
     editedAt: String
     rating: Rating!
+    parentComment: Comment
 }
 
 type PagedComments {
