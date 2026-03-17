@@ -24,7 +24,22 @@ public class ArticleResolver {
     private final ArticleService service;
     private final CommentService commentService;
     
-    //TODO add filtering by complexity and subject
+    
+    
+    
+    /**
+     * Retrieves a paginated list of articles based on the provided search criteria, pagination, and sorting options.
+     *
+     * @param search     an optional search string to filter articles by title or content (defaults to an empty string, which matches all articles)
+     * @param complexity an optional complexity level to filter articles (case-insensitive)
+     * @param subject    an optional subject to filter articles
+     * @param page       the page number to retrieve (0-based index)
+     * @param size       the number of articles per page
+     * @param sortBy     an optional field by which to sort the articles (defaults to unsorted)
+     * @param ascending  an optional boolean indicating whether to sort in ascending order (defaults to true if sortBy is provided, otherwise ignored)
+     * @return a PagedArticlesDTO containing the list of articles and pagination information
+     * @throws IllegalArgumentCustomException if any of the pagination or sorting arguments are invalid
+     */
     @QueryMapping
     public PagedArticlesDTO articles (
       @Argument String search, // Optional, defaults to empty string (matches all)
@@ -104,7 +119,7 @@ public class ArticleResolver {
      * @param subjectId  the ID of the subject associated with the article
      * @param complexity the complexity level of the article
      * @return the ID of the newly created article
-     * @throws EntityNotFoundException  if the author or subject with the given IDs do not exist
+     * @throws EntityNotFoundException if the author or subject with the given IDs do not exist
      */
     @MutationMapping
     public Article addArticle (

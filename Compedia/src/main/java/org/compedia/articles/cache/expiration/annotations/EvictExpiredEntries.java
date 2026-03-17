@@ -11,5 +11,5 @@ public @interface EvictExpiredEntries {
     /**
      Time interval in milliseconds for eviction checks. Default is 6 hours.
      **/
-    long interval () default 21_600_000;
+    long interval () default 21_600_000L; // 6 hours
 }

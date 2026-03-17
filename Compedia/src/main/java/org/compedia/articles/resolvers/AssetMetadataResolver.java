@@ -2,7 +2,6 @@ package org.compedia.articles.resolvers;
 
 import lombok.RequiredArgsConstructor;
 import org.compedia.articles.services.AssetsService;
-import org.compedia.exception.general.EntityNotFoundException;
 import org.compedia.exception.general.MissingArgumentException;
 import org.springframework.graphql.data.method.annotation.Argument;
 import org.springframework.graphql.data.method.annotation.MutationMapping;
@@ -13,7 +12,7 @@ import org.springframework.stereotype.Controller;
 public class AssetMetadataResolver {
     private final AssetsService service;
     
-    //todo add alt
+    //todo add alt (optionally in name)
     @MutationMapping
     public String uploadAssetMetadata (
       @Argument String id, @Argument String name, @Argument String articleId)

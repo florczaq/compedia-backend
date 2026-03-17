@@ -4,6 +4,10 @@ package org.compedia.exception;
 import lombok.Getter;
 import org.springframework.graphql.execution.ErrorType;
 
+/**
+ * Base class for all custom exceptions in the application.
+ * It includes an ErrorType for GraphQL error handling and an HTTP status code for REST responses.
+ */
 @Getter
 public abstract class CustomException extends Exception {
     protected ErrorType errorType = ErrorType.BAD_REQUEST;
