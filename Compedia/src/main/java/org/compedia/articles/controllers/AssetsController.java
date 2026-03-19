@@ -32,6 +32,9 @@ public class AssetsController {
     @PostMapping(consumes = "multipart/form-data")
     public String uploadAsset (@RequestParam("file") MultipartFile file)
       throws MissingArgumentException, IOException {
+        if (file.getSize() > 10 * 1024 * 1024) { // 10MB limit
+            throw new IllegalArgumentException("File size exceeds the maximum allowed size of 10MB");
+        }
         return assetsService.uploadAsset(file);
     }
 }
