@@ -25,8 +25,8 @@ public class RateLimiterGraphQL implements WebGraphQlInterceptor {
     private final Bucket mutationBucket;
     private final Parser parser = new Parser();
     
-    public RateLimiterGraphQL (@Value("${ratelimiter.queries.limit:100}") int queryLimit,
-      @Value("${ratelimiter.mutations.limit:50}") int mutationLimit,
+    public RateLimiterGraphQL (@Value("${ratelimiter.graphql.queries.limit:100}") int queryLimit,
+      @Value("${ratelimiter.graphql.mutations.limit:50}") int mutationLimit,
       @Value("${ratelimiter.timewindow:60000}") int timeWindowMs
     ) {
         this.queryBucket = Bucket
