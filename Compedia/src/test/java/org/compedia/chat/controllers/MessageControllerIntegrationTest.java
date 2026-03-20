@@ -48,7 +48,7 @@ class MessageControllerIntegrationTest {
     @Test
     @DisplayName("Should handle message flow in Spring context")
     void shouldHandleMessageFlowInSpringContext () {
-        // Arrange
+        //given
         LocalDateTime testDate = LocalDateTime.now();
         MessageDTO inputMessage = new MessageDTO(TEST_SENDER_ID, "Integration test message", testDate);
         
@@ -56,10 +56,10 @@ class MessageControllerIntegrationTest {
           TEST_SESSION_ID, TEST_SENDER_ID, "Integration test message", testDate);
         when(chatMessageRepository.save(any(ChatMessage.class))).thenReturn(savedMessage);
         
-        // Act
+        //when
         MessageDTO result = messageController.send(inputMessage, TEST_SESSION_ID);
         
-        // Assert
+        //then
         assertNotNull(result);
         assertEquals(TEST_SENDER_ID, result.senderId());
         assertEquals("Integration test message", result.content());
@@ -74,7 +74,7 @@ class MessageControllerIntegrationTest {
     @Test
     @DisplayName("Should handle null dateSent in Spring context")
     void shouldHandleNullDateSentInSpringContext () {
-        // given
+        //given
         MessageDTO inputMessage = new MessageDTO(TEST_SENDER_ID, "Message without date", null);
         
         when(chatMessageRepository.save(any(ChatMessage.class))).thenAnswer(invocation -> {
@@ -83,10 +83,10 @@ class MessageControllerIntegrationTest {
             return message;
         });
         
-        // when
+        //when
         MessageDTO result = messageController.send(inputMessage, TEST_SESSION_ID);
         
-        // then
+        //then
         assertNotNull(result);
         assertNotNull(result.dateSent(), "Result should have dateSent set");
         assertEquals("Message without date", result.content());
@@ -95,7 +95,7 @@ class MessageControllerIntegrationTest {
     @Test
     @DisplayName("Should save messages sequentially")
     void shouldSaveMessagesSequentially () {
-        // given
+        //given
         LocalDateTime testDate = LocalDateTime.now();
         when(chatMessageRepository.save(any(ChatMessage.class))).thenAnswer(
           invocation -> invocation.getArgument(0));
@@ -104,12 +104,12 @@ class MessageControllerIntegrationTest {
         MessageDTO message2 = new MessageDTO(TEST_SENDER_ID, "Second message", testDate);
         MessageDTO message3 = new MessageDTO(TEST_SENDER_ID, "Third message", testDate);
         
-        // when
+        //when
         MessageDTO result1 = messageController.send(message1, TEST_SESSION_ID);
         MessageDTO result2 = messageController.send(message2, TEST_SESSION_ID);
         MessageDTO result3 = messageController.send(message3, TEST_SESSION_ID);
         
-        // then
+        //then
         assertNotNull(result1);
         assertNotNull(result2);
         assertNotNull(result3);
@@ -126,18 +126,19 @@ class MessageControllerIntegrationTest {
     @Test
     @DisplayName("Should handle repository save failure gracefully")
     void shouldHandleRepositorySaveFailure () {
-        // given
+        //given
         LocalDateTime testDate = LocalDateTime.now();
         MessageDTO inputMessage = new MessageDTO(TEST_SENDER_ID, "Test message", testDate);
         
         when(chatMessageRepository.save(any(ChatMessage.class)))
           .thenThrow(new RuntimeException("Database error"));
         
-        // when & then
+        //when
         assertThrows(
           RuntimeException.class, () -> messageController.send(inputMessage, TEST_SESSION_ID)
         );
         
+        //then
         verify(chatMessageRepository, times(1)).save(any(ChatMessage.class));
         
         verify(messagingTemplate, never())
@@ -197,5 +198,3 @@ class MessageControllerIntegrationTest {
         ));
     }
 }
-
-

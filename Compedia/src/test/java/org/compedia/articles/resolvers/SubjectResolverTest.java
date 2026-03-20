@@ -28,11 +28,14 @@ class SubjectResolverTest {
     @DisplayName("Should return all subjects when service provides them")
     @Test
     void subjectsReturnsAllSubjects () {
+        //given
         List<Subject> mockSubjects = List.of(new Subject(), new Subject());
         when(service.getAllSubjectsNames()).thenReturn(mockSubjects);
         
+        //when
         List<Subject> result = resolver.subjects();
         
+        //then
         assertEquals(mockSubjects, result);
         verify(service, times(1)).getAllSubjectsNames();
     }
@@ -40,10 +43,13 @@ class SubjectResolverTest {
     @DisplayName("Should return an empty list when no subjects are available")
     @Test
     void subjectsReturnsEmptyListWhenNoSubjectsAvailable () {
+        //given
         when(service.getAllSubjectsNames()).thenReturn(List.of());
         
+        //when
         List<Subject> result = resolver.subjects();
         
+        //then
         assertEquals(0, result.size());
         verify(service, times(1)).getAllSubjectsNames();
     }

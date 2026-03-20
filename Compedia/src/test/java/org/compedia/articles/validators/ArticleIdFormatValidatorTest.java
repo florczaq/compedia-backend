@@ -16,6 +16,7 @@ public class ArticleIdFormatValidatorTest {
     @DisplayName("isValid returns true for string matching the pattern")
     @Test
     void isValid_acceptsAlphanumericString() {
+        //given
         ArticleIdFormatValidator validator = new ArticleIdFormatValidator();
         ValidArticleIdFormat annotation = new ValidArticleIdFormat() {
             @Override public String pattern() { return "^[a-zA-Z0-9]+$"; }
@@ -36,8 +37,10 @@ public class ArticleIdFormatValidatorTest {
         validator.initialize(annotation);
         ConstraintValidatorContext context = mock(ConstraintValidatorContext.class);
 
+        //when
         boolean result = validator.isValid("abc123", context);
 
+        //then
         assertTrue(result);
         verifyNoInteractions(context);
     }
@@ -45,6 +48,7 @@ public class ArticleIdFormatValidatorTest {
     @DisplayName("isValid returns false and builds violation for non-matching string")
     @Test
     void isValid_buildsConstraintViolationForInvalidString() {
+        //given
         ArticleIdFormatValidator validator = new ArticleIdFormatValidator();
         ValidArticleIdFormat annotation = new ValidArticleIdFormat() {
             @Override public String pattern() { return "^[a-zA-Z0-9]+$"; }
@@ -67,8 +71,10 @@ public class ArticleIdFormatValidatorTest {
         ConstraintValidatorContext.ConstraintViolationBuilder builder = mock(ConstraintValidatorContext.ConstraintViolationBuilder.class);
         when(context.buildConstraintViolationWithTemplate("Must be alphanumeric")).thenReturn(builder);
 
+        //when
         boolean result = validator.isValid("ab$123", context);
 
+        //then
         assertFalse(result);
         verify(context).disableDefaultConstraintViolation();
         verify(context).buildConstraintViolationWithTemplate("Must be alphanumeric");
@@ -78,6 +84,7 @@ public class ArticleIdFormatValidatorTest {
     @Test
     @SuppressWarnings("ConstantConditions")
     void isValid_throwsNPEForNull() {
+        //given
         ArticleIdFormatValidator validator = new ArticleIdFormatValidator();
         ValidArticleIdFormat annotation = new ValidArticleIdFormat() {
             @Override public String pattern() { return "^[a-zA-Z0-9]+$"; }
@@ -98,7 +105,7 @@ public class ArticleIdFormatValidatorTest {
         validator.initialize(annotation);
         ConstraintValidatorContext context = mock(ConstraintValidatorContext.class);
 
+        //when & then
         assertThrows(NullPointerException.class, () -> validator.isValid(null, context));
     }
 }
-

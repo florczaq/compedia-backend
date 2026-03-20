@@ -73,11 +73,14 @@ class ArticleServiceCacheTest {
     @DisplayName("getAllArticles caches result on first call")
     @Test
     void getAllArticlesCachesResultOnFirstCall () throws IllegalArgumentCustomException {
+        //given
         List<Article> mockArticles = List.of(createTestArticle("abc123"), createTestArticle("def456"));
         when(articleRepository.findAll()).thenReturn(mockArticles);
         
+        //when
         PagedArticlesDTO result = articleService.getAllArticles(null, 0, 10, "id", true, null, null);
         
+        //then
         assertNotNull(result);
         assertEquals(2, result.content().size());
         verify(articleRepository, times(1)).findAll();
@@ -86,13 +89,16 @@ class ArticleServiceCacheTest {
     @DisplayName("getAllArticles returns cached result on subsequent calls")
     @Test
     void getAllArticlesReturnsCachedResultOnSubsequentCalls () throws IllegalArgumentCustomException {
+        //given
         List<Article> mockArticles = List.of(createTestArticle("abc123"), createTestArticle("def456"));
         when(articleRepository.findAll()).thenReturn(mockArticles);
         
+        //when
         articleService.getAllArticles(null, 0, 10, "id", true, null, null);
         articleService.getAllArticles(null, 0, 10, "id", true, null, null);
         articleService.getAllArticles(null, 0, 10, "id", true, null, null);
         
+        //then
         // findAll called once — subsequent calls served from all_articles cache
         verify(articleRepository, times(1)).findAll();
     }
@@ -100,59 +106,74 @@ class ArticleServiceCacheTest {
     @DisplayName("getAllArticles with different pages uses the same cached article list")
     @Test
     void getAllArticlesDifferentPagesUsesSameCache () throws IllegalArgumentCustomException {
+        //given
         List<Article> mockArticles = List.of(createTestArticle("abc123"), createTestArticle("def456"));
         when(articleRepository.findAll()).thenReturn(mockArticles);
         
+        //when
         articleService.getAllArticles(null, 0, 1, "id", true, null, null);
         articleService.getAllArticles(null, 1, 1, "id", true, null, null);
         
+        //then
         verify(articleRepository, times(1)).findAll();
     }
     
     @DisplayName("getAllArticles with different sizes uses the same cached article list")
     @Test
     void getAllArticlesDifferentSizesUsesSameCache () throws IllegalArgumentCustomException {
+        //given
         List<Article> mockArticles = List.of(createTestArticle("abc123"), createTestArticle("def456"));
         when(articleRepository.findAll()).thenReturn(mockArticles);
         
+        //when
         articleService.getAllArticles(null, 0, 10, "id", true, null, null);
         articleService.getAllArticles(null, 0, 20, "id", true, null, null);
         
+        //then
         verify(articleRepository, times(1)).findAll();
     }
     
     @DisplayName("getAllArticles with different sort fields uses the same cached article list")
     @Test
     void getAllArticlesDifferentSortFieldsUsesSameCache () throws IllegalArgumentCustomException {
+        //given
         List<Article> mockArticles = List.of(createTestArticle("abc123"), createTestArticle("def456"));
         when(articleRepository.findAll()).thenReturn(mockArticles);
         
+        //when
         articleService.getAllArticles(null, 0, 10, "id", true, null, null);
         articleService.getAllArticles(null, 0, 10, "title", true, null, null);
         
+        //then
         verify(articleRepository, times(1)).findAll();
     }
     
     @DisplayName("getAllArticles with different sort directions uses the same cached article list")
     @Test
     void getAllArticlesDifferentSortDirectionsUsesSameCache () throws IllegalArgumentCustomException {
+        //given
         List<Article> mockArticles = List.of(createTestArticle("abc123"), createTestArticle("def456"));
         when(articleRepository.findAll()).thenReturn(mockArticles);
         
+        //when
         articleService.getAllArticles(null, 0, 10, "id", true, null, null);
         articleService.getAllArticles(null, 0, 10, "id", false, null, null);
         
+        //then
         verify(articleRepository, times(1)).findAll();
     }
     
     @DisplayName("getArticleById caches result on first call")
     @Test
     void getArticleByIdCachesResultOnFirstCall () throws EntityNotFoundException {
+        //given
         Article mockArticle = createTestArticle("abc123");
         when(articleRepository.findById("abc123")).thenReturn(Optional.of(mockArticle));
         
+        //when
         Article result = articleService.getArticleById("abc123");
         
+        //then
         assertNotNull(result);
         assertEquals("abc123", result.getId());
         verify(articleRepository, times(1)).findById("abc123");
@@ -161,25 +182,31 @@ class ArticleServiceCacheTest {
     @DisplayName("getArticleById returns cached result on subsequent calls")
     @Test
     void getArticleByIdReturnsCachedResultOnSubsequentCalls () throws EntityNotFoundException {
+        //given
         Article mockArticle = createTestArticle("abc123");
         when(articleRepository.findById("abc123")).thenReturn(Optional.of(mockArticle));
         
+        //when
         articleService.getArticleById("abc123");
         articleService.getArticleById("abc123");
         articleService.getArticleById("abc123");
         
+        //then
         verify(articleRepository, times(1)).findById("abc123");
     }
     
     @DisplayName("getArticleById creates separate cache entries for different article IDs")
     @Test
     void getArticleByIdCreatesSeparateCacheEntriesForDifferentIds () throws EntityNotFoundException {
+        //given
         when(articleRepository.findById("abc123")).thenReturn(Optional.of(createTestArticle("abc123")));
         when(articleRepository.findById("def456")).thenReturn(Optional.of(createTestArticle("def456")));
         
+        //when
         articleService.getArticleById("abc123");
         articleService.getArticleById("def456");
         
+        //then
         verify(articleRepository, times(1)).findById("abc123");
         verify(articleRepository, times(1)).findById("def456");
     }
@@ -188,6 +215,7 @@ class ArticleServiceCacheTest {
     @Test
     void addArticleEvictsAllArticlesCache ()
       throws EntityNotFoundException, MissingArgumentException, IllegalArgumentCustomException {
+        //given
         User mockUser = mock(User.class);
         Subject mockSubject = mock(Subject.class);
         
@@ -204,14 +232,17 @@ class ArticleServiceCacheTest {
         assertNotNull(allArticlesCache);
         assertNotNull(allArticlesCache.get("all"));
         
+        //when
         articleService.addArticle("New Title", "New Content", "user123", 1, "SIMPLE");
         
+        //then
         assertNull(allArticlesCache.get("all"));
     }
     
     @DisplayName("deleteArticle evicts all_articles cache and specific article cache entry")
     @Test
     void deleteArticleEvictsFromBothCaches () throws EntityNotFoundException, IllegalArgumentCustomException {
+        //given
         Article mockArticle = createTestArticle("abc123");
         when(articleRepository.findById("abc123")).thenReturn(Optional.of(mockArticle));
         when(articleRepository.existsArticleById("abc123")).thenReturn(true);
@@ -225,8 +256,10 @@ class ArticleServiceCacheTest {
         assertNotNull(articleCache.get("abc123"));
         assertNotNull(allArticlesCache.get("all"));
         
+        //when
         articleService.deleteArticle("abc123");
         
+        //then
         assertNull(articleCache.get("abc123"));
         assertNull(allArticlesCache.get("all"));
     }
@@ -234,6 +267,7 @@ class ArticleServiceCacheTest {
     @DisplayName("deleteArticle does not evict other article entries from article cache")
     @Test
     void deleteArticleDoesNotEvictOtherArticleEntries () throws EntityNotFoundException {
+        //given
         when(articleRepository.findById("abc123")).thenReturn(Optional.of(createTestArticle("abc123")));
         when(articleRepository.findById("def456")).thenReturn(Optional.of(createTestArticle("def456")));
         when(articleRepository.existsArticleById("abc123")).thenReturn(true);
@@ -245,8 +279,10 @@ class ArticleServiceCacheTest {
         assertNotNull(articleCache.get("abc123"));
         assertNotNull(articleCache.get("def456"));
         
+        //when
         articleService.deleteArticle("abc123");
         
+        //then
         assertNull(articleCache.get("abc123"));
         assertNotNull(articleCache.get("def456"));
     }
@@ -254,6 +290,7 @@ class ArticleServiceCacheTest {
     @DisplayName("editArticle evicts all_articles cache and specific article cache entry")
     @Test
     void editArticleEvictsFromBothCaches () throws EntityNotFoundException, IllegalArgumentCustomException {
+        //given
         Article mockArticle = createTestArticle("abc123");
         when(articleRepository.findById("abc123")).thenReturn(Optional.of(mockArticle));
         when(articleRepository.save(any(Article.class))).thenReturn(mockArticle);
@@ -267,8 +304,10 @@ class ArticleServiceCacheTest {
         assertNotNull(articleCache.get("abc123"));
         assertNotNull(allArticlesCache.get("all"));
         
+        //when
         articleService.editArticle("abc123", "Updated Title", "Updated Content", "INTERMEDIATE");
         
+        //then
         assertNull(articleCache.get("abc123"));
         assertNull(allArticlesCache.get("all"));
     }
@@ -276,6 +315,7 @@ class ArticleServiceCacheTest {
     @DisplayName("editArticle does not evict other article entries from article cache")
     @Test
     void editArticleDoesNotEvictOtherArticleEntries () throws EntityNotFoundException {
+        //given
         Article mockArticle1 = createTestArticle("abc123");
         Article mockArticle2 = createTestArticle("def456");
         when(articleRepository.findById("abc123")).thenReturn(Optional.of(mockArticle1));
@@ -289,8 +329,10 @@ class ArticleServiceCacheTest {
         assertNotNull(articleCache.get("abc123"));
         assertNotNull(articleCache.get("def456"));
         
+        //when
         articleService.editArticle("abc123", "Updated Title", "Updated Content", "INTERMEDIATE");
         
+        //then
         assertNull(articleCache.get("abc123"));
         assertNotNull(articleCache.get("def456"));
     }
@@ -298,10 +340,13 @@ class ArticleServiceCacheTest {
     @DisplayName("all_articles cache is populated under key 'all' after first getAllArticles call")
     @Test
     void allArticlesCacheIsPopulatedUnderKeyAll () throws IllegalArgumentCustomException {
+        //given
         when(articleRepository.findAll()).thenReturn(List.of(createTestArticle("abc123")));
         
+        //when
         articleService.getAllArticles(null, 0, 10, "id", true, null, null);
         
+        //then
         Cache cache = cacheManager.getCache("all_articles");
         assertNotNull(cache);
         assertNotNull(cache.get("all"));

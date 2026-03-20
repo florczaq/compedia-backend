@@ -40,15 +40,15 @@ public class ArticleResolverTest {
     @DisplayName("Should return all content when service provides them")
     @Test
     void articlesReturnsAllArticles () throws IllegalArgumentCustomException {
-        // Given
+        // given
         PagedArticlesDTO mockArticlesDTO = new PagedArticlesDTO(
           List.of(new Article(), new Article()), 0, 10, 2, 1);
         when(service.getAllArticles(null, 0, 10, "id", true, null, null)).thenReturn(mockArticlesDTO);
         
-        // When
+        // when
         PagedArticlesDTO result = resolver.articles(null, null, null, 0, 10, "id", true);
         
-        // Then
+        // then
         assertEquals(mockArticlesDTO, result);
         assertEquals(2, result.content().size());
         assertEquals(0, result.page());
@@ -60,15 +60,15 @@ public class ArticleResolverTest {
     @DisplayName("Should return single article by id")
     @Test
     void articleReturnsSingleArticle () throws Exception {
-        // Given
+        // given
         Article mockArticle = new Article();
         mockArticle.setId("test-id");
         when(service.getArticleById("test-id")).thenReturn(mockArticle);
         
-        // When
+        // when
         Article result = resolver.article("test-id");
         
-        // Then
+        // then
         assertEquals(mockArticle, result);
         assertEquals("test-id", result.getId());
         verify(service, times(1)).getArticleById("test-id");
@@ -77,10 +77,12 @@ public class ArticleResolverTest {
     @DisplayName("Should return all complexity values")
     @Test
     void complexitiesReturnsAllValues () {
-        // When
+        //given
+
+        //when
         List<ArticleComplexity> result = resolver.complexities();
         
-        // Then
+        //then
         assertNotNull(result);
         assertEquals(ArticleComplexity.values().length, result.size());
         assertTrue(result.contains(ArticleComplexity.SIMPLE));
@@ -92,16 +94,16 @@ public class ArticleResolverTest {
     @DisplayName("Should return rating for article via resolver")
     @Test
     void getRatingReturnsRatingDTO () {
-        // Given
+        // given
         Article article = new Article();
         article.setId("ABC123");
         RatingDTO mockRating = new RatingDTO(3, 1);
         when(service.getRatingForArticle(article.getId())).thenReturn(mockRating);
         
-        // When
+        // when
         RatingDTO result = resolver.getRating(article);
         
-        // Then
+        // then
         assertNotNull(result);
         assertEquals(3, result.positive());
         assertEquals(1, result.negative());
@@ -112,17 +114,17 @@ public class ArticleResolverTest {
     @DisplayName("Should return comments for article")
     @Test
     void getCommentsReturnsPagedComments () throws Exception {
-        // Given
+        // given
         Article article = new Article();
         article.setId("test-id");
         PagedCommentsDTO mockComments = new PagedCommentsDTO(List.of(), 0, 10, 0, 0);
         when(commentService.getCommentsForArticle("test-id", 0, 10, "id", true))
           .thenReturn(mockComments);
         
-        // When
+        // when
         PagedCommentsDTO result = resolver.getComments(article, 0, 10, "id", true);
         
-        // Then
+        // then
         assertEquals(mockComments, result);
         verify(commentService, times(1)).getCommentsForArticle("test-id", 0, 10, "id", true);
         verifyNoMoreInteractions(commentService);
@@ -131,7 +133,7 @@ public class ArticleResolverTest {
     @DisplayName("addArticle mutation should delegate to service")
     @Test
     void addArticleDelegatesToArticleService () throws Exception {
-        // Given
+        // given
         String title = "Test Title";
         String content = "Test Content";
         String authorId = "user1";
@@ -143,10 +145,10 @@ public class ArticleResolverTest {
           .thenReturn(
             new Article(expectedId, title, content, LocalDateTime.now(), new User(), complexity, new Subject()));
         
-        // When
+        // when
         String result = resolver.addArticle(title, content, authorId, subjectId, "SIMPLE").getId();
         
-        // Then
+        // then
         assertEquals(expectedId, result);
         verify(service, times(1)).addArticle(title, content, authorId, subjectId, "SIMPLE");
         verifyNoMoreInteractions(service);
@@ -155,14 +157,14 @@ public class ArticleResolverTest {
     @DisplayName("Should delete article and delegate to service")
     @Test
     void deleteArticleDelegatesToService () {
-        // Given
+        // given
         String articleId = "test-id";
         when(service.deleteArticle(articleId)).thenReturn(true);
         
-        // When
+        // when
         boolean result = resolver.deleteArticle(articleId);
         
-        // Then
+        // then
         assertTrue(result);
         verify(service, times(1)).deleteArticle(articleId);
         verifyNoMoreInteractions(service);
@@ -171,7 +173,7 @@ public class ArticleResolverTest {
     @DisplayName("Should rate article")
     @Test
     void rateArticleCallsService () throws Exception {
-        // Given
+        // given
         String articleId = "test-id";
         String userId = "user1";
         boolean positive = true;
@@ -179,10 +181,10 @@ public class ArticleResolverTest {
         
         when(service.rateArticle(articleId, userId, positive)).thenReturn(expectedResponse);
         
-        // When
+        // when
         String result = resolver.rateArticle(articleId, userId, positive);
         
-        // Then
+        // then
         assertEquals(expectedResponse, result);
         verify(service, times(1)).rateArticle(articleId, userId, positive);
         verifyNoMoreInteractions(service);
@@ -191,7 +193,7 @@ public class ArticleResolverTest {
     @DisplayName("Should edit article and delegate to service")
     @Test
     void editArticleDelegatesToService () throws Exception {
-        // Given
+        // given
         String articleId = "test-id";
         String title = "Updated Title";
         String content = "Updated Content";
@@ -201,10 +203,10 @@ public class ArticleResolverTest {
         updatedArticle.setId(articleId);
         when(service.editArticle(articleId, title, content, complexity)).thenReturn(updatedArticle);
         
-        // When
+        // when
         Article result = resolver.editArticle(articleId, title, content, complexity);
         
-        // Then
+        // then
         assertEquals(updatedArticle, result);
         verify(service, times(1)).editArticle(articleId, title, content, complexity);
         verifyNoMoreInteractions(service);
@@ -213,16 +215,17 @@ public class ArticleResolverTest {
     @DisplayName("Should handle exceptions when service throws them")
     @Test
     void handlesServiceExceptions () throws IllegalArgumentCustomException {
-        // Given
+        //given
         when(service.getAllArticles(null, 0, 10, "id", true, null, null))
           .thenThrow(new IllegalArgumentCustomException("Invalid arguments"));
         
-        // When & Then
+        //when
         assertThrows(
           IllegalArgumentCustomException.class,
           () -> resolver.articles(null, null, null, 0, 10, "id", true)
         );
-        
+
+        //then
         verify(service, times(1)).getAllArticles(null, 0, 10, "id", true, null, null);
     }
 }

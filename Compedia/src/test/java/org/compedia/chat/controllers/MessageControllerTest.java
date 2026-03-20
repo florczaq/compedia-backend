@@ -45,17 +45,17 @@ class MessageControllerTest {
     @Test
     @DisplayName("Should send message with provided dateSent")
     void sendMessageWithProvidedDateSent() {
-        // given
+        //given
         LocalDateTime providedDate = LocalDateTime.of(2026, 2, 24, 10, 30);
         MessageDTO inputMessage = new MessageDTO(TEST_SENDER_ID, TEST_CONTENT, providedDate);
         
         ChatMessage savedMessage = new ChatMessage(TEST_SESSION_ID, TEST_SENDER_ID, TEST_CONTENT, providedDate);
         when(chatMessageRepository.save(any(ChatMessage.class))).thenReturn(savedMessage);
 
-        // when
+        //when
         MessageDTO result = messageController.send(inputMessage, TEST_SESSION_ID);
 
-        // then
+        //then
         assertNotNull(result);
         assertEquals(TEST_SENDER_ID, result.senderId());
         assertEquals(TEST_CONTENT, result.content());
@@ -79,18 +79,18 @@ class MessageControllerTest {
     @Test
     @DisplayName("Should send message with current timestamp when dateSent is null")
     void sendMessageWithNullDateSent() {
-        // given
+        //given
         LocalDateTime beforeTest = LocalDateTime.now().minusSeconds(1);
         MessageDTO inputMessage = new MessageDTO(TEST_SENDER_ID, TEST_CONTENT, null);
         
         ChatMessage savedMessage = new ChatMessage(TEST_SESSION_ID, TEST_SENDER_ID, TEST_CONTENT, LocalDateTime.now());
         when(chatMessageRepository.save(any(ChatMessage.class))).thenReturn(savedMessage);
 
-        // when
+        //when
         MessageDTO result = messageController.send(inputMessage, TEST_SESSION_ID);
         LocalDateTime afterTest = LocalDateTime.now().plusSeconds(1);
 
-        // then
+        //then
         assertNotNull(result);
         assertEquals(TEST_SENDER_ID, result.senderId());
         assertEquals(TEST_CONTENT, result.content());
@@ -108,17 +108,17 @@ class MessageControllerTest {
     @Test
     @DisplayName("Should save message to repository with correct session ID")
     void saveMessageWithCorrectSessionId() {
-        // given
+        //given
         MessageDTO inputMessage = new MessageDTO(TEST_SENDER_ID, TEST_CONTENT, LocalDateTime.now());
         String customSessionId = "custom-session-789";
         
         ChatMessage savedMessage = new ChatMessage(customSessionId, TEST_SENDER_ID, TEST_CONTENT, LocalDateTime.now());
         when(chatMessageRepository.save(any(ChatMessage.class))).thenReturn(savedMessage);
 
-        // when
+        //when
         messageController.send(inputMessage, customSessionId);
 
-        // then
+        //then
         ArgumentCaptor<ChatMessage> messageCaptor = ArgumentCaptor.forClass(ChatMessage.class);
         verify(chatMessageRepository, times(1)).save(messageCaptor.capture());
         
@@ -129,17 +129,17 @@ class MessageControllerTest {
     @Test
     @DisplayName("Should send message to correct user queue")
     void sendMessageToCorrectUserQueue() {
-        // given
+        //given
         LocalDateTime testDate = LocalDateTime.now();
         MessageDTO inputMessage = new MessageDTO(TEST_SENDER_ID, TEST_CONTENT, testDate);
         
         ChatMessage savedMessage = new ChatMessage(TEST_SESSION_ID, TEST_SENDER_ID, TEST_CONTENT, testDate);
         when(chatMessageRepository.save(any(ChatMessage.class))).thenReturn(savedMessage);
 
-        // when
+        //when
         messageController.send(inputMessage, TEST_SESSION_ID);
 
-        // then
+        //then
         ArgumentCaptor<String> sessionCaptor = ArgumentCaptor.forClass(String.class);
         ArgumentCaptor<String> destinationCaptor = ArgumentCaptor.forClass(String.class);
         ArgumentCaptor<MessageDTO> messageDtoCaptor = ArgumentCaptor.forClass(MessageDTO.class);
@@ -164,17 +164,17 @@ class MessageControllerTest {
     @Test
     @DisplayName("Should return MessageDTO matching saved entity")
     void returnMessageDtoMatchingSavedEntity() {
-        // given
+        //given
         LocalDateTime testDate = LocalDateTime.now();
         MessageDTO inputMessage = new MessageDTO(TEST_SENDER_ID, TEST_CONTENT, testDate);
         
         ChatMessage savedMessage = new ChatMessage(TEST_SESSION_ID, TEST_SENDER_ID, TEST_CONTENT, testDate);
         when(chatMessageRepository.save(any(ChatMessage.class))).thenReturn(savedMessage);
 
-        // when
+        //when
         MessageDTO result = messageController.send(inputMessage, TEST_SESSION_ID);
 
-        // then
+        //then
         assertEquals(savedMessage.getSenderId(), result.senderId());
         assertEquals(savedMessage.getContent(), result.content());
         assertEquals(savedMessage.getDateSent(), result.dateSent());
@@ -183,17 +183,17 @@ class MessageControllerTest {
     @Test
     @DisplayName("Should handle empty content message")
     void handleEmptyContentMessage() {
-        // given
+        //given
         LocalDateTime testDate = LocalDateTime.now();
         MessageDTO inputMessage = new MessageDTO(TEST_SENDER_ID, "", testDate);
         
         ChatMessage savedMessage = new ChatMessage(TEST_SESSION_ID, TEST_SENDER_ID, "", testDate);
         when(chatMessageRepository.save(any(ChatMessage.class))).thenReturn(savedMessage);
 
-        // when
+        //when
         MessageDTO result = messageController.send(inputMessage, TEST_SESSION_ID);
 
-        // then
+        //then
         assertNotNull(result);
         assertEquals("", result.content());
         verify(chatMessageRepository, times(1)).save(any(ChatMessage.class));
@@ -204,7 +204,7 @@ class MessageControllerTest {
     @Test
     @DisplayName("Should handle long content message")
     void handleLongContentMessage() {
-        // given
+        //given
         String longContent = "A".repeat(5000); // Max length from entity is 5000
         LocalDateTime testDate = LocalDateTime.now();
         MessageDTO inputMessage = new MessageDTO(TEST_SENDER_ID, longContent, testDate);
@@ -212,10 +212,10 @@ class MessageControllerTest {
         ChatMessage savedMessage = new ChatMessage(TEST_SESSION_ID, TEST_SENDER_ID, longContent, testDate);
         when(chatMessageRepository.save(any(ChatMessage.class))).thenReturn(savedMessage);
 
-        // when
+        //when
         MessageDTO result = messageController.send(inputMessage, TEST_SESSION_ID);
 
-        // then
+        //then
         assertNotNull(result);
         assertEquals(longContent, result.content());
         assertEquals(5000, result.content().length());
@@ -224,17 +224,17 @@ class MessageControllerTest {
     @Test
     @DisplayName("Should invoke messaging template with correct header attributes")
     void invokesMessagingTemplateWithCorrectHeaders() {
-        // given
+        //given
         LocalDateTime testDate = LocalDateTime.now();
         MessageDTO inputMessage = new MessageDTO(TEST_SENDER_ID, TEST_CONTENT, testDate);
         
         ChatMessage savedMessage = new ChatMessage(TEST_SESSION_ID, TEST_SENDER_ID, TEST_CONTENT, testDate);
         when(chatMessageRepository.save(any(ChatMessage.class))).thenReturn(savedMessage);
 
-        // when
+        //when
         messageController.send(inputMessage, TEST_SESSION_ID);
 
-        // then
+        //then
         ArgumentCaptor<Map<String, Object>> headerCaptor = ArgumentCaptor.forClass(Map.class);
         verify(messagingTemplate, times(1))
             .convertAndSendToUser(
@@ -251,7 +251,7 @@ class MessageControllerTest {
     @Test
     @DisplayName("Should handle special characters in content")
     void handleSpecialCharactersInContent() {
-        // given
+        //given
         String specialContent = "Test <>&\"'!@#$%^*()_+-=[]{}|;:,.<>?/~`";
         LocalDateTime testDate = LocalDateTime.now();
         MessageDTO inputMessage = new MessageDTO(TEST_SENDER_ID, specialContent, testDate);
@@ -259,10 +259,10 @@ class MessageControllerTest {
         ChatMessage savedMessage = new ChatMessage(TEST_SESSION_ID, TEST_SENDER_ID, specialContent, testDate);
         when(chatMessageRepository.save(any(ChatMessage.class))).thenReturn(savedMessage);
 
-        // when
+        //when
         MessageDTO result = messageController.send(inputMessage, TEST_SESSION_ID);
 
-        // then
+        //then
         assertNotNull(result);
         assertEquals(specialContent, result.content());
         
@@ -274,7 +274,7 @@ class MessageControllerTest {
     @Test
     @DisplayName("Should handle Unicode characters in content")
     void handleUnicodeCharactersInContent() {
-        // given
+        //given
         String unicodeContent = "Hello 世界 🌍 café Москва";
         LocalDateTime testDate = LocalDateTime.now();
         MessageDTO inputMessage = new MessageDTO(TEST_SENDER_ID, unicodeContent, testDate);
@@ -282,10 +282,10 @@ class MessageControllerTest {
         ChatMessage savedMessage = new ChatMessage(TEST_SESSION_ID, TEST_SENDER_ID, unicodeContent, testDate);
         when(chatMessageRepository.save(any(ChatMessage.class))).thenReturn(savedMessage);
 
-        // when
+        //when
         MessageDTO result = messageController.send(inputMessage, TEST_SESSION_ID);
 
-        // then
+        //then
         assertNotNull(result);
         assertEquals(unicodeContent, result.content());
     }
@@ -293,15 +293,15 @@ class MessageControllerTest {
     @Test
     @DisplayName("Should verify repository interaction count")
     void verifyRepositoryInteractionCount() {
-        // given
+        //given
         MessageDTO inputMessage = new MessageDTO(TEST_SENDER_ID, TEST_CONTENT, LocalDateTime.now());
         ChatMessage savedMessage = new ChatMessage(TEST_SESSION_ID, TEST_SENDER_ID, TEST_CONTENT, LocalDateTime.now());
         when(chatMessageRepository.save(any(ChatMessage.class))).thenReturn(savedMessage);
 
-        // when
+        //when
         messageController.send(inputMessage, TEST_SESSION_ID);
 
-        // then
+        //then
         verify(chatMessageRepository, times(1)).save(any(ChatMessage.class));
         verifyNoMoreInteractions(chatMessageRepository);
     }
@@ -323,5 +323,4 @@ class MessageControllerTest {
         verifyNoMoreInteractions(messagingTemplate);
     }
 }
-
 

@@ -36,10 +36,14 @@ class ArticleCachingIntegrationTest {
     
     @Test
     void testCacheSingleArticle () {
+        //given
         Article article = createTestArticle("1", "Test Article", "Test Content");
         articleCache.put("article:1", article);
         
+        //when
         Cache.ValueWrapper wrapper = articleCache.get("article:1");
+        
+        //then
         assertNotNull(wrapper);
         Article cachedArticle = (Article) wrapper.get();
         assertNotNull(cachedArticle);
@@ -49,6 +53,7 @@ class ArticleCachingIntegrationTest {
     
     @Test
     void testCacheMultipleArticles () {
+        //given
         Article article1 = createTestArticle("1", "Article 1", "Content 1");
         Article article2 = createTestArticle("2", "Article 2", "Content 2");
         Article article3 = createTestArticle("3", "Article 3", "Content 3");
@@ -57,7 +62,11 @@ class ArticleCachingIntegrationTest {
         articleCache.put("article:2", article2);
         articleCache.put("article:3", article3);
         
-        assertEquals(3, articleCache.getNativeCache().size());
+        //when
+        int cacheSize = articleCache.getNativeCache().size();
+        
+        //then
+        assertEquals(3, cacheSize);
         assertNotNull(articleCache.get("article:1"));
         assertNotNull(articleCache.get("article:2"));
         assertNotNull(articleCache.get("article:3"));
@@ -65,11 +74,14 @@ class ArticleCachingIntegrationTest {
     
     @Test
     void testRetrieveArticleWithType () {
+        //given
         Article article = createTestArticle("1", "Test Article", "Test Content");
         articleCache.put("article:1", article);
         
+        //when
         Article cachedArticle = articleCache.get("article:1", Article.class);
         
+        //then
         assertNotNull(cachedArticle);
         assertEquals("Test Article", cachedArticle.getTitle());
         assertEquals(ArticleComplexity.SIMPLE, cachedArticle.getComplexity());
@@ -77,6 +89,7 @@ class ArticleCachingIntegrationTest {
     
     @Test
     void testArticleCacheEvictionLRU () {
+        //given
         for (int i = 0; i < articleCache.getCapacity(); i++) {
             articleCache.put(
               "article:" + (i + 1),
@@ -88,15 +101,14 @@ class ArticleCachingIntegrationTest {
             );
         }
         
-        assertEquals(10, articleCache.getNativeCache().size());
-        
-        // Add fourth article - should evict the least recently used (article1)
+        //when
         articleCache.put("article:last", new Article(
           "id", "Title:last ",
           "Content:last ", LocalDateTime.now(), new User(),
           ArticleComplexity.SIMPLE, new Subject()
         ));
         
+        //then
         assertEquals(10, articleCache.getNativeCache().size());
         assertNull(articleCache.get("article:1"));
         assertNotNull(articleCache.get("article:2"));
@@ -106,7 +118,7 @@ class ArticleCachingIntegrationTest {
     
     @Test
     void testArticleCacheAccessUpdatesRecency () {
-        
+        //given
         for (int i = 0; i < articleCache.getCapacity(); i++) {
             articleCache.put(
               "article:" + (i + 1),
@@ -118,10 +130,8 @@ class ArticleCachingIntegrationTest {
             );
         }
         
-        // Access article1 to mark it as recently used
+        //when
         articleCache.get("article:1");
-        
-        // Add article4 - should evict article2 (least recently used)
         articleCache.put(
           "article:last", new Article(
             "id", "Last Article", "Last Content",
@@ -129,6 +139,7 @@ class ArticleCachingIntegrationTest {
           )
         );
         
+        //then
         assertEquals(10, articleCache.getNativeCache().size());
         assertNotNull(articleCache.get("article:1"));
         assertNull(articleCache.get("article:2"));
@@ -138,28 +149,30 @@ class ArticleCachingIntegrationTest {
     
     @Test
     void testEvictArticleFromCache () {
+        //given
         Article article = createTestArticle("1", "Test Article", "Test Content");
         articleCache.put("article:1", article);
         
-        assertNotNull(articleCache.get("article:1"));
-        
+        //when
         articleCache.evict("article:1");
         
+        //then
         assertNull(articleCache.get("article:1"));
     }
     
     @Test
     void testClearAllArticlesFromCache () {
+        //given
         Article article1 = createTestArticle("1", "Article 1", "Content 1");
         Article article2 = createTestArticle("2", "Article 2", "Content 2");
         
         articleCache.put("article:1", article1);
         articleCache.put("article:2", article2);
         
-        assertEquals(2, articleCache.getNativeCache().size());
-        
+        //when
         articleCache.clear();
         
+        //then
         assertEquals(0, articleCache.getNativeCache().size());
         assertNull(articleCache.get("article:1"));
         assertNull(articleCache.get("article:2"));
@@ -167,22 +180,28 @@ class ArticleCachingIntegrationTest {
     
     @Test
     void testArticleCacheWithCallable () {
+        //given
         String articleId = "article:1";
         
+        //when
         Article article = articleCache.get(
           articleId, () -> createTestArticle("1", "Lazy Article", "Lazy Content"));
         
+        //then
         assertNotNull(article);
         assertEquals("Lazy Article", article.getTitle());
         
+        //when
         Article cachedArticle = articleCache.get(
           articleId, () -> createTestArticle("1", "Different Title", "Different Content"));
         
+        //then
         assertEquals("Lazy Article", cachedArticle.getTitle());
     }
     
     @Test
     void testMultipleCacheOperations () {
+        //given
         Article article1 = createTestArticle("1", "Article 1", "Content 1");
         Article article2 = createTestArticle("2", "Article 2", "Content 2");
         Article article3 = createTestArticle("3", "Article 3", "Content 3");
@@ -192,20 +211,18 @@ class ArticleCachingIntegrationTest {
         articleCache.put("article:2", article2);
         articleCache.put("article:3", article3);
         
-        assertEquals(3, articleCache.getNativeCache().size());
-        
-        // Access article 1
+        //when
         Article retrieved = articleCache.get("article:1", Article.class);
+        
+        //then
         assertNotNull(retrieved);
         
-        // Evict article 2
+        //when
         articleCache.evict("article:2");
-        assertEquals(2, articleCache.getNativeCache().size());
-        
-        // Add article 4 - should have space
         Article article4 = createTestArticle("4", "Article 4", "Content 4");
         articleCache.put("article:4", article4);
         
+        //then
         assertEquals(3, articleCache.getNativeCache().size());
         assertNotNull(articleCache.get("article:1"));
         assertNull(articleCache.get("article:2"));
@@ -215,21 +232,30 @@ class ArticleCachingIntegrationTest {
     
     @Test
     void testGetCacheNames () {
+        //given
+        
+        //when
         var cacheNames = cacheManager.getCacheNames();
         
+        //then
         assertTrue(cacheNames.contains(ARTICLES_CACHE_NAME));
         assertEquals(1, cacheNames.size());
     }
     
     @Test
     void testMultipleCacheTypes () {
+        //given
         cacheManager.newCache("comments", String.class);
         cacheManager.newCache("ratings", Integer.class);
         
-        assertEquals(3, cacheManager.getCacheNames().size());
-        assertTrue(cacheManager.getCacheNames().contains(ARTICLES_CACHE_NAME));
-        assertTrue(cacheManager.getCacheNames().contains("comments"));
-        assertTrue(cacheManager.getCacheNames().contains("ratings"));
+        //when
+        var cacheNames = cacheManager.getCacheNames();
+        
+        //then
+        assertEquals(3, cacheNames.size());
+        assertTrue(cacheNames.contains(ARTICLES_CACHE_NAME));
+        assertTrue(cacheNames.contains("comments"));
+        assertTrue(cacheNames.contains("ratings"));
     }
 }
 

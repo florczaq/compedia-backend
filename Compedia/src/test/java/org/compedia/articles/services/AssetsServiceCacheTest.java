@@ -58,9 +58,8 @@ class AssetsServiceCacheTest {
     @DisplayName("getAssetByIdBytes caches result on first call")
     @Test
     void getAssetByIdBytesCachesResultOnFirstCall () throws Exception {
-        // Create a test asset file
+        // given
         String assetId = "test-asset-id";
-        // Simple 1x1 PNG in base64 (decoded to bytes)
         byte[] testData = java.util.Base64
           .getDecoder()
           .decode(
@@ -70,9 +69,10 @@ class AssetsServiceCacheTest {
         Files.createDirectories(assetPath.getParent());
         Files.write(assetPath, testData);
         
-        // First call should read from disk
+        // when
         Optional<byte[]> result = assetsService.getAssetByIdBytes(assetId);
         
+        // then
         assertNotNull(result);
         assertTrue(result.isPresent());
         assertArrayEquals(testData, result.get());
@@ -87,6 +87,7 @@ class AssetsServiceCacheTest {
     @DisplayName("getAssetByIdBytes returns cached result on subsequent calls")
     @Test
     void getAssetByIdBytesReturnsCachedResultOnSubsequentCalls () throws Exception {
+        // given
         String assetId = "test-asset-id-2";
         byte[] testData = "test image data 2".getBytes();
         
@@ -98,11 +99,12 @@ class AssetsServiceCacheTest {
         // First call to populate cache
         assetsService.getAssetByIdBytes(assetId);
         
-        // Multiple calls should return the same cached data
+        // when
         Optional<byte[]> result1 = assetsService.getAssetByIdBytes(assetId);
         Optional<byte[]> result2 = assetsService.getAssetByIdBytes(assetId);
         Optional<byte[]> result3 = assetsService.getAssetByIdBytes(assetId);
         
+        // then
         assertTrue(result1.isPresent());
         assertTrue(result2.isPresent());
         assertTrue(result3.isPresent());
@@ -114,6 +116,7 @@ class AssetsServiceCacheTest {
     @DisplayName("getAssetByIdBytes creates separate cache entries for different asset IDs")
     @Test
     void getAssetByIdBytesCreatesSeparateCacheEntriesForDifferentIds () throws Exception {
+        // given
         String assetId1 = "asset-1";
         String assetId2 = "asset-2";
         byte[] testData1 = "test data 1".getBytes();
@@ -126,9 +129,11 @@ class AssetsServiceCacheTest {
         Files.write(assetPath1, testData1);
         Files.write(assetPath2, testData2);
         
+        // when
         Optional<byte[]> result1 = assetsService.getAssetByIdBytes(assetId1);
         Optional<byte[]> result2 = assetsService.getAssetByIdBytes(assetId2);
         
+        // then
         assertTrue(result1.isPresent());
         assertTrue(result2.isPresent());
         assertArrayEquals(testData1, result1.get());
@@ -139,10 +144,13 @@ class AssetsServiceCacheTest {
     @DisplayName("getAssetByIdBytes does not cache empty results")
     @Test
     void getAssetByIdBytesDoesNotCacheEmptyResults () {
+        // given
         String nonExistentAssetId = "non-existent-asset";
         
+        // when
         Optional<byte[]> result = assetsService.getAssetByIdBytes(nonExistentAssetId);
         
+        // then
         assertNotNull(result);
         assertFalse(result.isPresent());
         
@@ -157,6 +165,7 @@ class AssetsServiceCacheTest {
     @DisplayName("getAssetByIdBytes handles null asset ID properly")
     @Test
     void getAssetByIdBytesHandlesNullAssetId () {
+        // then
         assertThrows(IllegalArgumentException.class, () -> assetsService.getAssetByIdBytes(null));
     }
     
@@ -208,6 +217,10 @@ class AssetsServiceCacheTest {
         }
     }
 }
+
+
+
+
 
 
 

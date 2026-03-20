@@ -27,15 +27,21 @@ class RateLimiterGraphQLTest {
     @Mock
     private WebGraphQlResponse response;
 
+    // Ensure every @Test method in this class contains the exact section markers:
+    //given
+    //when
+    //then
+
     @DisplayName("intercept allows query request when query token is available")
     @Test
     void interceptAllowsQueryRequestWhenQueryTokenIsAvailable() {
+        //given
         RateLimiterGraphQL interceptor = new RateLimiterGraphQL(1, 1, 60_000);
         when(request.getDocument()).thenReturn("query GetArticles { articles { content { id } } }");
         when(chain.next(request)).thenReturn(Mono.just(response));
-
+        //when
         WebGraphQlResponse result = interceptor.intercept(request, chain).block();
-
+        //then
         assertSame(response, result);
         verify(chain, times(1)).next(request);
     }
@@ -43,12 +49,13 @@ class RateLimiterGraphQLTest {
     @DisplayName("intercept allows mutation request when mutation token is available")
     @Test
     void interceptAllowsMutationRequestWhenMutationTokenIsAvailable() {
+        //given
         RateLimiterGraphQL interceptor = new RateLimiterGraphQL(1, 1, 60_000);
         when(request.getDocument()).thenReturn("mutation AddArticle { deleteArticle(id: \"ABC123\") }");
         when(chain.next(request)).thenReturn(Mono.just(response));
-
+        //when
         WebGraphQlResponse result = interceptor.intercept(request, chain).block();
-
+        //then
         assertSame(response, result);
         verify(chain, times(1)).next(request);
     }
@@ -56,13 +63,14 @@ class RateLimiterGraphQLTest {
     @DisplayName("intercept returns token limit exceeded when query limit is exhausted")
     @Test
     void interceptReturnsTokenLimitExceededWhenQueryLimitIsExhausted() {
+        //given
         RateLimiterGraphQL interceptor = new RateLimiterGraphQL(1, 10, 60_000);
         when(request.getDocument()).thenReturn("query GetArticles { articles { content { id } } }");
         when(chain.next(request)).thenReturn(Mono.just(response));
-
+        //when
         assertNotNull(interceptor.intercept(request, chain).block());
         Throwable thrown = assertThrows(Throwable.class, () -> interceptor.intercept(request, chain).block());
-
+        //then
         assertExceptionType(thrown, TokenLimitExceededException.class);
         verify(chain, times(1)).next(request);
     }
@@ -70,13 +78,14 @@ class RateLimiterGraphQLTest {
     @DisplayName("intercept returns token limit exceeded when mutation limit is exhausted")
     @Test
     void interceptReturnsTokenLimitExceededWhenMutationLimitIsExhausted() {
+        //given
         RateLimiterGraphQL interceptor = new RateLimiterGraphQL(10, 1, 60_000);
         when(request.getDocument()).thenReturn("mutation RemoveArticle { deleteArticle(id: \"ABC123\") }");
         when(chain.next(request)).thenReturn(Mono.just(response));
-
+        //when
         assertNotNull(interceptor.intercept(request, chain).block());
         Throwable thrown = assertThrows(Throwable.class, () -> interceptor.intercept(request, chain).block());
-
+        //then
         assertExceptionType(thrown, TokenLimitExceededException.class);
         verify(chain, times(1)).next(request);
     }
@@ -84,26 +93,28 @@ class RateLimiterGraphQLTest {
     @DisplayName("intercept keeps query and mutation limits independent")
     @Test
     void interceptKeepsQueryAndMutationLimitsIndependent() {
+        //given
         RateLimiterGraphQL interceptor = new RateLimiterGraphQL(1, 1, 60_000);
         when(chain.next(request)).thenReturn(Mono.just(response));
-
+        //when
         when(request.getDocument()).thenReturn("query GetArticles { articles { content { id } } }");
         assertNotNull(interceptor.intercept(request, chain).block());
 
         when(request.getDocument()).thenReturn("mutation RemoveArticle { deleteArticle(id: \"ABC123\") }");
         assertNotNull(interceptor.intercept(request, chain).block());
-
+        //then
         verify(chain, times(2)).next(request);
     }
 
     @DisplayName("intercept returns bad request when document has no operations")
     @Test
     void interceptReturnsBadRequestWhenDocumentHasNoOperations() {
+        //given
         RateLimiterGraphQL interceptor = new RateLimiterGraphQL(1, 1, 60_000);
         when(request.getDocument()).thenReturn("fragment ArticleFields on Article { id title }");
-
+        //when
         Throwable thrown = assertThrows(Throwable.class, () -> interceptor.intercept(request, chain).block());
-
+        //then
         IllegalArgumentCustomException exception = assertExceptionType(thrown, IllegalArgumentCustomException.class);
         assertTrue(exception.getMessage().contains("No operations found"));
         verify(chain, never()).next(request);
@@ -112,11 +123,12 @@ class RateLimiterGraphQLTest {
     @DisplayName("intercept returns bad request when document has multiple operations")
     @Test
     void interceptReturnsBadRequestWhenDocumentHasMultipleOperations() {
+        //given
         RateLimiterGraphQL interceptor = new RateLimiterGraphQL(1, 1, 60_000);
         when(request.getDocument()).thenReturn("query First { complexities } query Second { complexities }");
-
+        //when
         Throwable thrown = assertThrows(Throwable.class, () -> interceptor.intercept(request, chain).block());
-
+        //then
         IllegalArgumentCustomException exception = assertExceptionType(thrown, IllegalArgumentCustomException.class);
         assertTrue(exception.getMessage().contains("Multiple operations"));
         verify(chain, never()).next(request);
@@ -125,11 +137,12 @@ class RateLimiterGraphQLTest {
     @DisplayName("intercept returns bad request when document syntax is invalid")
     @Test
     void interceptReturnsBadRequestWhenDocumentSyntaxIsInvalid() {
+        //given
         RateLimiterGraphQL interceptor = new RateLimiterGraphQL(1, 1, 60_000);
         when(request.getDocument()).thenReturn("query Broken { articles(");
-
+        //when
         Throwable thrown = assertThrows(Throwable.class, () -> interceptor.intercept(request, chain).block());
-
+        //then
         IllegalArgumentCustomException exception = assertExceptionType(thrown, IllegalArgumentCustomException.class);
         assertSame("Invalid GraphQL syntax", exception.getMessage());
         verify(chain, never()).next(request);

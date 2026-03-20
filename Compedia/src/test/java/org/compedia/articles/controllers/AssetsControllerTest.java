@@ -31,12 +31,15 @@ class AssetsControllerTest {
     @DisplayName("uploadAsset allows file with size exactly 10MB")
     @Test
     void uploadAssetAllowsFileWithSizeExactly10Mb() throws Exception {
+        //given
         long maxAllowedSize = 10L * 1024 * 1024;
         when(file.getSize()).thenReturn(maxAllowedSize);
         when(assetsService.uploadAsset(file)).thenReturn("asset-id-123");
 
+        //when
         String result = assetsController.uploadAsset(file);
 
+        //then
         assertEquals("asset-id-123", result);
         verify(assetsService, times(1)).uploadAsset(file);
     }
@@ -44,13 +47,15 @@ class AssetsControllerTest {
     @DisplayName("uploadAsset rejects file larger than 10MB")
     @Test
     void uploadAssetRejectsFileLargerThan10Mb() throws Exception {
+        //given
         long overLimitSize = (10L * 1024 * 1024) + 1;
         when(file.getSize()).thenReturn(overLimitSize);
 
+        //when
         IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () -> assetsController.uploadAsset(file));
 
+        //then
         assertEquals("File size exceeds the maximum allowed size of 10MB", exception.getMessage());
         verify(assetsService, never()).uploadAsset(file);
     }
 }
-

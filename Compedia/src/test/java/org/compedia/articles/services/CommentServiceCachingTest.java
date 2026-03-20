@@ -66,6 +66,7 @@ class CommentServiceCachingTest {
     @Test
     void addCommentToArticleEvictsCacheForArticle ()
       throws EntityNotFoundException, MissingArgumentException, IllegalArgumentCustomException {
+        // given
         Article article = createMockArticle();
         User user = createMockUser();
         Comment comment = createMockComment();
@@ -77,14 +78,17 @@ class CommentServiceCachingTest {
         when(cacheManager.getCache("comments")).thenReturn(cache);
         when(cache.getNativeCache()).thenReturn(cacheMap);
         
+        // when
         commentService.addCommentToArticle(TEST_ARTICLE_ID, "Test content", TEST_USER_ID, null);
         
+        // then
         verify(cache, times(3)).evict(anyString());
     }
     
     @DisplayName("Should evict cache entries for article when comment is deleted")
     @Test
     void deleteCommentEvictsCacheForArticle () throws EntityNotFoundException {
+        // given
         Comment comment = createMockCommentWithArticle();
         LinkedHashMap<Object, Object> cacheMap = createCacheMapWithEntries();
         
@@ -93,8 +97,10 @@ class CommentServiceCachingTest {
         when(cache.getNativeCache()).thenReturn(cacheMap);
         doNothing().when(commentRepository).deleteById(1);
         
+        // when
         boolean result = commentService.deleteComment(1);
         
+        // then
         assertTrue(result);
         verify(cache, times(3)).evict(anyString());
     }
@@ -103,6 +109,7 @@ class CommentServiceCachingTest {
     @Test
     void editCommentEvictsCacheForArticle ()
       throws EntityNotFoundException, MissingArgumentException {
+        // given
         Comment comment = createMockCommentWithArticle();
         LinkedHashMap<Object, Object> cacheMap = createCacheMapWithEntries();
         
@@ -111,8 +118,10 @@ class CommentServiceCachingTest {
         when(cacheManager.getCache("comments")).thenReturn(cache);
         when(cache.getNativeCache()).thenReturn(cacheMap);
         
+        // when
         commentService.editComment(1, "Updated content");
         
+        // then
         verify(cache, times(3)).evict(anyString());
     }
     
@@ -120,6 +129,7 @@ class CommentServiceCachingTest {
     @Test
     void evictCommentCacheOnlyEvictsEntriesForSpecificArticle ()
       throws EntityNotFoundException, MissingArgumentException, IllegalArgumentCustomException {
+        // given
         Article article = createMockArticle();
         User user = createMockUser();
         Comment comment = createMockComment();
@@ -131,8 +141,10 @@ class CommentServiceCachingTest {
         when(cacheManager.getCache("comments")).thenReturn(cache);
         when(cache.getNativeCache()).thenReturn(cacheMap);
         
+        // when
         commentService.addCommentToArticle(TEST_ARTICLE_ID, "Test content", TEST_USER_ID, null);
         
+        // then
         verify(cache, times(3)).evict(argThat(key ->
           key instanceof String && ((String) key).startsWith(TEST_ARTICLE_ID + "-")
         ));
@@ -144,6 +156,7 @@ class CommentServiceCachingTest {
     @Test
     void evictCommentCacheHandlesEmptyCache ()
       throws EntityNotFoundException {
+        // given
         Article article = createMockArticle();
         User user = createMockUser();
         Comment comment = createMockComment();
@@ -155,10 +168,12 @@ class CommentServiceCachingTest {
         when(cacheManager.getCache("comments")).thenReturn(cache);
         when(cache.getNativeCache()).thenReturn(cacheMap);
         
+        // when
         assertDoesNotThrow(() ->
           commentService.addCommentToArticle(TEST_ARTICLE_ID, "Test content", TEST_USER_ID, null)
         );
         
+        // then
         verify(cache, never()).evict(anyString());
     }
     
@@ -166,6 +181,7 @@ class CommentServiceCachingTest {
     @Test
     void evictCommentCacheThrowsExceptionWhenCacheNotFound ()
       throws EntityNotFoundException {
+        // given
         Article article = createMockArticle();
         User user = createMockUser();
         Comment comment = createMockComment();
@@ -175,6 +191,7 @@ class CommentServiceCachingTest {
         when(commentRepository.save(any(Comment.class))).thenReturn(comment);
         when(cacheManager.getCache("comments")).thenReturn(null);
         
+        // when & then
         assertThrows(
           IllegalStateException.class, () ->
             commentService.addCommentToArticle(TEST_ARTICLE_ID, "Test content", TEST_USER_ID, null)
@@ -185,6 +202,7 @@ class CommentServiceCachingTest {
     @Test
     void evictCommentCacheEvictsAllPaginationVariations ()
       throws EntityNotFoundException, MissingArgumentException, IllegalArgumentCustomException {
+        // given
         Article article = createMockArticle();
         User user = createMockUser();
         Comment comment = createMockComment();
@@ -200,21 +218,26 @@ class CommentServiceCachingTest {
         when(cacheManager.getCache("comments")).thenReturn(cache);
         when(cache.getNativeCache()).thenReturn(cacheMap);
         
+        // when
         commentService.addCommentToArticle(TEST_ARTICLE_ID, "Test content", TEST_USER_ID, null);
         
+        // then
         verify(cache, times(4)).evict(anyString());
     }
     
     @DisplayName("Should not evict cache when delete comment fails")
     @Test
     void deleteCommentDoesNotEvictCacheWhenDeletionFails () throws EntityNotFoundException {
+        // given
         Comment comment = createMockCommentWithArticle();
         
         when(commentRepository.findById(1)).thenReturn(Optional.of(comment));
         doThrow(new RuntimeException("Database error")).when(commentRepository).deleteById(1);
         
+        // when
         boolean result = commentService.deleteComment(1);
         
+        // then
         assertFalse(result);
         verify(cacheManager, never()).getCache(anyString());
     }
@@ -223,6 +246,7 @@ class CommentServiceCachingTest {
     @Test
     void evictCommentCacheHandlesNullSortParameters ()
       throws EntityNotFoundException, MissingArgumentException, IllegalArgumentCustomException {
+        // given
         Article article = createMockArticle();
         User user = createMockUser();
         Comment comment = createMockComment();
@@ -236,8 +260,10 @@ class CommentServiceCachingTest {
         when(cacheManager.getCache("comments")).thenReturn(cache);
         when(cache.getNativeCache()).thenReturn(cacheMap);
         
+        // when
         commentService.addCommentToArticle(TEST_ARTICLE_ID, "Test content", TEST_USER_ID, null);
         
+        // then
         verify(cache, times(2)).evict(anyString());
     }
     
@@ -245,6 +271,7 @@ class CommentServiceCachingTest {
     @Test
     void cacheEvictionDoesNotAffectOtherArticles ()
       throws EntityNotFoundException, MissingArgumentException, IllegalArgumentCustomException {
+        // given
         Article article = createMockArticle();
         User user = createMockUser();
         Comment comment = createMockComment();
@@ -259,8 +286,10 @@ class CommentServiceCachingTest {
         when(cacheManager.getCache("comments")).thenReturn(cache);
         when(cache.getNativeCache()).thenReturn(cacheMap);
         
+        // when
         commentService.addCommentToArticle(TEST_ARTICLE_ID, "Test content", TEST_USER_ID, null);
         
+        // then
         verify(cache, times(1)).evict(TEST_ARTICLE_ID + "-0-10-id-true");
         verify(cache, never()).evict("OTHER123-0-10-id-true");
         verify(cache, never()).evict("DIFF456-1-5-rating-false");
@@ -320,4 +349,3 @@ class CommentServiceCachingTest {
         return cacheMap;
     }
 }
-

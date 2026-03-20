@@ -53,6 +53,7 @@ class EvictionSchedulerTest {
 
     @Test
     void testEvictionCalledWhenDefaultIntervalPassed() {
+        //given
         ApplicationContext ctx = mock(ApplicationContext.class);
         String beanName = "defaultBean";
 
@@ -71,14 +72,17 @@ class EvictionSchedulerTest {
         long now = System.currentTimeMillis();
         lastRun.put(beanName, now - interval - 1000);
 
+        //when
         scheduler.run();
 
+        //then
         // Should have invoked eviction once
         assertEquals(1, cacheBean.calls.get());
     }
 
     @Test
     void testEvictionCalledOnceWhenIntervalNotPassedAgain() {
+        //given
         ApplicationContext ctx = mock(ApplicationContext.class);
         String beanName = "smallBean";
 
@@ -94,12 +98,15 @@ class EvictionSchedulerTest {
         verify(cacheBean, times(1)).evictExpiredEntries();
 
         // Second run immediately - should NOT call eviction again because interval not passed
+        //when
         scheduler.run();
+        //then
         verify(cacheBean, times(1)).evictExpiredEntries();
     }
 
     @Test
     void testIgnoresBeansNotImplementingExpirableCache() {
+        //given
         ApplicationContext ctx = mock(ApplicationContext.class);
         String beanName = "nonExpirable";
 
@@ -110,9 +117,11 @@ class EvictionSchedulerTest {
 
         EvictionScheduler scheduler = new EvictionScheduler(ctx);
 
+        //when
         // Should not throw and should not populate lastRun for the non-expirable bean
         scheduler.run();
 
+        //then
         Map<String, Long> lastRun = getLastRunMap(scheduler);
         assertFalse(lastRun.containsKey(beanName));
     }
