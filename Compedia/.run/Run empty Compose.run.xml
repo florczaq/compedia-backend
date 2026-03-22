@@ -1,6 +1,6 @@
 <component name="ProjectRunConfigurationManager">
   <configuration default="false" name="Run empty compose" type="ShConfigurationType" focusToolWindowBeforeRun="true">
-    <option name="SCRIPT_TEXT" value="docker-compose.exe down -v; docker-compose build --no-cache; docker-compose.exe up;" />
+    <option name="SCRIPT_TEXT" value="docker-compose.exe down -v; docker-compose.exe up --build;" />
     <option name="INDEPENDENT_SCRIPT_PATH" value="true" />
     <option name="SCRIPT_PATH" value="" />
     <option name="SCRIPT_OPTIONS" value="" />

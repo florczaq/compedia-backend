@@ -580,6 +580,54 @@ ALTER TABLE ONLY articles_schema.articles_ratings
     ADD CONSTRAINT fk_user_id FOREIGN KEY (user_id) REFERENCES articles_schema.users(id) MATCH FULL ON UPDATE CASCADE ON DELETE SET NULL NOT VALID;
 
 
+--
+-- TOC entry 8 (class 2615 OID 16390)
+-- Name: security; Type: SCHEMA; Schema: -; Owner: compedia_server
+--
+
+CREATE SCHEMA security;
+
+
+ALTER SCHEMA security OWNER TO compedia_server;
+
+--
+-- TOC entry 229 (class 1259 OID 16450)
+-- Name: refresh_tokens; Type: TABLE; Schema: security; Owner: compedia_server
+--
+
+CREATE TABLE security.refresh_tokens (
+    id bigint NOT NULL,
+    token character varying(1000) NOT NULL,
+    email character varying(255) NOT NULL,
+    expiry_date bigint NOT NULL
+);
+
+
+ALTER TABLE security.refresh_tokens OWNER TO compedia_server;
+
+--
+-- TOC entry 230 (class 1259 OID 16451)
+-- Name: refresh_tokens_id_seq; Type: SEQUENCE; Schema: security; Owner: compedia_server
+--
+
+ALTER TABLE security.refresh_tokens ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME security.refresh_tokens_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+--
+-- TOC entry 3332 (class 2606 OID 16452)
+-- Name: refresh_token refresh_token_pkey; Type: PK CONSTRAINT; Schema: security; Owner: compedia_server
+--
+
+ALTER TABLE ONLY security.refresh_tokens
+    ADD CONSTRAINT refresh_tokens_pkey PRIMARY KEY (id);
+
+
 -- Completed on 2026-03-10 19:11:57 UTC
 
 --
