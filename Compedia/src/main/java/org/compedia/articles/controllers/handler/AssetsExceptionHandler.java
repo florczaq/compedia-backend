@@ -9,10 +9,7 @@ import java.util.Map;
 @RestControllerAdvice(basePackages = "org.compedia.content.controllers")
 public class AssetsExceptionHandler {
     
-    @ExceptionHandler(AssetNotFoundException.class)
-    public Map<String, String> assetNotFoundHandler (AssetNotFoundException ex) {
-        return Map.of("error", ex.getMessage(), "status", "404");
-    }
+    
     
     @ExceptionHandler(Exception.class)
     public Map<String, String> generalExceptionHandler (Exception ex) {

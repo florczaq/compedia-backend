@@ -15,15 +15,19 @@ import lombok.Setter;
 public class RefreshToken {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id", nullable = false)
-    private long id;
+    @Column(name = "id")
+    private Long id;
     
     @Setter
     @Column(name = "token", nullable = false, unique = true)
     private String token;
-    @Column(name = "email", nullable = false)
-    private String email;
+    @Column(name = "uuid", nullable = false)
+    private String uuid;
     
     @Column(name = "expiry_date", nullable = false)
     private long expiryDate;
+
+    @Column(name = "active", nullable = false)
+    @Setter
+    private boolean active;
 }

@@ -598,7 +598,8 @@ ALTER SCHEMA security OWNER TO compedia_server;
 CREATE TABLE security.refresh_tokens (
     id bigint NOT NULL,
     token character varying(1000) NOT NULL,
-    email character varying(255) NOT NULL,
+    uuid character varying(255) NOT NULL,
+    active boolean NOT NULL DEFAULT true,
     expiry_date bigint NOT NULL
 );
 

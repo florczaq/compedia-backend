@@ -5,6 +5,8 @@ import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
+import org.compedia.security.authentication.jwt.entities.RefreshToken;
+import org.compedia.security.authentication.jwt.repositories.RefreshTokenRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -13,27 +15,28 @@ import java.time.Instant;
 import java.util.Date;
 import java.util.Map;
 
-
 @Component
 public class JwtService {
     
     private final long refreshTokenExpirationTime;
     private final long accessTokenExpirationTime;
     private final String secretKey;
-    
+    private final RefreshTokenRepository refreshTokenRepository;
     
     public JwtService (
       @Value("${security.jwt.refresh.token.expiration}") long refreshTokenExpirationTime,
       @Value("${security.jwt.access.token.expiration}") long accessTokenExpirationTime,
-      @Value("${security.jwt.secret}") String secretKey
+      @Value("${security.jwt.secret}") String secretKey,
+      RefreshTokenRepository refreshTokenRepository
     ) {
         this.refreshTokenExpirationTime = refreshTokenExpirationTime;
         this.accessTokenExpirationTime = accessTokenExpirationTime;
         this.secretKey = secretKey;
+        this.refreshTokenRepository = refreshTokenRepository;
     }
     
-    public String generateToken (String email, TokenType tokenType) {
-        return createToken(email, tokenType);
+    public String generateToken (String uuid, TokenType tokenType) {
+        return createToken(uuid, tokenType);
     }
     
     public boolean validateToken (String token, TokenType expectedType) {
@@ -67,10 +70,6 @@ public class JwtService {
         return this.getAllClaimsFromToken(token).getSubject();
     }
     
-    public Date getExpirationDateFromToken (String token) {
-        return this.getAllClaimsFromToken(token).getExpiration();
-    }
-    
     private SecretKey getSigningKey () {
         byte[] keyBytes = Decoders.BASE64.decode(secretKey);
         return Keys.hmacShaKeyFor(keyBytes);
@@ -82,7 +81,7 @@ public class JwtService {
     
     private String createToken (String subject, TokenType type, Map<String, Object> extraClaims) {
         long ttl = (type == TokenType.REFRESH) ? refreshTokenExpirationTime : accessTokenExpirationTime;
-        return Jwts
+        String token = Jwts
           .builder()
           .subject(subject)
           .issuedAt(new Date())
@@ -91,6 +90,21 @@ public class JwtService {
           .claims(extraClaims)
           .claim("type", type.name())
           .compact();
+        
+        if (type == TokenType.REFRESH) {
+            refreshTokenRepository.save(
+              new RefreshToken(
+                null,
+                token,
+                subject,
+                Date.from(Instant.now().plusMillis(ttl)).getTime(),
+                true
+              )
+            );
+        }
+        
+        
+        return token;
     }
 }
 
