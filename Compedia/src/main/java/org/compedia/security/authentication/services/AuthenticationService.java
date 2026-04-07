@@ -4,18 +4,23 @@ import lombok.RequiredArgsConstructor;
 import org.compedia.security.authentication.entities.Role;
 import org.compedia.security.authentication.entities.User;
 import org.compedia.security.authentication.jwt.dto.TokenResponse;
-import org.compedia.security.authentication.jwt.entities.RefreshToken;
 import org.compedia.security.authentication.jwt.repositories.RefreshTokenRepository;
 import org.compedia.security.authentication.jwt.services.JwtService;
 import org.compedia.security.authentication.jwt.services.TokenType;
 import org.compedia.security.authentication.repositories.UserRepository;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
-//todo custom exception handler for rest
+import java.util.List;
+
+
 @Service
 @RequiredArgsConstructor
-public class AuthenticationService {
+public class AuthenticationService implements UserDetailsService {
     private final UserRepository userRepository;
     private final RefreshTokenRepository refreshTokenRepository;
     private final JwtService jwtService;
@@ -40,7 +45,7 @@ public class AuthenticationService {
     }
     
     public TokenResponse login (String email, String password) {
-        User user = userRepository.findFirstById(email)
+        User user = userRepository.findByEmail(email)
           .orElseThrow(() -> new IllegalArgumentException("User with email " + email + " not found"));
         
         if (!passwordEncoder.matches(password, user.getPassword())) {
@@ -83,4 +88,23 @@ public class AuthenticationService {
             refreshTokenRepository.save(token);
         });
     }
+    
+    /**
+     * Spring Security method to load user details by uuid (used as username)
+     */
+    @Override
+    public UserDetails loadUserByUsername (String uuid) throws UsernameNotFoundException {
+        var user = userRepository.findFirstById(uuid)
+          .orElseThrow(() -> new IllegalArgumentException("User with id " + uuid + " not found"));
+        
+        
+        return new org.springframework.security.core.userdetails.User(
+          user.getId(), user.getPassword(), List.of(new SimpleGrantedAuthority("ROLE_" + user.getRole().name())));
+    }
+    
+    public User getUserByUuid (String uuid) {
+        return userRepository.findFirstById(uuid)
+          .orElseThrow(() -> new IllegalArgumentException("User with id " + uuid + " not found"));
+    }
+    
 }

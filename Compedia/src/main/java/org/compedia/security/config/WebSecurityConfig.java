@@ -44,7 +44,8 @@ public class WebSecurityConfig implements WebMvcConfigurer {
           .csrf(AbstractHttpConfigurer::disable)
           .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
           .authorizeHttpRequests((auth) ->
-            auth.requestMatchers("/auth/login", "/auth/").permitAll()
+            //TODO endpoints for not authenticated users (e.g. for articles fetching)
+            auth.requestMatchers("/auth/login", "/auth/register").permitAll()
               .anyRequest().authenticated()
           )
           .addFilterBefore(rateLimiterREST, UsernamePasswordAuthenticationFilter.class)

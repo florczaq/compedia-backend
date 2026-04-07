@@ -9,6 +9,7 @@ import org.compedia.articles.entities.Comment;
 import org.compedia.articles.repositories.*;
 import org.compedia.exception.article.IllegalArgumentCustomException;
 import org.compedia.security.authentication.repositories.UserRepository;
+import org.compedia.security.authentication.services.AuthenticationService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -42,7 +43,13 @@ class ArticleServiceTest {
     private SubjectRepository subjectRepository;
     
     @Mock
+    private SubjectService subjectService;
+    
+    @Mock
     private ArticleCacheService articleCacheService;
+    
+    @Mock
+    private AuthenticationService authenticationService;
     
     @Mock
     private CommentRepository commentRepository;
@@ -56,7 +63,7 @@ class ArticleServiceTest {
     @BeforeEach
     void setUp () {
         this.articleService = new ArticleService(
-          articleRepository, ratingRepository, userRepository, subjectRepository, articleCacheService
+          articleRepository, ratingRepository, subjectRepository, articleCacheService, subjectService, authenticationService
         );
         this.commentService = new CommentService(
           commentRepository, commentRatingRepository, articleService, userRepository, mock(CacheManager.class)

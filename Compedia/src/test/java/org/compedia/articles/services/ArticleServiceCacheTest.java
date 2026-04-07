@@ -12,7 +12,7 @@ import org.compedia.exception.article.IllegalArgumentCustomException;
 import org.compedia.exception.general.EntityNotFoundException;
 import org.compedia.exception.general.MissingArgumentException;
 import org.compedia.security.authentication.entities.User;
-import org.compedia.security.authentication.repositories.UserRepository;
+import org.compedia.security.authentication.services.AuthenticationService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -32,7 +32,8 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
 @SpringJUnitConfig(ArticleServiceCacheTest.TestCacheConfig.class)
@@ -44,8 +45,8 @@ class ArticleServiceCacheTest {
     @Autowired
     private ArticleRatingRepository ratingRepository;
     
-    @Autowired
-    private UserRepository userRepository;
+//    @Autowired
+//    private UserRepository userRepository;
     
     @Autowired
     private SubjectRepository subjectRepository;
@@ -58,7 +59,7 @@ class ArticleServiceCacheTest {
     
     @BeforeEach
     void setUp () {
-        reset(articleRepository, ratingRepository, userRepository, subjectRepository);
+        reset(articleRepository, ratingRepository, subjectRepository);
         
         Cache allArticlesCache = cacheManager.getCache("all_articles");
         Cache articleCache = cacheManager.getCache("article");
@@ -214,14 +215,14 @@ class ArticleServiceCacheTest {
     @DisplayName("addArticle evicts all_articles cache")
     @Test
     void addArticleEvictsAllArticlesCache ()
-      throws EntityNotFoundException, MissingArgumentException, IllegalArgumentCustomException {
+      throws IllegalArgumentCustomException {
         //given
         User mockUser = mock(User.class);
         Subject mockSubject = mock(Subject.class);
         
         when(mockUser.getId()).thenReturn("user123");
         when(mockSubject.getId()).thenReturn(1);
-        when(userRepository.findById("user123")).thenReturn(Optional.of(mockUser));
+//        when(userRepository.findById("user123")).thenReturn(Optional.of(mockUser));
         when(subjectRepository.findById(1)).thenReturn(Optional.of(mockSubject));
         when(articleRepository.existsArticleById(anyString())).thenReturn(false);
         when(articleRepository.save(any(Article.class))).thenReturn(createTestArticle("new123"));
@@ -390,14 +391,15 @@ class ArticleServiceCacheTest {
         }
         
         @Bean
-        public UserRepository userRepository () {
-            return mock(UserRepository.class);
-        }
-        
-        @Bean
         public SubjectRepository subjectRepository () {
             return mock(SubjectRepository.class);
         }
+        
+        @Bean
+        SubjectService subjectService (SubjectRepository subjectRepository) {
+            return new SubjectService(subjectRepository);
+        }
+        
         
         @Bean
         public ArticleCacheService articleCacheService (ArticleRepository articleRepository) {
@@ -405,19 +407,27 @@ class ArticleServiceCacheTest {
         }
         
         @Bean
+        public AuthenticationService authenticationService (
+        ) {
+            return mock(AuthenticationService.class);
+        }
+        
+        @Bean
         public ArticleService articleService (
           ArticleRepository articleRepository,
           ArticleRatingRepository ratingRepository,
-          UserRepository userRepository,
           SubjectRepository subjectRepository,
-          ArticleCacheService articleCacheService
+          ArticleCacheService articleCacheService,
+          SubjectService subjectService,
+          AuthenticationService authenticationService
         ) {
             return new ArticleService(
               articleRepository,
               ratingRepository,
-              userRepository,
               subjectRepository,
-              articleCacheService
+              articleCacheService,
+              subjectService,
+              authenticationService
             );
         }
     }

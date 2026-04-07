@@ -24,7 +24,7 @@ import org.compedia.articles.repositories.SubjectRepository;
 import org.compedia.exception.article.IllegalArgumentCustomException;
 import org.compedia.exception.general.EntityNotFoundException;
 import org.compedia.security.authentication.entities.User;
-import org.compedia.security.authentication.repositories.UserRepository;
+import org.compedia.security.authentication.services.AuthenticationService;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.CachePut;
 import org.springframework.cache.annotation.Cacheable;
@@ -43,9 +43,10 @@ import java.util.List;
 public class ArticleService {
     private final ArticleRepository articleRepository;
     private final ArticleRatingRepository ratingRepository;
-    private final UserRepository userRepository;
     private final SubjectRepository subjectRepository;
     private final ArticleCacheService articleCacheService;
+    private final SubjectService subjectService;
+    private final AuthenticationService authenticationService;
     
     /**
      * Retrieves a paginated list of content based on the provided search criteria, pagination parameters,
@@ -93,6 +94,7 @@ public class ArticleService {
             complexity = null;
         }
         
+        //Todo move to subject service
         if (subjectFilter != null && !subjectFilter.isBlank()) {
             subject = subjectRepository
               .findByName(subjectFilter)
@@ -153,7 +155,6 @@ public class ArticleService {
      * @param subjectId  The ID of the subject associated with the article (must correspond to an existing subject)
      * @param complexity The complexity level of the article (must be a valid complexity value)
      * @return The generated unique ID of the newly created article
-     * @throws EntityNotFoundException  If the authorId does not correspond to an existing user or if the subjectId does not correspond to an existing subject
      */
     @CachePut(value = "article", key = "#result.id")
     public Article addArticle (
@@ -162,10 +163,9 @@ public class ArticleService {
       @NotBlank String authorId,
       int subjectId,
       @ValidComplexity String complexity
-    )
-      throws EntityNotFoundException {
-        User user = findUserById(authorId);
-        Subject subject = findSubjectById(subjectId);
+    ) {
+        User user = authenticationService.getUserByUuid(authorId);
+        Subject subject = subjectService.getSubjectById(subjectId);
         String generatedId = generateUniqueArticleId();
         ArticleComplexity complexityValue = ArticleComplexity.valueOf(complexity.toUpperCase());
         
@@ -239,7 +239,7 @@ public class ArticleService {
     ) throws EntityNotFoundException {
         
         var article = findArticleById(articleId);
-        var user = findUserById(userId);
+        var user = authenticationService.getUserByUuid(userId);
         
         ratingRepository.save(new ArticleRating(user, positive, article));
         
@@ -260,20 +260,11 @@ public class ArticleService {
             "[findArticleId] Article with id: [" + articleId + "] does not exist."));
     }
     
-    //todo move to user service when created
-    private User findUserById (String userId) throws EntityNotFoundException {
-        return userRepository
-          .findById(userId)
-          .orElseThrow(() -> new EntityNotFoundException("User with provided ID not found"));
-    }
-    
-    //todo move to subject service when created
-    private Subject findSubjectById (int subjectId) throws EntityNotFoundException {
-        return subjectRepository
-          .findById(subjectId)
-          .orElseThrow(() -> new EntityNotFoundException("Subject with provided ID not found"));
-    }
-    
+    /**
+     * Generates a unique article ID by creating random strings and checking for existing IDs in the repository.
+     *
+     * @return A unique article ID that does not already exist in the repository
+     */
     private String generateUniqueArticleId () {
         String generatedId;
         do generatedId = IdGenerator.generateId(6, CHARACTERS.ALL);
