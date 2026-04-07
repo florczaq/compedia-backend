@@ -8,11 +8,14 @@ import org.compedia.articles.services.CommentService;
 import org.compedia.exception.article.IllegalArgumentCustomException;
 import org.compedia.exception.article.WrongArticleIdFormat;
 import org.compedia.exception.general.EntityNotFoundException;
+import org.compedia.exception.general.ForbiddenOperationException;
 import org.compedia.exception.general.MissingArgumentException;
 import org.springframework.graphql.data.method.annotation.Argument;
 import org.springframework.graphql.data.method.annotation.MutationMapping;
 import org.springframework.graphql.data.method.annotation.QueryMapping;
 import org.springframework.graphql.data.method.annotation.SchemaMapping;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 
 @Controller
@@ -38,35 +41,43 @@ public class CommentResolver {
     }
     
     @MutationMapping
+    @PreAuthorize("isAuthenticated()")
     public Comment addComment (
       @Argument String articleId,
       @Argument String content,
-      @Argument String userId,
-      @Argument Integer parentCommentId // Optional, for replies
+      @Argument Integer parentCommentId, // Optional, for replies
+      Authentication authentication
     ) throws EntityNotFoundException, MissingArgumentException, IllegalArgumentCustomException {
+        String userId = authentication.getName();
         return service.addCommentToArticle(articleId, content, userId, parentCommentId);
     }
     
     @MutationMapping
-    public boolean deleteComment (@Argument int commentId) throws EntityNotFoundException {
-        return service.deleteComment(commentId);
+    @PreAuthorize("isAuthenticated()")
+    public boolean deleteComment (@Argument int commentId, Authentication authentication)
+      throws EntityNotFoundException, ForbiddenOperationException {
+        return service.deleteComment(commentId, authentication.getName());
     }
     
     @MutationMapping
+    @PreAuthorize("isAuthenticated()")
     public int rateComment (
       @Argument int commentId,
-      @Argument String userId,
-      @Argument boolean positive
+      @Argument boolean positive,
+      Authentication authentication
     ) throws EntityNotFoundException {
+        var userId = authentication.getName();
         return service.rateComment(commentId, userId, positive);
     }
     
     @MutationMapping
+    @PreAuthorize("isAuthenticated()")
     public Comment editComment (
       @Argument int commentId,
-      @Argument String newContent
-    ) throws EntityNotFoundException, MissingArgumentException {
-        return service.editComment(commentId, newContent);
+      @Argument String newContent,
+      Authentication authentication
+    ) throws EntityNotFoundException, MissingArgumentException, ForbiddenOperationException {
+        return service.editComment(commentId, newContent, authentication.getName());
     }
     
 }

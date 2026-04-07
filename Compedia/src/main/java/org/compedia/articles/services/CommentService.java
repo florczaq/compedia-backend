@@ -12,6 +12,7 @@ import org.compedia.articles.repositories.CommentRatingRepository;
 import org.compedia.articles.repositories.CommentRepository;
 import org.compedia.exception.article.IllegalArgumentCustomException;
 import org.compedia.exception.general.EntityNotFoundException;
+import org.compedia.exception.general.ForbiddenOperationException;
 import org.compedia.exception.general.MissingArgumentException;
 import org.compedia.security.authentication.repositories.UserRepository;
 import org.springframework.cache.CacheManager;
@@ -61,8 +62,13 @@ public class CommentService {
     }
     
     @Transactional
-    public boolean deleteComment (int commentId) throws EntityNotFoundException {
+    public boolean deleteComment (int commentId, String requesterUserId)
+      throws EntityNotFoundException, ForbiddenOperationException {
         var comment = findCommentById(commentId);
+        String authorId = comment.getUser() != null ? comment.getUser().getId() : null;
+        if (authorId == null || !authorId.equals(requesterUserId)) {
+            throw new ForbiddenOperationException("Only the comment author can delete this comment");
+        }
         String articleId = comment.getArticle().getId();
         
         try {
@@ -111,11 +117,15 @@ public class CommentService {
     }
     
     @Transactional
-    public Comment editComment (int commentId, String newContent)
-      throws EntityNotFoundException, MissingArgumentException {
+    public Comment editComment (int commentId, String newContent, String requesterUserId)
+      throws EntityNotFoundException, MissingArgumentException, ForbiddenOperationException {
         validateCommentContent(newContent);
         
         var comment = findCommentById(commentId);
+        String authorId = comment.getUser() != null ? comment.getUser().getId() : null;
+        if (authorId == null || !authorId.equals(requesterUserId)) {
+            throw new ForbiddenOperationException("Only the comment author can edit this comment");
+        }
         String articleId = comment.getArticle().getId();
         
         comment.setContent(newContent);
@@ -224,7 +234,7 @@ public class CommentService {
           .findById(commentId)
           .orElseThrow(() -> new EntityNotFoundException("Comment with provided ID not found"));
     }
-    
+
     private void evictCommentCacheForArticle (String articleId) {
         var cache = cacheManager.getCache("comments");
         if (cache == null) {

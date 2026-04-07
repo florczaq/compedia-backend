@@ -29,16 +29,14 @@ type Mutation {
     addArticle(
         title: String!
         content: String!
-        authorId: String!
         subjectId: Int!
         complexity: String!
     ): Article!
     deleteArticle(articleId: ID!): Boolean!
-    addComment(articleId: ID!, content: String!, userId: String!, parentCommentId: Int): Comment!
+    addComment(articleId: ID!, content: String!, parentCommentId: Int): Comment!
     deleteComment(commentId: ID!): Boolean!
     rateArticle(
         articleId: ID!,
-        userId: String!,
         positive: Boolean!
     ): String!
     editArticle(
@@ -51,7 +49,7 @@ type Mutation {
         commentId: Int!
         newContent: String!
     ): Comment!
-    rateComment(commentId: Int!, userId: ID!, positive: Boolean!): Int!
+    rateComment(commentId: Int!, positive: Boolean!): Int!
 }
 
 type ChatSessionInfo {

@@ -17,6 +17,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.core.Authentication;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -132,7 +133,7 @@ public class ArticleResolverTest {
     
     @DisplayName("addArticle mutation should delegate to service")
     @Test
-    void addArticleDelegatesToArticleService () throws Exception {
+    void addArticleDelegatesToArticleService () {
         // given
         String title = "Test Title";
         String content = "Test Content";
@@ -145,8 +146,11 @@ public class ArticleResolverTest {
           .thenReturn(
             new Article(expectedId, title, content, LocalDateTime.now(), new User(), complexity, new Subject()));
         
+        Authentication authentication = mock(Authentication.class);
+        when(authentication.getName()).thenReturn(authorId);
+
         // when
-        String result = resolver.addArticle(title, content, authorId, subjectId, "SIMPLE").getId();
+        String result = resolver.addArticle(title, content, subjectId, "SIMPLE", authentication).getId();
         
         // then
         assertEquals(expectedId, result);
@@ -156,17 +160,20 @@ public class ArticleResolverTest {
     
     @DisplayName("Should delete article and delegate to service")
     @Test
-    void deleteArticleDelegatesToService () {
+    void deleteArticleDelegatesToService () throws Exception {
         // given
         String articleId = "test-id";
-        when(service.deleteArticle(articleId)).thenReturn(true);
+        String requesterId = "user1";
+        Authentication authentication = mock(Authentication.class);
+        when(authentication.getName()).thenReturn(requesterId);
+        when(service.deleteArticle(articleId, requesterId)).thenReturn(true);
         
         // when
-        boolean result = resolver.deleteArticle(articleId);
+        boolean result = resolver.deleteArticle(articleId, authentication);
         
         // then
         assertTrue(result);
-        verify(service, times(1)).deleteArticle(articleId);
+        verify(service, times(1)).deleteArticle(articleId, requesterId);
         verifyNoMoreInteractions(service);
     }
     
@@ -179,10 +186,13 @@ public class ArticleResolverTest {
         boolean positive = true;
         String expectedResponse = "Rating added";
         
+        Authentication authentication = mock(Authentication.class);
+        when(authentication.getName()).thenReturn(userId);
+
         when(service.rateArticle(articleId, userId, positive)).thenReturn(expectedResponse);
         
         // when
-        String result = resolver.rateArticle(articleId, userId, positive);
+        String result = resolver.rateArticle(articleId, positive, authentication);
         
         // then
         assertEquals(expectedResponse, result);
@@ -199,16 +209,20 @@ public class ArticleResolverTest {
         String content = "Updated Content";
         String complexity = "MEDIUM";
         
+        String requesterId = "user1";
+        Authentication authentication = mock(Authentication.class);
+        when(authentication.getName()).thenReturn(requesterId);
+
         Article updatedArticle = new Article();
         updatedArticle.setId(articleId);
-        when(service.editArticle(articleId, title, content, complexity)).thenReturn(updatedArticle);
+        when(service.editArticle(articleId, title, content, complexity, requesterId)).thenReturn(updatedArticle);
         
         // when
-        Article result = resolver.editArticle(articleId, title, content, complexity);
+        Article result = resolver.editArticle(articleId, title, content, complexity, authentication);
         
         // then
         assertEquals(updatedArticle, result);
-        verify(service, times(1)).editArticle(articleId, title, content, complexity);
+        verify(service, times(1)).editArticle(articleId, title, content, complexity, requesterId);
         verifyNoMoreInteractions(service);
     }
     

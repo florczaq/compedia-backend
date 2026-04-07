@@ -7,6 +7,7 @@ import org.compedia.articles.repositories.CommentRatingRepository;
 import org.compedia.articles.repositories.CommentRepository;
 import org.compedia.exception.article.IllegalArgumentCustomException;
 import org.compedia.exception.general.EntityNotFoundException;
+import org.compedia.exception.general.ForbiddenOperationException;
 import org.compedia.exception.general.MissingArgumentException;
 import org.compedia.security.authentication.entities.User;
 import org.compedia.security.authentication.repositories.UserRepository;
@@ -87,7 +88,7 @@ class CommentServiceCachingTest {
     
     @DisplayName("Should evict cache entries for article when comment is deleted")
     @Test
-    void deleteCommentEvictsCacheForArticle () throws EntityNotFoundException {
+    void deleteCommentEvictsCacheForArticle () throws EntityNotFoundException, ForbiddenOperationException {
         // given
         Comment comment = createMockCommentWithArticle();
         LinkedHashMap<Object, Object> cacheMap = createCacheMapWithEntries();
@@ -98,7 +99,7 @@ class CommentServiceCachingTest {
         doNothing().when(commentRepository).deleteById(1);
         
         // when
-        boolean result = commentService.deleteComment(1);
+        boolean result = commentService.deleteComment(1, TEST_USER_ID);
         
         // then
         assertTrue(result);
@@ -108,7 +109,7 @@ class CommentServiceCachingTest {
     @DisplayName("Should evict cache entries for article when comment is edited")
     @Test
     void editCommentEvictsCacheForArticle ()
-      throws EntityNotFoundException, MissingArgumentException {
+      throws EntityNotFoundException, MissingArgumentException, ForbiddenOperationException {
         // given
         Comment comment = createMockCommentWithArticle();
         LinkedHashMap<Object, Object> cacheMap = createCacheMapWithEntries();
@@ -119,7 +120,7 @@ class CommentServiceCachingTest {
         when(cache.getNativeCache()).thenReturn(cacheMap);
         
         // when
-        commentService.editComment(1, "Updated content");
+        commentService.editComment(1, "Updated content", TEST_USER_ID);
         
         // then
         verify(cache, times(3)).evict(anyString());
@@ -227,7 +228,7 @@ class CommentServiceCachingTest {
     
     @DisplayName("Should not evict cache when delete comment fails")
     @Test
-    void deleteCommentDoesNotEvictCacheWhenDeletionFails () throws EntityNotFoundException {
+    void deleteCommentDoesNotEvictCacheWhenDeletionFails () throws EntityNotFoundException, ForbiddenOperationException {
         // given
         Comment comment = createMockCommentWithArticle();
         
@@ -235,7 +236,7 @@ class CommentServiceCachingTest {
         doThrow(new RuntimeException("Database error")).when(commentRepository).deleteById(1);
         
         // when
-        boolean result = commentService.deleteComment(1);
+        boolean result = commentService.deleteComment(1, TEST_USER_ID);
         
         // then
         assertFalse(result);
@@ -304,7 +305,7 @@ class CommentServiceCachingTest {
     }
     
     private User createMockUser () {
-        return mock(User.class);
+        return new User(TEST_USER_ID, "Test User", "test@test.com", "pass", null);
     }
     
     private Comment createMockComment () {
@@ -318,6 +319,7 @@ class CommentServiceCachingTest {
     private Comment createMockCommentWithArticle () {
         Comment comment = createMockComment();
         Article article = createMockArticle();
+        comment.setUser(createMockUser());
         comment.setArticle(article);
         return comment;
     }

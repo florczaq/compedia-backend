@@ -52,6 +52,8 @@ public class AuthenticationService implements UserDetailsService {
             throw new IllegalArgumentException("Invalid password");
         }
         
+        
+        
         return this.generateTokensForUser(user.getId());
     }
     

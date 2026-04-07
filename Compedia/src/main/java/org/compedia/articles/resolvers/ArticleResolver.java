@@ -10,10 +10,13 @@ import org.compedia.articles.services.ArticleService;
 import org.compedia.articles.services.CommentService;
 import org.compedia.exception.article.IllegalArgumentCustomException;
 import org.compedia.exception.general.EntityNotFoundException;
+import org.compedia.exception.general.ForbiddenOperationException;
 import org.springframework.graphql.data.method.annotation.Argument;
 import org.springframework.graphql.data.method.annotation.MutationMapping;
 import org.springframework.graphql.data.method.annotation.QueryMapping;
 import org.springframework.graphql.data.method.annotation.SchemaMapping;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 
 import java.util.List;
@@ -23,9 +26,6 @@ import java.util.List;
 public class ArticleResolver {
     private final ArticleService service;
     private final CommentService commentService;
-    
-    
-    
     
     /**
      * Retrieves a paginated list of articles based on the provided search criteria, pagination, and sorting options.
@@ -115,20 +115,20 @@ public class ArticleResolver {
      *
      * @param title      the title of the article
      * @param content    the content of the article
-     * @param authorId   the ID of the author creating the article
      * @param subjectId  the ID of the subject associated with the article
      * @param complexity the complexity level of the article
      * @return the ID of the newly created article
-     * @throws EntityNotFoundException if the author or subject with the given IDs do not exist
      */
     @MutationMapping
+    @PreAuthorize("isAuthenticated()")
     public Article addArticle (
       @Argument String title,
       @Argument String content,
-      @Argument String authorId,
       @Argument int subjectId,
-      @Argument String complexity
-    ) throws EntityNotFoundException {
+      @Argument String complexity,
+      Authentication authentication
+    ) {
+        String authorId = authentication.getName();
         return service.addArticle(title, content, authorId, subjectId, complexity);
     }
     
@@ -139,25 +139,28 @@ public class ArticleResolver {
      * @return true if the article was successfully deleted, false otherwise
      */
     @MutationMapping
-    public boolean deleteArticle (@Argument String articleId) {
-        return service.deleteArticle(articleId);
+    @PreAuthorize("isAuthenticated()")
+    public boolean deleteArticle (@Argument String articleId, Authentication authentication)
+      throws EntityNotFoundException, ForbiddenOperationException {
+        return service.deleteArticle(articleId, authentication.getName());
     }
     
     /**
      * Rates an article and updates the cache if the article is cached.
      *
      * @param articleId the ID of the article to rate
-     * @param userId    the ID of the user rating the article
      * @param positive  true for a positive rating, false for a negative rating
      * @return a message indicating the result of the rating operation
      * @throws EntityNotFoundException if the article with the given ID does not exist
      */
     @MutationMapping
+    @PreAuthorize("isAuthenticated()")
     public String rateArticle (
       @Argument String articleId,
-      @Argument String userId,
-      @Argument boolean positive
+      @Argument boolean positive,
+      Authentication authentication
     ) throws EntityNotFoundException {
+        String userId = authentication.getName();
         return service.rateArticle(articleId, userId, positive);
     }
     
@@ -172,13 +175,15 @@ public class ArticleResolver {
      * @throws EntityNotFoundException if the article with the given ID does not exist
      */
     @MutationMapping
+    @PreAuthorize("isAuthenticated()")
     public Article editArticle (
       @Argument String articleId,
       @Argument String title,
       @Argument String content,
-      @Argument String complexity
-    ) throws EntityNotFoundException {
-        return service.editArticle(articleId, title, content, complexity);
+      @Argument String complexity,
+      Authentication authentication
+    ) throws EntityNotFoundException, ForbiddenOperationException {
+        return service.editArticle(articleId, title, content, complexity, authentication.getName());
     }
     
 }

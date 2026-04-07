@@ -10,7 +10,7 @@ import org.compedia.articles.repositories.ArticleRepository;
 import org.compedia.articles.repositories.SubjectRepository;
 import org.compedia.exception.article.IllegalArgumentCustomException;
 import org.compedia.exception.general.EntityNotFoundException;
-import org.compedia.exception.general.MissingArgumentException;
+import org.compedia.exception.general.ForbiddenOperationException;
 import org.compedia.security.authentication.entities.User;
 import org.compedia.security.authentication.services.AuthenticationService;
 import org.junit.jupiter.api.BeforeEach;
@@ -38,6 +38,7 @@ import static org.mockito.Mockito.*;
 
 @SpringJUnitConfig(ArticleServiceCacheTest.TestCacheConfig.class)
 class ArticleServiceCacheTest {
+    private static final String REQUESTER_USER_ID = "user123";
     
     @Autowired
     private ArticleRepository articleRepository;
@@ -242,7 +243,8 @@ class ArticleServiceCacheTest {
     
     @DisplayName("deleteArticle evicts all_articles cache and specific article cache entry")
     @Test
-    void deleteArticleEvictsFromBothCaches () throws EntityNotFoundException, IllegalArgumentCustomException {
+    void deleteArticleEvictsFromBothCaches ()
+      throws EntityNotFoundException, IllegalArgumentCustomException, ForbiddenOperationException {
         //given
         Article mockArticle = createTestArticle("abc123");
         when(articleRepository.findById("abc123")).thenReturn(Optional.of(mockArticle));
@@ -258,7 +260,7 @@ class ArticleServiceCacheTest {
         assertNotNull(allArticlesCache.get("all"));
         
         //when
-        articleService.deleteArticle("abc123");
+        articleService.deleteArticle("abc123", REQUESTER_USER_ID);
         
         //then
         assertNull(articleCache.get("abc123"));
@@ -267,7 +269,7 @@ class ArticleServiceCacheTest {
     
     @DisplayName("deleteArticle does not evict other article entries from article cache")
     @Test
-    void deleteArticleDoesNotEvictOtherArticleEntries () throws EntityNotFoundException {
+    void deleteArticleDoesNotEvictOtherArticleEntries () throws EntityNotFoundException, ForbiddenOperationException {
         //given
         when(articleRepository.findById("abc123")).thenReturn(Optional.of(createTestArticle("abc123")));
         when(articleRepository.findById("def456")).thenReturn(Optional.of(createTestArticle("def456")));
@@ -281,7 +283,7 @@ class ArticleServiceCacheTest {
         assertNotNull(articleCache.get("def456"));
         
         //when
-        articleService.deleteArticle("abc123");
+        articleService.deleteArticle("abc123", REQUESTER_USER_ID);
         
         //then
         assertNull(articleCache.get("abc123"));
@@ -290,7 +292,8 @@ class ArticleServiceCacheTest {
     
     @DisplayName("editArticle evicts all_articles cache and specific article cache entry")
     @Test
-    void editArticleEvictsFromBothCaches () throws EntityNotFoundException, IllegalArgumentCustomException {
+    void editArticleEvictsFromBothCaches ()
+      throws EntityNotFoundException, IllegalArgumentCustomException, ForbiddenOperationException {
         //given
         Article mockArticle = createTestArticle("abc123");
         when(articleRepository.findById("abc123")).thenReturn(Optional.of(mockArticle));
@@ -306,7 +309,7 @@ class ArticleServiceCacheTest {
         assertNotNull(allArticlesCache.get("all"));
         
         //when
-        articleService.editArticle("abc123", "Updated Title", "Updated Content", "INTERMEDIATE");
+        articleService.editArticle("abc123", "Updated Title", "Updated Content", "INTERMEDIATE", REQUESTER_USER_ID);
         
         //then
         assertNull(articleCache.get("abc123"));
@@ -315,7 +318,7 @@ class ArticleServiceCacheTest {
     
     @DisplayName("editArticle does not evict other article entries from article cache")
     @Test
-    void editArticleDoesNotEvictOtherArticleEntries () throws EntityNotFoundException {
+    void editArticleDoesNotEvictOtherArticleEntries () throws EntityNotFoundException, ForbiddenOperationException {
         //given
         Article mockArticle1 = createTestArticle("abc123");
         Article mockArticle2 = createTestArticle("def456");
@@ -331,7 +334,7 @@ class ArticleServiceCacheTest {
         assertNotNull(articleCache.get("def456"));
         
         //when
-        articleService.editArticle("abc123", "Updated Title", "Updated Content", "INTERMEDIATE");
+        articleService.editArticle("abc123", "Updated Title", "Updated Content", "INTERMEDIATE", REQUESTER_USER_ID);
         
         //then
         assertNull(articleCache.get("abc123"));
@@ -360,7 +363,8 @@ class ArticleServiceCacheTest {
         article.setContent("Test Content " + id);
         article.setDatePosted(LocalDateTime.now());
         article.setComplexity(ArticleComplexity.SIMPLE);
-        article.setAuthor(new User());
+        User author = new User(REQUESTER_USER_ID, "Test Author", "author@test.com", "pass", null);
+        article.setAuthor(author);
         article.setSubject(new Subject());
         return article;
     }

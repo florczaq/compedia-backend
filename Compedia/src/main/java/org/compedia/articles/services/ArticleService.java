@@ -23,6 +23,7 @@ import org.compedia.articles.repositories.ArticleRepository;
 import org.compedia.articles.repositories.SubjectRepository;
 import org.compedia.exception.article.IllegalArgumentCustomException;
 import org.compedia.exception.general.EntityNotFoundException;
+import org.compedia.exception.general.ForbiddenOperationException;
 import org.compedia.security.authentication.entities.User;
 import org.compedia.security.authentication.services.AuthenticationService;
 import org.springframework.cache.annotation.CacheEvict;
@@ -185,7 +186,13 @@ public class ArticleService {
      */
     @Transactional
     @CacheEvict(value = "article", key = "#articleId")
-    public boolean deleteArticle (@NonNull @ValidArticle String articleId) {
+    public boolean deleteArticle (@NonNull @ValidArticle String articleId, @NonNull String requesterUserId)
+      throws EntityNotFoundException, ForbiddenOperationException {
+        var article = findArticleById(articleId);
+        String authorId = article.getAuthor() != null ? article.getAuthor().getId() : null;
+        if (authorId == null || !authorId.equals(requesterUserId)) {
+            throw new ForbiddenOperationException("Only the article author can delete this article");
+        }
         try {
             articleRepository.deleteById(articleId);
             articleCacheService.evictAllArticles();
@@ -213,9 +220,14 @@ public class ArticleService {
     public Article editArticle (@NonNull @ValidArticleIdFormat String articleId,
       String title,
       String content,
-      @ValidComplexity(allowNull = true) String complexity
-    ) throws EntityNotFoundException {
+      @ValidComplexity(allowNull = true) String complexity,
+      @NonNull String requesterUserId
+    ) throws EntityNotFoundException, ForbiddenOperationException {
         var article = findArticleById(articleId);
+        String authorId = article.getAuthor() != null ? article.getAuthor().getId() : null;
+        if (authorId == null || !authorId.equals(requesterUserId)) {
+            throw new ForbiddenOperationException("Only the article author can edit this article");
+        }
         
         updateArticleFields(article, title, content, complexity.toUpperCase());
         
@@ -259,7 +271,7 @@ public class ArticleService {
           .orElseThrow(() -> new EntityNotFoundException(
             "[findArticleId] Article with id: [" + articleId + "] does not exist."));
     }
-    
+
     /**
      * Generates a unique article ID by creating random strings and checking for existing IDs in the repository.
      *
