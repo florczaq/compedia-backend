@@ -66,7 +66,7 @@ public class JwtService {
           .getPayload();
     }
     
-    public String getEmailFromToken (String token) {
+    public String getSubjectFromToken (String token) {
         return this.getAllClaimsFromToken(token).getSubject();
     }
     

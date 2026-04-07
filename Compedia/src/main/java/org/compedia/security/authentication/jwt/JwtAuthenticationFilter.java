@@ -45,11 +45,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             return;
         }
         
-        String email = jwtService.getEmailFromToken(token);
+        String subject = jwtService.getSubjectFromToken(token);
         
-        if (email != null && SecurityContextHolder.getContext().getAuthentication() == null) {
+        if (subject != null && SecurityContextHolder.getContext().getAuthentication() == null) {
             var authentication = new UsernamePasswordAuthenticationToken(
-              email,
+              subject,
               null,
               Collections.emptyList()
             );
