@@ -6,10 +6,7 @@ import org.compedia.chat.repositories.ChatMessageRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
-import org.springframework.test.context.TestPropertySource;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.time.LocalDateTime;
 import java.util.Map;
@@ -20,19 +17,12 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 
-@SpringBootTest
-@TestPropertySource(properties = {
-  "spring.datasource.url=jdbc:h2:mem:testdb",
-  "spring.jpa.hibernate.ddl-auto=create-drop"
-})
 @DisplayName("MessageController WebSocket Integration Tests")
 @SuppressWarnings("unchecked")
 class MessageControllerIntegrationTest {
     
-    @MockitoBean
     private ChatMessageRepository chatMessageRepository;
     
-    @MockitoBean
     private SimpMessagingTemplate messagingTemplate;
     
     private MessageController messageController;
@@ -42,6 +32,8 @@ class MessageControllerIntegrationTest {
     
     @BeforeEach
     void setUp () {
+        chatMessageRepository = mock(ChatMessageRepository.class);
+        messagingTemplate = mock(SimpMessagingTemplate.class);
         messageController = new MessageController(messagingTemplate, chatMessageRepository);
     }
     

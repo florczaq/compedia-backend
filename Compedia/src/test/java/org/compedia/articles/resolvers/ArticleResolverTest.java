@@ -27,7 +27,7 @@ import static org.mockito.Mockito.*;
 
 @Slf4j
 @ExtendWith(MockitoExtension.class)
-public class ArticleResolverTest {
+class ArticleResolverTest {
     
     @Mock
     private ArticleService service;
@@ -144,8 +144,8 @@ public class ArticleResolverTest {
         
         when(service.addArticle(title, content, authorId, subjectId, "SIMPLE"))
           .thenReturn(
-            new Article(expectedId, title, content, LocalDateTime.now(), new User(), complexity, new Subject()));
-        
+            new Article(expectedId, title, content, LocalDateTime.now(), new User(), complexity, new Subject(), null, null, null));
+
         Authentication authentication = mock(Authentication.class);
         when(authentication.getName()).thenReturn(authorId);
 

@@ -7,29 +7,32 @@ import lombok.Setter;
 import org.compedia.security.authentication.entities.User;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Entity
 @Table(name = "articles_comments", schema = "articles_schema")
 @Getter
 @Setter
 @NoArgsConstructor
+@SuppressWarnings("JpaDataSourceORMInspection")
 public class Comment {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id", nullable = false, updatable = false)
     private int id;
     
-    @Column(name = "content", length = 5000, nullable = false)
+    @Lob
+    @Column(name = "content", nullable = false)
     private String content;
     
-    @ManyToOne(optional = false, fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", referencedColumnName = "id")
     private User user;
     
     @Column(name = "date_posted", nullable = false)
     private LocalDateTime datePosted;
     
-    @ManyToOne(optional = false, fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "article_id", referencedColumnName = "id", nullable = false)
     private Article article;
     
@@ -40,6 +43,13 @@ public class Comment {
     @JoinColumn(name = "parent_comment_id", referencedColumnName = "id")
     private Comment parentComment;
     
+    // Relationships
+    @OneToMany(mappedBy = "parentComment", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    private List<Comment> replies;
+
+    @OneToMany(mappedBy = "comment", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    private List<CommentRating> ratings;
+
     public Comment (String content, User user, Article article) {
         this.content = content;
         this.user = user;

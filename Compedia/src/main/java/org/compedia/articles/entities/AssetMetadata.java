@@ -10,6 +10,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 @Table(name = "articles_assets", schema = "articles_schema")
+@SuppressWarnings("JpaDataSourceORMInspection")
 public class AssetMetadata {
     @Id
     @Column(name = "id", nullable = false, length = 36)
@@ -18,7 +19,9 @@ public class AssetMetadata {
     @Column(name = "name", nullable = false)
     private String name;
     
+    @ManyToOne(optional = false, fetch = FetchType.LAZY)
     @JoinColumn(name = "article_id", referencedColumnName = "id", nullable = false)
-    private String article_id;
-    
+    private Article article;
 }
+
+

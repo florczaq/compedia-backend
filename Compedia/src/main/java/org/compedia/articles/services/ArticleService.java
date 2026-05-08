@@ -20,7 +20,6 @@ import org.compedia.articles.generator.enums.CHARACTERS;
 import org.compedia.articles.mappers.ArticlesMapper;
 import org.compedia.articles.repositories.ArticleRatingRepository;
 import org.compedia.articles.repositories.ArticleRepository;
-import org.compedia.articles.repositories.SubjectRepository;
 import org.compedia.exception.article.IllegalArgumentCustomException;
 import org.compedia.exception.general.EntityNotFoundException;
 import org.compedia.exception.general.ForbiddenOperationException;
@@ -44,11 +43,10 @@ import java.util.List;
 public class ArticleService {
     private final ArticleRepository articleRepository;
     private final ArticleRatingRepository ratingRepository;
-    private final SubjectRepository subjectRepository;
     private final ArticleCacheService articleCacheService;
     private final SubjectService subjectService;
     private final AuthenticationService authenticationService;
-    
+
     /**
      * Retrieves a paginated list of content based on the provided search criteria, pagination parameters,
      * sorting options, and filters for subject and complexity. The method validates input parameters and handles
@@ -76,51 +74,51 @@ public class ArticleService {
      *                                        invalid complexity filter, or subject filter that does not
      *                                        correspond to an existing subject)
      */
-    public PagedArticlesDTO getAllArticles (
-      String search,
-      int page,
-      int size,
-      String sortBy,
-      Boolean ascending,
-      String subjectFilter,
-      @ValidComplexity(allowNull = true, allowBlank = true)
-      String complexityFilter
+    public PagedArticlesDTO getAllArticles(
+        String search,
+        int page,
+        int size,
+        String sortBy,
+        Boolean ascending,
+        String subjectFilter,
+        @ValidComplexity(allowNull = true, allowBlank = true)
+        String complexityFilter
     ) throws IllegalArgumentCustomException {
         ArticleComplexity complexity;
-        Subject subject;
-        
+
         if (complexityFilter != null && !complexityFilter.isBlank()) {
             complexity = ArticleComplexity.valueOf(complexityFilter);
         } else {
             complexity = null;
         }
-        
-        //Todo move to subject service
-        if (subjectFilter != null && !subjectFilter.isBlank()) {
-            subject = subjectRepository
-              .findByName(subjectFilter)
-              .orElseThrow(() -> new IllegalArgumentCustomException("Subject filter is invalid"));
-        } else {
+        Subject subject;
+        if (subjectFilter == null || subjectFilter.isBlank())
             subject = null;
-        }
-        
+        else
+            subject = subjectService.getSubjectByName(subjectFilter);
+
         List<Article> articles = articleCacheService.getAllArticles();
-        
-        articles = articles.stream()
-          .filter(article -> {
-              boolean matchesSearch = search == null || search.isBlank() ||
-                article.getTitle().toLowerCase().contains(search.toLowerCase()) ||
-                article.getContent().toLowerCase().contains(search.toLowerCase());
-              boolean matchesSubject = subject == null || article.getSubject().equals(subject);
-              boolean matchesComplexity = complexity == null || article.getComplexity() == complexity;
-              
-              return matchesSearch && matchesSubject && matchesComplexity;
-          }).toList();
-        articles = sortArticles(articles, sortBy, ascending);
-        
+
+        articles = this.filterArticlesByFilters(articles, search, subject, complexity);
+        articles = this.sortArticles(articles, sortBy, ascending);
+
         return ArticlesMapper.toPagedArticlesDTO(ArticlesMapper.toPage(articles, page, size));
     }
-    
+
+
+    private List<Article> filterArticlesByFilters(List<Article> articles, String search, Subject subject, ArticleComplexity complexity) {
+        return articles.stream()
+            .filter(article -> {
+                boolean matchesSearch = search == null || search.isBlank() ||
+                    article.getTitle().toLowerCase().contains(search.toLowerCase()) ||
+                    article.getContent().toLowerCase().contains(search.toLowerCase());
+                boolean matchesSubject = subject == null || article.getSubject().equals(subject);
+                boolean matchesComplexity = complexity == null || article.getComplexity() == complexity;
+
+                return matchesSearch && matchesSubject && matchesComplexity;
+            }).toList();
+    }
+
     /**
      * Retrieves an article by its ID. The result is cached to improve performance for subsequent requests with the same ID.
      *
@@ -129,24 +127,24 @@ public class ArticleService {
      * @throws EntityNotFoundException If no article with the provided ID exists
      */
     @Cacheable(value = "article", key = "#articleId")
-    public Article getArticleById (@NonNull @ValidArticle String articleId)
-      throws EntityNotFoundException {
+    public Article getArticleById(@NonNull @ValidArticle String articleId)
+        throws EntityNotFoundException {
         return findArticleById(articleId);
     }
-    
-    
+
+
     /**
      * Calculates the positive and negative ratings for a given article by counting the corresponding entries in the ArticleRating repository.
      *
      * @param articleId The ID of the article for which to retrieve the ratings (must be a valid article ID)
      * @return A RatingDTO containing the counts of positive and negative ratings for the specified article
      */
-    public RatingDTO getRatingForArticle (@NonNull @ValidArticle String articleId) {
+    public RatingDTO getRatingForArticle(@NonNull @ValidArticle String articleId) {
         int positive = ratingRepository.countByArticleIdAndPositive(articleId, true);
         int negative = ratingRepository.countByArticleIdAndPositive(articleId, false);
         return new RatingDTO(positive, negative);
     }
-    
+
     /**
      * Adds a new article to the repository with the provided parameters. Validates input parameters and handles potential exceptions.
      *
@@ -158,26 +156,33 @@ public class ArticleService {
      * @return The generated unique ID of the newly created article
      */
     @CachePut(value = "article", key = "#result.id")
-    public Article addArticle (
-      @NotBlank String title,
-      @NotBlank String content,
-      @NotBlank String authorId,
-      int subjectId,
-      @ValidComplexity String complexity
+    public Article addArticle(
+        @NotBlank String title,
+        @NotBlank String content,
+        @NotBlank String authorId,
+        int subjectId,
+        @ValidComplexity String complexity
     ) {
         User user = authenticationService.getUserByUuid(authorId);
         Subject subject = subjectService.getSubjectById(subjectId);
         String generatedId = generateUniqueArticleId();
         ArticleComplexity complexityValue = ArticleComplexity.valueOf(complexity.toUpperCase());
-        
-        var newArticle = articleRepository.save(
-          new Article(generatedId, title, content, LocalDateTime.now(), user, complexityValue, subject)
-        );
-        
+
+        Article newArticle = new Article();
+        newArticle.setId(generatedId);
+        newArticle.setTitle(title);
+        newArticle.setContent(content);
+        newArticle.setDatePosted(LocalDateTime.now());
+        newArticle.setAuthor(user);
+        newArticle.setComplexity(complexityValue);
+        newArticle.setSubject(subject);
+
+        var savedArticle = articleRepository.save(newArticle);
+
         articleCacheService.evictAllArticles();
-        return newArticle;
+        return savedArticle;
     }
-    
+
     /**
      * Deletes an article by its ID. Evicts the article from cache and handles potential exceptions during deletion.
      *
@@ -186,8 +191,8 @@ public class ArticleService {
      */
     @Transactional
     @CacheEvict(value = "article", key = "#articleId")
-    public boolean deleteArticle (@NonNull @ValidArticle String articleId, @NonNull String requesterUserId)
-      throws EntityNotFoundException, ForbiddenOperationException {
+    public boolean deleteArticle(@NonNull @ValidArticle String articleId, @NonNull String requesterUserId)
+        throws EntityNotFoundException, ForbiddenOperationException {
         var article = findArticleById(articleId);
         String authorId = article.getAuthor() != null ? article.getAuthor().getId() : null;
         if (authorId == null || !authorId.equals(requesterUserId)) {
@@ -202,8 +207,8 @@ public class ArticleService {
             return false;
         }
     }
-    
-    
+
+
     /**
      * Edits an existing article's title, content, and complexity based on the provided parameters.
      * Only non-null and non-blank values will be used to update the article.
@@ -217,25 +222,25 @@ public class ArticleService {
      */
     @Transactional
     @CacheEvict(value = "article", key = "#articleId")
-    public Article editArticle (@NonNull @ValidArticleIdFormat String articleId,
-      String title,
-      String content,
-      @ValidComplexity(allowNull = true) String complexity,
-      @NonNull String requesterUserId
+    public Article editArticle(@NonNull @ValidArticleIdFormat String articleId,
+                               String title,
+                               String content,
+                               @ValidComplexity(allowNull = true) String complexity,
+                               @NonNull String requesterUserId
     ) throws EntityNotFoundException, ForbiddenOperationException {
         var article = findArticleById(articleId);
         String authorId = article.getAuthor() != null ? article.getAuthor().getId() : null;
         if (authorId == null || !authorId.equals(requesterUserId)) {
             throw new ForbiddenOperationException("Only the article author can edit this article");
         }
-        
+
         updateArticleFields(article, title, content, complexity.toUpperCase());
-        
+
         articleCacheService.evictAllArticles();
         return articleRepository.save(article);
     }
-    
-    
+
+
     /**
      * Allows a user to rate an article positively or negatively.
      *
@@ -245,19 +250,19 @@ public class ArticleService {
      * @return The ID of the rated article
      * @throws EntityNotFoundException If either the article or user with the provided IDs does not exist
      */
-    public String rateArticle (@NonNull @ValidArticle String articleId,
-      @NonNull String userId,
-      boolean positive
+    public String rateArticle(@NonNull @ValidArticle String articleId,
+                              @NonNull String userId,
+                              boolean positive
     ) throws EntityNotFoundException {
-        
+
         var article = findArticleById(articleId);
         var user = authenticationService.getUserByUuid(userId);
-        
+
         ratingRepository.save(new ArticleRating(user, positive, article));
-        
+
         return article.getId();
     }
-    
+
     /**
      * Retrieves an article by its ID, throwing an exception if not found.
      *
@@ -265,11 +270,11 @@ public class ArticleService {
      * @return The Article object corresponding to the provided ID
      * @throws EntityNotFoundException If no article with the provided ID exists
      */
-    private Article findArticleById (String articleId) throws EntityNotFoundException {
+    private Article findArticleById(String articleId) throws EntityNotFoundException {
         return articleRepository
-          .findById(articleId)
-          .orElseThrow(() -> new EntityNotFoundException(
-            "[findArticleId] Article with id: [" + articleId + "] does not exist."));
+            .findById(articleId)
+            .orElseThrow(() -> new EntityNotFoundException(
+                "[findArticleId] Article with id: [" + articleId + "] does not exist."));
     }
 
     /**
@@ -277,14 +282,14 @@ public class ArticleService {
      *
      * @return A unique article ID that does not already exist in the repository
      */
-    private String generateUniqueArticleId () {
+    private String generateUniqueArticleId() {
         String generatedId;
         do generatedId = IdGenerator.generateId(6, CHARACTERS.ALL);
         while (articleRepository.existsArticleById(
-          generatedId));
+            generatedId));
         return generatedId;
     }
-    
+
     /**
      * Updates the fields of an article based on the provided parameters.
      * Only non-null and non-blank values will be used to update the article.
@@ -294,15 +299,15 @@ public class ArticleService {
      * @param content    The new content for the article (optional)
      * @param complexity The new complexity level for the article (optional)
      */
-    private void updateArticleFields (Article article,
-      String title,
-      String content,
-      @ValidComplexity String complexity
+    private void updateArticleFields(Article article,
+                                     String title,
+                                     String content,
+                                     @ValidComplexity String complexity
     ) {
         if (title != null && !title.isBlank()) {
             article.setTitle(title);
         }
-        
+
         if (content != null && !content.isBlank()) {
             article.setContent(content);
         }
@@ -310,7 +315,7 @@ public class ArticleService {
             article.setComplexity(ArticleComplexity.valueOf(complexity));
         }
     }
-    
+
     /**
      * Sorts a list of content based on the provided sorting parameters.
      *
@@ -320,8 +325,8 @@ public class ArticleService {
      * @return A sorted list of content based on the provided parameters
      * @throws IllegalArgumentCustomException If the sortBy parameter is invalid
      */
-    private List<Article> sortArticles (List<Article> articles, String sortBy, Boolean ascending)
-      throws IllegalArgumentCustomException {
+    private List<Article> sortArticles(List<Article> articles, String sortBy, Boolean ascending)
+        throws IllegalArgumentCustomException {
         if (sortBy == null || sortBy.isBlank()) {
             return articles;
         }
@@ -332,10 +337,10 @@ public class ArticleService {
             case "complexity" -> Comparator.comparingInt(a -> a.getComplexity().ordinal());
             case "id" -> Comparator.comparing(Article::getId);
             default -> throw new IllegalArgumentCustomException(
-              "Sorting parameter is invalid. Allowed values: id, title, datePosted, complexity.");
+                "Sorting parameter is invalid. Allowed values: id, title, datePosted, complexity.");
         };
         return articles.stream().sorted(asc ? comparator : comparator.reversed()).toList();
     }
-    
-    
+
+
 }

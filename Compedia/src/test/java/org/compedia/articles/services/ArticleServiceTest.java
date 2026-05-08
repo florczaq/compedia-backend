@@ -38,10 +38,7 @@ class ArticleServiceTest {
     
     @Mock
     private UserRepository userRepository;
-    
-    @Mock
-    private SubjectRepository subjectRepository;
-    
+
     @Mock
     private SubjectService subjectService;
     
@@ -63,7 +60,7 @@ class ArticleServiceTest {
     @BeforeEach
     void setUp () {
         this.articleService = new ArticleService(
-          articleRepository, ratingRepository, subjectRepository, articleCacheService, subjectService, authenticationService
+            articleRepository, ratingRepository, articleCacheService, subjectService, authenticationService
         );
         this.commentService = new CommentService(
           commentRepository, commentRatingRepository, articleService, userRepository, mock(CacheManager.class)

@@ -5,7 +5,9 @@ import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.compedia.articles.annotations.ValidArticle;
+import org.compedia.articles.entities.Article;
 import org.compedia.articles.entities.AssetMetadata;
+import org.compedia.articles.repositories.ArticleRepository;
 import org.compedia.articles.repositories.ArticleAssetRepository;
 import org.compedia.exception.general.MissingArgumentException;
 import org.springframework.beans.factory.annotation.Value;
@@ -32,9 +34,10 @@ import java.util.UUID;
 public class AssetsService {
     
     @Value("${assets.path:./assets}")
-    private String assetsPath_raw;
+    private String assetsPathRaw;
     private Path assetsDir;
     private static final String[] EXTENSIONS = {"png", "jpg", "jpeg", "gif"};
+    private final ArticleRepository articleRepository;
     private final ArticleAssetRepository articleAssetRepository;
     private final CacheManager cacheManager;
     
@@ -44,7 +47,7 @@ public class AssetsService {
     
     @PostConstruct
     private void init () {
-        this.assetsDir = Paths.get(assetsPath_raw).toAbsolutePath().normalize();
+        this.assetsDir = Paths.get(assetsPathRaw).toAbsolutePath().normalize();
     }
     
     @Transactional
@@ -133,8 +136,11 @@ public class AssetsService {
         }
     }
     
-    private void saveAssetMetadata (String assetId, String name, String articleId) {
-        AssetMetadata asset = new AssetMetadata(assetId, name, articleId);
+    private void saveAssetMetadata (String assetId, String name, String articleId) throws MissingArgumentException {
+        Article article = articleRepository.findById(articleId)
+          .orElseThrow(() -> new MissingArgumentException("No article found for the given articleId"));
+
+        AssetMetadata asset = new AssetMetadata(assetId, name, article);
         try {
             articleAssetRepository.save(asset);
         } catch (Exception e) {
@@ -178,12 +184,12 @@ public class AssetsService {
         }
     }
     
-    private void ensureAssetsDirectoryExists () {
+    private void ensureAssetsDirectoryExists () throws IOException {
         try {
             Files.createDirectories(getAssetsDir());
         } catch (IOException e) {
             log.error("Failed to create assets directory {}: {}", getAssetsDir(), e.getMessage());
-            throw new RuntimeException("Failed to create assets directory", e);
+            throw new IOException("Failed to create assets directory", e);
         }
     }
     
@@ -196,12 +202,12 @@ public class AssetsService {
         return target;
     }
     
-    private void writeAssetToDisk (MultipartFile file, Path target) {
+    private void writeAssetToDisk (MultipartFile file, Path target) throws IOException {
         try (InputStream in = file.getInputStream()) {
             Files.copy(in, target);
         } catch (IOException e) {
             log.error("Failed to write asset {} to disk: {}", target, e.getMessage());
-            throw new RuntimeException("Failed to store asset", e);
+            throw new IOException("Failed to store asset", e);
         }
     }
     

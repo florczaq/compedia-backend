@@ -10,6 +10,7 @@ import lombok.NoArgsConstructor;
 @Getter
 @NoArgsConstructor
 @AllArgsConstructor
+@SuppressWarnings("JpaDataSourceORMInspection")
 public class User {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

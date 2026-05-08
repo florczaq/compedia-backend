@@ -37,6 +37,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
 @SpringJUnitConfig(ArticleServiceCacheTest.TestCacheConfig.class)
+@SuppressWarnings("DataFlowIssue")
 class ArticleServiceCacheTest {
     private static final String REQUESTER_USER_ID = "user123";
     
@@ -45,9 +46,6 @@ class ArticleServiceCacheTest {
     
     @Autowired
     private ArticleRatingRepository ratingRepository;
-    
-//    @Autowired
-//    private UserRepository userRepository;
     
     @Autowired
     private SubjectRepository subjectRepository;
@@ -223,7 +221,6 @@ class ArticleServiceCacheTest {
         
         when(mockUser.getId()).thenReturn("user123");
         when(mockSubject.getId()).thenReturn(1);
-//        when(userRepository.findById("user123")).thenReturn(Optional.of(mockUser));
         when(subjectRepository.findById(1)).thenReturn(Optional.of(mockSubject));
         when(articleRepository.existsArticleById(anyString())).thenReturn(false);
         when(articleRepository.save(any(Article.class))).thenReturn(createTestArticle("new123"));
@@ -368,7 +365,7 @@ class ArticleServiceCacheTest {
         article.setSubject(new Subject());
         return article;
     }
-    
+
     @Configuration
     @EnableCaching
     static class TestCacheConfig {
@@ -376,62 +373,58 @@ class ArticleServiceCacheTest {
         public CacheManager cacheManager () {
             SimpleCacheManager cacheManager = new SimpleCacheManager();
             cacheManager.setCaches(Arrays.asList(
-              new ConcurrentMapCache("content"),
-              new ConcurrentMapCache("article"),
-              new ConcurrentMapCache("all_articles")
+                new ConcurrentMapCache("content"),
+                new ConcurrentMapCache("article"),
+                new ConcurrentMapCache("all_articles")
             ));
             cacheManager.initializeCaches();
             return cacheManager;
         }
-        
+
         @Bean
         public ArticleRepository articleRepository () {
             return mock(ArticleRepository.class);
         }
-        
+
         @Bean
         public ArticleRatingRepository articleRatingRepository () {
             return mock(ArticleRatingRepository.class);
         }
-        
+
         @Bean
         public SubjectRepository subjectRepository () {
             return mock(SubjectRepository.class);
         }
-        
+
         @Bean
         SubjectService subjectService (SubjectRepository subjectRepository) {
             return new SubjectService(subjectRepository);
         }
-        
-        
+
         @Bean
         public ArticleCacheService articleCacheService (ArticleRepository articleRepository) {
             return new ArticleCacheService(articleRepository);
         }
-        
+
         @Bean
-        public AuthenticationService authenticationService (
-        ) {
+        public AuthenticationService authenticationService () {
             return mock(AuthenticationService.class);
         }
-        
+
         @Bean
         public ArticleService articleService (
-          ArticleRepository articleRepository,
-          ArticleRatingRepository ratingRepository,
-          SubjectRepository subjectRepository,
-          ArticleCacheService articleCacheService,
-          SubjectService subjectService,
-          AuthenticationService authenticationService
+            ArticleRepository articleRepository,
+            ArticleRatingRepository ratingRepository,
+            ArticleCacheService articleCacheService,
+            SubjectService subjectService,
+            AuthenticationService authenticationService
         ) {
             return new ArticleService(
-              articleRepository,
-              ratingRepository,
-              subjectRepository,
-              articleCacheService,
-              subjectService,
-              authenticationService
+                articleRepository,
+                ratingRepository,
+                articleCacheService,
+                subjectService,
+                authenticationService
             );
         }
     }

@@ -12,6 +12,7 @@ import lombok.Setter;
 @NoArgsConstructor
 @AllArgsConstructor
 @Table(name = "refresh_tokens", schema = "security")
+@SuppressWarnings("JpaDataSourceORMInspection")
 public class RefreshToken {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -19,7 +20,7 @@ public class RefreshToken {
     private Long id;
     
     @Setter
-    @Column(name = "token", nullable = false, unique = true)
+    @Column(name = "token", nullable = false, length = 1000)
     private String token;
     @Column(name = "uuid", nullable = false)
     private String uuid;
@@ -29,5 +30,5 @@ public class RefreshToken {
 
     @Column(name = "active", nullable = false)
     @Setter
-    private boolean active;
+    private boolean active = true;
 }
