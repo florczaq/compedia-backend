@@ -1,6 +1,6 @@
 package org.compedia.articles.services;
 
-import org.compedia.articles.DTO.PagedCommentsDTO;
+import org.compedia.articles.dto.PagedCommentsDTO;
 import org.compedia.articles.entities.Article;
 import org.compedia.articles.entities.Comment;
 import org.compedia.articles.repositories.CommentRatingRepository;

@@ -39,7 +39,7 @@ services:
       - "15432:80"
     volumes:
       - pgadmin_data:/var/lib/pgadmin
-      - ./initdb/servers.json:/pgadmin4/servers.json:ro
+#      - ./initdb/servers.json:/pgadmin4/servers.json:ro
     depends_on:
       - postgres
     healthcheck:

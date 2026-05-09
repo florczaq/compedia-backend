@@ -1,6 +1,6 @@
 package org.compedia.articles.cache.config;
 
-import org.compedia.articles.DTO.PagedCommentsDTO;
+import org.compedia.articles.dto.PagedCommentsDTO;
 import org.compedia.articles.cache.LRUCacheManager;
 import org.compedia.articles.entities.Article;
 import org.springframework.cache.CacheManager;

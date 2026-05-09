@@ -1,7 +1,7 @@
 package org.compedia.articles.resolvers;
 
-import org.compedia.articles.DTO.PagedCommentsDTO;
-import org.compedia.articles.DTO.RatingDTO;
+import org.compedia.articles.dto.PagedCommentsDTO;
+import org.compedia.articles.dto.RatingDTO;
 import org.compedia.articles.entities.Comment;
 import org.compedia.articles.services.CommentService;
 import org.junit.jupiter.api.DisplayName;

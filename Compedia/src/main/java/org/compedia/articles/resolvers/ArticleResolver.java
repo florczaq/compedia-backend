@@ -1,9 +1,9 @@
 package org.compedia.articles.resolvers;
 
 import lombok.RequiredArgsConstructor;
-import org.compedia.articles.DTO.PagedArticlesDTO;
-import org.compedia.articles.DTO.PagedCommentsDTO;
-import org.compedia.articles.DTO.RatingDTO;
+import org.compedia.articles.dto.PagedArticlesDTO;
+import org.compedia.articles.dto.PagedCommentsDTO;
+import org.compedia.articles.dto.RatingDTO;
 import org.compedia.articles.entities.Article;
 import org.compedia.articles.enums.ArticleComplexity;
 import org.compedia.articles.services.ArticleService;
@@ -126,10 +126,11 @@ public class ArticleResolver {
       @Argument String content,
       @Argument int subjectId,
       @Argument String complexity,
+      @Argument List<String> tags,
       Authentication authentication
     ) {
         String authorId = authentication.getName();
-        return service.addArticle(title, content, authorId, subjectId, complexity);
+        return service.addArticle(title, content, authorId, subjectId, complexity, tags);
     }
     
     /**

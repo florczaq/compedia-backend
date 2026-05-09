@@ -31,6 +31,7 @@ type Mutation {
         content: String!
         subjectId: Int!
         complexity: String!
+        tags: [String!]
     ): Article!
     deleteArticle(articleId: ID!): Boolean!
     addComment(articleId: ID!, content: String!, parentCommentId: Int): Comment!
@@ -80,6 +81,7 @@ type Article {
     subject: Subject!
     rating: Rating!
     comments(page: Int!, size: Int!, sortBy: String, ascending: Boolean): PagedComments!
+    tags: [String!]!
 }
 
 type Rating {

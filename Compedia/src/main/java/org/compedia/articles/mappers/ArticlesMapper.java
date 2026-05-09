@@ -1,6 +1,6 @@
 package org.compedia.articles.mappers;
 
-import org.compedia.articles.DTO.PagedArticlesDTO;
+import org.compedia.articles.dto.PagedArticlesDTO;
 import org.compedia.articles.entities.Article;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -9,6 +9,9 @@ import org.springframework.data.domain.PageRequest;
 import java.util.List;
 
 public class ArticlesMapper {
+
+    private ArticlesMapper() {}
+
     // Mapper method to convert Page<Article> to PagedArticlesDTO
     public static PagedArticlesDTO toPagedArticlesDTO (Page<Article> articlesPage) {
         return new PagedArticlesDTO(

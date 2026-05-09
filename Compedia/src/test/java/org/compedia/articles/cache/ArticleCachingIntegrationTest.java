@@ -96,7 +96,7 @@ class ArticleCachingIntegrationTest {
               new Article(
                 "id", "Title " + (i + 1),
                 "Content " + (i + 1), LocalDateTime.now(), new User(),
-                ArticleComplexity.SIMPLE, new Subject(), null, null, null
+                ArticleComplexity.SIMPLE, new Subject(), null, null, null, null
               )
             );
         }
@@ -105,7 +105,7 @@ class ArticleCachingIntegrationTest {
         articleCache.put("article:last", new Article(
           "id", "Title:last ",
           "Content:last ", LocalDateTime.now(), new User(),
-          ArticleComplexity.SIMPLE, new Subject(), null, null, null
+          ArticleComplexity.SIMPLE, new Subject(), null, null, null, null
         ));
         
         //then
@@ -125,7 +125,7 @@ class ArticleCachingIntegrationTest {
               new Article(
                 "id", "Title " + (i + 1),
                 "Content " + (i + 1), LocalDateTime.now(), new User(),
-                ArticleComplexity.SIMPLE, new Subject(), null, null, null
+                ArticleComplexity.SIMPLE, new Subject(), null, null, null, null
               )
             );
         }
@@ -135,7 +135,7 @@ class ArticleCachingIntegrationTest {
         articleCache.put(
           "article:last", new Article(
             "id", "Last Article", "Last Content",
-            LocalDateTime.now(), new User(), ArticleComplexity.SIMPLE, new Subject(), null, null, null
+            LocalDateTime.now(), new User(), ArticleComplexity.SIMPLE, new Subject(), null, null, null, null
           )
         );
         

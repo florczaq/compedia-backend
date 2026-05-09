@@ -2,8 +2,8 @@ package org.compedia.articles.services;
 
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
-import org.compedia.articles.DTO.PagedCommentsDTO;
-import org.compedia.articles.DTO.RatingDTO;
+import org.compedia.articles.dto.PagedCommentsDTO;
+import org.compedia.articles.dto.RatingDTO;
 import org.compedia.articles.annotations.ValidArticle;
 import org.compedia.articles.entities.Comment;
 import org.compedia.articles.entities.CommentRating;

@@ -1,4 +1,4 @@
-package org.compedia.articles.DTO;
+package org.compedia.articles.dto;
 
 
 /**

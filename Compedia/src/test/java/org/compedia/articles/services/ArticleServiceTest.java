@@ -1,8 +1,8 @@
 package org.compedia.articles.services;
 
-import org.compedia.articles.DTO.PagedArticlesDTO;
-import org.compedia.articles.DTO.PagedCommentsDTO;
-import org.compedia.articles.DTO.RatingDTO;
+import org.compedia.articles.dto.PagedArticlesDTO;
+import org.compedia.articles.dto.PagedCommentsDTO;
+import org.compedia.articles.dto.RatingDTO;
 import org.compedia.articles.cache.ArticleCacheService;
 import org.compedia.articles.entities.Article;
 import org.compedia.articles.entities.Comment;

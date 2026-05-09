@@ -5,8 +5,8 @@ import jakarta.validation.constraints.NotBlank;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.compedia.articles.DTO.PagedArticlesDTO;
-import org.compedia.articles.DTO.RatingDTO;
+import org.compedia.articles.dto.PagedArticlesDTO;
+import org.compedia.articles.dto.RatingDTO;
 import org.compedia.articles.annotations.ValidArticle;
 import org.compedia.articles.annotations.ValidArticleIdFormat;
 import org.compedia.articles.annotations.ValidComplexity;
@@ -105,13 +105,24 @@ public class ArticleService {
         return ArticlesMapper.toPagedArticlesDTO(ArticlesMapper.toPage(articles, page, size));
     }
 
-
+    /**
+     * Filters a list of content based on the provided search string, subject, and complexity filters. The method checks
+     * if articles match the search term (in title, content, or tags), subject, and complexity level.
+     *
+     * @param articles The list of articles to filter
+     * @param search (Optional) A search string to filter by title, content, or tags (case-insensitive);
+     *               if null or blank, no search filtering is applied
+     * @param subject (Optional) A subject to filter by; if null, no subject filtering is applied
+     * @param complexity (Optional) A complexity level to filter by; if null, no complexity filtering is applied
+     * @return A filtered list of articles matching all provided criteria
+     */
     private List<Article> filterArticlesByFilters(List<Article> articles, String search, Subject subject, ArticleComplexity complexity) {
         return articles.stream()
             .filter(article -> {
                 boolean matchesSearch = search == null || search.isBlank() ||
                     article.getTitle().toLowerCase().contains(search.toLowerCase()) ||
-                    article.getContent().toLowerCase().contains(search.toLowerCase());
+                    article.getContent().toLowerCase().contains(search.toLowerCase()) ||
+                    article.getTags().contains(search.toLowerCase());
                 boolean matchesSubject = subject == null || article.getSubject().equals(subject);
                 boolean matchesComplexity = complexity == null || article.getComplexity() == complexity;
 
@@ -161,21 +172,23 @@ public class ArticleService {
         @NotBlank String content,
         @NotBlank String authorId,
         int subjectId,
-        @ValidComplexity String complexity
+        @ValidComplexity String complexity,
+        List<String> tags
     ) {
         User user = authenticationService.getUserByUuid(authorId);
         Subject subject = subjectService.getSubjectById(subjectId);
         String generatedId = generateUniqueArticleId();
         ArticleComplexity complexityValue = ArticleComplexity.valueOf(complexity.toUpperCase());
 
-        Article newArticle = new Article();
-        newArticle.setId(generatedId);
-        newArticle.setTitle(title);
-        newArticle.setContent(content);
-        newArticle.setDatePosted(LocalDateTime.now());
-        newArticle.setAuthor(user);
-        newArticle.setComplexity(complexityValue);
-        newArticle.setSubject(subject);
+        Article newArticle = new Article()
+            .setId(generatedId)
+            .setTitle(title)
+            .setContent(content)
+            .setDatePosted(LocalDateTime.now())
+            .setAuthor(user)
+            .setComplexity(complexityValue)
+            .setSubject(subject)
+            .setTags(tags);
 
         var savedArticle = articleRepository.save(newArticle);
 
