@@ -1,6 +1,7 @@
 # noinspection GraphQLTypeRedefinition
+#=== QUERIES ===
 type Query {
-    subjects: [Subject]!
+    #=== ARTICLES ===
     articles(
         search: String,
         complexity: String,
@@ -10,6 +11,8 @@ type Query {
         sortBy: String,
         ascending: Boolean
     ): PagedArticles!
+    article(id: String!): Article!
+    complexities: [ArticleComplexity]!
     comments(
         articleId: String!,
         page: Int!,
@@ -17,15 +20,28 @@ type Query {
         sortBy: String,
         ascending: Boolean
     ): PagedComments!
-    article(id: String!): Article!
-    complexities: [ArticleComplexity]!
+
+    #=== CHAT ===
     chatSessions(userId: ID!): [ChatSessionInfo!]!
     chatHistory(sessionId: String!): [Message!]!
     allChatSessions: [String!]!
+
+    #=== OTHER ===
+    subjects: [Subject]!
+    doiMetadata(doi: String!): DOIMetadata!
 }
 
+#=== DATA TYPES ===
+type DOIMetadata {
+    doi: String!
+    title: String!
+    authors: [String!]!
+    description: String!
+}
+
+#=== MUTATIONS ===
 type Mutation {
-    uploadAssetMetadata(id: String!, name: String!, articleId: String!): String
+    #=== ARTICLES ===
     addArticle(
         title: String!
         content: String!
@@ -34,31 +50,38 @@ type Mutation {
         tags: [String!]
     ): Article!
     deleteArticle(articleId: ID!): Boolean!
-    addComment(articleId: ID!, content: String!, parentCommentId: Int): Comment!
-    deleteComment(commentId: ID!): Boolean!
-    rateArticle(
-        articleId: ID!,
-        positive: Boolean!
-    ): String!
     editArticle(
         articleId: ID!
         title: String
         content: String
         complexity: String
     ): Article!
+    rateArticle(
+        articleId: ID!,
+        positive: Boolean!
+    ): String!
+
+    #=== COMMENTS ===
+    addComment(articleId: ID!, content: String!, parentCommentId: Int): Comment!
+    deleteComment(commentId: ID!): Boolean!
     editComment(
         commentId: Int!
         newContent: String!
     ): Comment!
     rateComment(commentId: Int!, positive: Boolean!): Int!
+
+    #=== ASSETS ===
+    uploadAssetMetadata(id: String!, name: String!, articleId: String!): String
 }
 
+#=== CHAT ===
 type ChatSessionInfo {
     corespondentName: String!
     sessionId: String!
 }
 
 
+#=== CORE ENTITIES ===
 type Subject {
     id: ID!
     name: String!
@@ -99,6 +122,7 @@ type Comment {
     parentComment: Comment
 }
 
+#=== PAGINATION ===
 type PagedComments {
     content: [Comment!]!
     page: Int!
@@ -116,6 +140,7 @@ type PagedArticles {
 }
 
 
+#=== ASSETS / MESSAGES ===
 type AssetMetadata {
     id: String!
     name: String!
@@ -128,6 +153,7 @@ type Message {
     dateSent: String!
 }
 
+#=== ENUMS ===
 enum ArticleComplexity {
     SIMPLE,
     INTERMEDIATE,
