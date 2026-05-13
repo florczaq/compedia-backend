@@ -8,17 +8,18 @@ All examples target `http://localhost:8080/graphql` (POST, `Content-Type: applic
 
 Arguments:
 
-| Argument | Type | Required | Description |
-|----------|------|----------|-------------|
-| `title` | `String` | ✅ | Article title |
-| `content` | `String` | ✅ | Article body |
-| `authorId` | `String` | ✅ | ID of the author (`User`) |
-| `subjectId` | `Int` | ✅ | ID of the subject |
-| `complexity` | `String` | ✅ | `SIMPLE` \| `INTERMEDIATE` \| `COMPLEX` |
+| Argument     | Type        | Required | Description                             |
+|--------------|-------------|----------|-----------------------------------------|
+| `title`      | `String`    | ✅        | Article title                           |
+| `content`    | `String`    | ✅        | Article body                            |
+| `subjectId`  | `Int`       | ✅        | ID of the subject                       |
+| `complexity` | `String`    | ✅        | `SIMPLE` \| `INTERMEDIATE` \| `COMPLEX` |
+| `tags`       | `[String!]` | ❌        | Optional article tags                   |
+| `references` | `[String!]` | ❌        | Optional list of DOI references         |
 
 ```graphql
-mutation AddArticle($title: String!, $content: String!, $authorId: String!, $subjectId: Int!, $complexity: String!) {
-  addArticle(title: $title, content: $content, authorId: $authorId, subjectId: $subjectId, complexity: $complexity) {
+mutation AddArticle($title: String!, $content: String!, $subjectId: Int!, $complexity: String!, $tags: [String!], $references: [String!]) {
+  addArticle(title: $title, content: $content, subjectId: $subjectId, complexity: $complexity, tags: $tags, references: $references) {
     id
     title
     content
@@ -38,6 +39,14 @@ mutation AddArticle($title: String!, $content: String!, $authorId: String!, $sub
       positive
       negative
     }
+    tags
+    references {
+      doi
+      title
+      authors
+      description
+      url
+    }
   }
 }
 ```
@@ -47,9 +56,10 @@ mutation AddArticle($title: String!, $content: String!, $authorId: String!, $sub
 {
   "title": "Introduction to Calculus",
   "content": "Calculus is the branch of mathematics...",
-  "authorId": "user-uuid",
   "subjectId": 1,
-  "complexity": "SIMPLE"
+  "complexity": "SIMPLE",
+  "tags": ["calculus", "basics"],
+  "references": ["10.30657/pea.2025.31.37"]
 }
 ```
 
@@ -65,7 +75,17 @@ mutation AddArticle($title: String!, $content: String!, $authorId: String!, $sub
       "complexity": "SIMPLE",
       "subject": { "id": "1", "name": "Mathematics" },
       "author": { "id": "user-uuid", "name": "Jane Doe", "email": "jane@example.com", "role": "PROFESSOR" },
-      "rating": { "positive": 0, "negative": 0 }
+      "rating": { "positive": 0, "negative": 0 },
+      "tags": ["calculus", "basics"],
+      "references": [
+        {
+          "doi": "10.30657/pea.2025.31.37",
+          "title": "Comparative analysis of boiling heat transfer on surfaces modified with thermal and mechanical techniques",
+          "authors": ["Łukasz J. Orman", "Norbert Radek", "Stanislav Honus", "Jacek Pietraszek"],
+          "description": "Microstructural coatings enable large heat fluxes to be exchanged during nucleate boiling...",
+          "url": "https://reference-global.com/article/10.30657/pea.2025.31.37"
+        }
+      ]
     }
   }
 }
@@ -77,16 +97,17 @@ mutation AddArticle($title: String!, $content: String!, $authorId: String!, $sub
 
 Arguments:
 
-| Argument | Type | Required | Description |
-|----------|------|----------|-------------|
-| `articleId` | `ID` | ✅ | ID of the article to edit |
-| `title` | `String` | ❌ | New title |
-| `content` | `String` | ❌ | New body content |
-| `complexity` | `String` | ❌ | `SIMPLE` \| `INTERMEDIATE` \| `COMPLEX` |
+| Argument     | Type        | Required | Description                             |
+|--------------|-------------|----------|-----------------------------------------|
+| `articleId`  | `ID`        | ✅        | ID of the article to edit               |
+| `title`      | `String`    | ❌        | New title                               |
+| `content`    | `String`    | ❌        | New body content                        |
+| `complexity` | `String`    | ❌        | `SIMPLE` \| `INTERMEDIATE` \| `COMPLEX` |
+| `references` | `[String!]` | ❌        | Updated DOI references                  |
 
 ```graphql
-mutation EditArticle($articleId: ID!, $title: String, $content: String, $complexity: String) {
-  editArticle(articleId: $articleId, title: $title, content: $content, complexity: $complexity) {
+mutation EditArticle($articleId: ID!, $title: String, $content: String, $complexity: String, $references: [String!]) {
+  editArticle(articleId: $articleId, title: $title, content: $content, complexity: $complexity, references: $references) {
     id
     title
     content
@@ -104,6 +125,13 @@ mutation EditArticle($articleId: ID!, $title: String, $content: String, $complex
       positive
       negative
     }
+    references {
+      doi
+      title
+      authors
+      description
+      url
+    }
   }
 }
 ```
@@ -114,7 +142,8 @@ mutation EditArticle($articleId: ID!, $title: String, $content: String, $complex
   "articleId": "article-uuid",
   "title": "Updated Title",
   "content": "Updated content...",
-  "complexity": "INTERMEDIATE"
+  "complexity": "INTERMEDIATE",
+  "references": ["10.30657/pea.2025.31.37"]
 }
 ```
 
@@ -130,7 +159,16 @@ mutation EditArticle($articleId: ID!, $title: String, $content: String, $complex
       "datePosted": "2026-03-07T10:00:00",
       "author": { "id": "user-uuid", "name": "Jane Doe" },
       "subject": { "id": "1", "name": "Mathematics" },
-      "rating": { "positive": 12, "negative": 2 }
+      "rating": { "positive": 12, "negative": 2 },
+      "references": [
+        {
+          "doi": "10.30657/pea.2025.31.37",
+          "title": "Comparative analysis of boiling heat transfer on surfaces modified with thermal and mechanical techniques",
+          "authors": ["Łukasz J. Orman", "Norbert Radek", "Stanislav Honus", "Jacek Pietraszek"],
+          "description": "Microstructural coatings enable large heat fluxes to be exchanged during nucleate boiling...",
+          "url": "https://reference-global.com/article/10.30657/pea.2025.31.37"
+        }
+      ]
     }
   }
 }
@@ -142,9 +180,9 @@ mutation EditArticle($articleId: ID!, $title: String, $content: String, $complex
 
 Arguments:
 
-| Argument | Type | Required |
-|----------|------|----------|
-| `articleId` | `ID` | ✅ |
+| Argument    | Type | Required |
+|-------------|------|----------|
+| `articleId` | `ID` | ✅        |
 
 ```graphql
 mutation DeleteArticle($articleId: ID!) {
@@ -168,15 +206,14 @@ mutation DeleteArticle($articleId: ID!) {
 
 Arguments:
 
-| Argument | Type | Required | Description |
-|----------|------|----------|-------------|
-| `articleId` | `ID` | ✅ | |
-| `userId` | `String` | ✅ | |
-| `positive` | `Boolean` | ✅ | `true` = upvote, `false` = downvote |
+| Argument    | Type      | Required | Description                         |
+|-------------|-----------|----------|-------------------------------------|
+| `articleId` | `ID`      | ✅        |                                     |
+| `positive`  | `Boolean` | ✅        | `true` = upvote, `false` = downvote |
 
 ```graphql
-mutation RateArticle($articleId: ID!, $userId: String!, $positive: Boolean!) {
-  rateArticle(articleId: $articleId, userId: $userId, positive: $positive)
+mutation RateArticle($articleId: ID!, $positive: Boolean!) {
+  rateArticle(articleId: $articleId, positive: $positive)
 }
 ```
 
@@ -184,7 +221,6 @@ mutation RateArticle($articleId: ID!, $userId: String!, $positive: Boolean!) {
 ```json
 {
   "articleId": "article-uuid",
-  "userId": "user-uuid",
   "positive": true
 }
 ```
@@ -200,15 +236,32 @@ mutation RateArticle($articleId: ID!, $userId: String!, $positive: Boolean!) {
 
 Arguments:
 
-| Argument | Type | Required |
-|----------|------|----------|
-| `articleId` | `ID` | ✅ |
-| `content` | `String` | ✅ |
-| `userId` | `ID` | ✅ |
+| Argument          | Type     | Required |
+|-------------------|----------|----------|
+| `articleId`       | `ID`     | ✅        |
+| `content`         | `String` | ✅        |
+| `parentCommentId` | `Int`    | ❌        | ID of the parent comment for replies |
 
 ```graphql
-mutation AddComment($articleId: ID!, $content: String!, $userId: ID!) {
-  addComment(articleId: $articleId, content: $content, userId: $userId)
+mutation AddComment($articleId: ID!, $content: String!, $parentCommentId: Int) {
+  addComment(articleId: $articleId, content: $content, parentCommentId: $parentCommentId) {
+    id
+    content
+    datePosted
+    editedAt
+    parentComment {
+      id
+    }
+    user {
+      id
+      name
+      role
+    }
+    rating {
+      positive
+      negative
+    }
+  }
 }
 ```
 
@@ -217,13 +270,25 @@ mutation AddComment($articleId: ID!, $content: String!, $userId: ID!) {
 {
   "articleId": "article-uuid",
   "content": "Great article!",
-  "userId": "user-uuid"
+  "parentCommentId": 42
 }
 ```
 
-**Response** — returns the new comment's ID
+**Response** — returns the created `Comment`
 ```json
-{ "data": { "addComment": 42 } }
+{
+  "data": {
+    "addComment": {
+      "id": "42",
+      "content": "Great article!",
+      "datePosted": "2026-03-07T09:00:00",
+      "editedAt": null,
+      "parentComment": { "id": "41" },
+      "user": { "id": "user-uuid", "name": "Jane Doe", "role": "STUDENT" },
+      "rating": { "positive": 0, "negative": 0 }
+    }
+  }
+}
 ```
 
 ---
@@ -232,10 +297,10 @@ mutation AddComment($articleId: ID!, $content: String!, $userId: ID!) {
 
 Arguments:
 
-| Argument | Type | Required |
-|----------|------|----------|
-| `commentId` | `Int` | ✅ |
-| `newContent` | `String` | ✅ |
+| Argument     | Type     | Required |
+|--------------|----------|----------|
+| `commentId`  | `Int`    | ✅        |
+| `newContent` | `String` | ✅        |
 
 ```graphql
 mutation EditComment($commentId: Int!, $newContent: String!) {
@@ -287,9 +352,9 @@ mutation EditComment($commentId: Int!, $newContent: String!) {
 
 Arguments:
 
-| Argument | Type | Required |
-|----------|------|----------|
-| `commentId` | `ID` | ✅ |
+| Argument    | Type | Required |
+|-------------|------|----------|
+| `commentId` | `ID` | ✅        |
 
 ```graphql
 mutation DeleteComment($commentId: ID!) {
@@ -313,15 +378,14 @@ mutation DeleteComment($commentId: ID!) {
 
 Arguments:
 
-| Argument | Type | Required | Description |
-|----------|------|----------|-------------|
-| `commentId` | `Int` | ✅ | |
-| `userId` | `ID` | ✅ | |
-| `positive` | `Boolean` | ✅ | `true` = upvote, `false` = downvote |
+| Argument    | Type      | Required | Description                         |
+|-------------|-----------|----------|-------------------------------------|
+| `commentId` | `Int`     | ✅        |                                     |
+| `positive`  | `Boolean` | ✅        | `true` = upvote, `false` = downvote |
 
 ```graphql
-mutation RateComment($commentId: Int!, $userId: ID!, $positive: Boolean!) {
-  rateComment(commentId: $commentId, userId: $userId, positive: $positive)
+mutation RateComment($commentId: Int!, $positive: Boolean!) {
+  rateComment(commentId: $commentId, positive: $positive)
 }
 ```
 
@@ -329,7 +393,6 @@ mutation RateComment($commentId: Int!, $userId: ID!, $positive: Boolean!) {
 ```json
 {
   "commentId": 42,
-  "userId": "user-uuid",
   "positive": false
 }
 ```
@@ -347,11 +410,11 @@ mutation RateComment($commentId: Int!, $userId: ID!, $positive: Boolean!) {
 
 Arguments:
 
-| Argument | Type | Required | Description |
-|----------|------|----------|-------------|
-| `id` | `String` | ✅ | Asset ID returned by the REST upload endpoint |
-| `name` | `String` | ✅ | Display name of the asset file |
-| `articleId` | `String` | ✅ | ID of the article this asset belongs to |
+| Argument    | Type     | Required | Description                                   |
+|-------------|----------|----------|-----------------------------------------------|
+| `id`        | `String` | ✅        | Asset ID returned by the REST upload endpoint |
+| `name`      | `String` | ✅        | Display name of the asset file                |
+| `articleId` | `String` | ✅        | ID of the article this asset belongs to       |
 
 ```graphql
 mutation UploadAssetMetadata($id: String!, $name: String!, $articleId: String!) {

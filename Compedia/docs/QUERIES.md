@@ -35,15 +35,15 @@ query {
 
 Arguments:
 
-| Argument | Type | Required | Description |
-|----------|------|----------|-------------|
-| `page` | `Int` | ✅ | Zero-based page index |
-| `size` | `Int` | ✅ | Number of articles per page |
-| `search` | `String` | ❌ | Full-text search term |
-| `complexity` | `String` | ❌ | Filter by complexity (`SIMPLE`, `INTERMEDIATE`, `COMPLEX`) |
-| `subject` | `String` | ❌ | Filter by subject name |
-| `sortBy` | `String` | ❌ | Field to sort by (e.g. `"datePosted"`, `"title"`) |
-| `ascending` | `Boolean` | ❌ | Sort direction; defaults to `true` when `sortBy` is set |
+| Argument     | Type      | Required | Description                                                |
+|--------------|-----------|----------|------------------------------------------------------------|
+| `page`       | `Int`     | ✅        | Zero-based page index                                      |
+| `size`       | `Int`     | ✅        | Number of articles per page                                |
+| `search`     | `String`  | ❌        | Full-text search term                                      |
+| `complexity` | `String`  | ❌        | Filter by complexity (`SIMPLE`, `INTERMEDIATE`, `COMPLEX`) |
+| `subject`    | `String`  | ❌        | Filter by subject name                                     |
+| `sortBy`     | `String`  | ❌        | Field to sort by (e.g. `"datePosted"`, `"title"`)          |
+| `ascending`  | `Boolean` | ❌        | Sort direction; defaults to `true` when `sortBy` is set    |
 
 ```graphql
 query GetArticles($page: Int!, $size: Int!, $search: String, $complexity: String, $subject: String, $sortBy: String, $ascending: Boolean) {
@@ -71,6 +71,14 @@ query GetArticles($page: Int!, $size: Int!, $search: String, $complexity: String
       rating {
         positive
         negative
+      }
+      tags
+      references {
+        doi
+        title
+        authors
+        description
+        url
       }
     }
   }
@@ -105,7 +113,17 @@ query GetArticles($page: Int!, $size: Int!, $search: String, $complexity: String
           "complexity": "SIMPLE",
           "subject": { "id": "1", "name": "Mathematics" },
           "author": { "id": "user-uuid", "name": "Jane Doe", "email": "jane@example.com", "role": "PROFESSOR" },
-          "rating": { "positive": 12, "negative": 2 }
+          "rating": { "positive": 12, "negative": 2 },
+          "tags": ["calculus", "basics"],
+          "references": [
+            {
+              "doi": "10.30657/pea.2025.31.37",
+              "title": "Comparative analysis of boiling heat transfer on surfaces modified with thermal and mechanical techniques",
+              "authors": ["Łukasz J. Orman", "Norbert Radek", "Stanislav Honus", "Jacek Pietraszek"],
+              "description": "Microstructural coatings enable large heat fluxes to be exchanged during nucleate boiling...",
+              "url": "https://reference-global.com/article/10.30657/pea.2025.31.37"
+            }
+          ]
         }
       ]
     }
@@ -119,9 +137,9 @@ query GetArticles($page: Int!, $size: Int!, $search: String, $complexity: String
 
 Arguments:
 
-| Argument | Type | Required |
-|----------|------|----------|
-| `id` | `String` | ✅ |
+| Argument | Type     | Required |
+|----------|----------|----------|
+| `id`     | `String` | ✅        |
 
 ```graphql
 query GetArticle($id: String!) {
@@ -144,6 +162,14 @@ query GetArticle($id: String!) {
     rating {
       positive
       negative
+    }
+    tags
+    references {
+      doi
+      title
+      authors
+      description
+      url
     }
     comments(page: 0, size: 5, sortBy: "datePosted", ascending: false) {
       page
@@ -176,17 +202,59 @@ query GetArticle($id: String!) {
 
 ---
 
+### `scienceArticleMetadata` — DOI metadata for a scientific article
+
+Arguments:
+
+| Argument | Type     | Required | Description                   |
+|----------|----------|----------|-------------------------------|
+| `doi`    | `String` | ✅        | DOI of the article to resolve |
+
+```graphql
+query GetScienceArticleMetadata($doi: String!) {
+  scienceArticleMetadata(doi: $doi) {
+    doi
+    title
+    description
+    authors
+    url
+  }
+}
+```
+
+**Variables**
+```json
+{ "doi": "10.30657/pea.2025.31.37" }
+```
+
+**Response**
+```json
+{
+  "data": {
+    "scienceArticleMetadata": {
+      "doi": "10.30657/pea.2025.31.37",
+      "title": "Comparative analysis of boiling heat transfer on surfaces modified with thermal and mechanical techniques",
+      "description": "Microstructural coatings enable large heat fluxes to be exchanged during nucleate boiling...",
+      "authors": ["Łukasz J. Orman", "Norbert Radek", "Stanislav Honus", "Jacek Pietraszek"],
+      "url": "https://reference-global.com/article/10.30657/pea.2025.31.37"
+    }
+  }
+}
+```
+
+---
+
 ### `comments` — paginated comments for an article
 
 Arguments:
 
-| Argument | Type | Required | Description |
-|----------|------|----------|-------------|
-| `articleId` | `String` | ✅ | ID of the article |
-| `page` | `Int` | ✅ | Zero-based page index |
-| `size` | `Int` | ✅ | Number of comments per page |
-| `sortBy` | `String` | ❌ | Field to sort by (e.g. `"datePosted"`) |
-| `ascending` | `Boolean` | ❌ | Sort direction |
+| Argument    | Type      | Required | Description                            |
+|-------------|-----------|----------|----------------------------------------|
+| `articleId` | `String`  | ✅        | ID of the article                      |
+| `page`      | `Int`     | ✅        | Zero-based page index                  |
+| `size`      | `Int`     | ✅        | Number of comments per page            |
+| `sortBy`    | `String`  | ❌        | Field to sort by (e.g. `"datePosted"`) |
+| `ascending` | `Boolean` | ❌        | Sort direction                         |
 
 ```graphql
 query GetComments($articleId: String!, $page: Int!, $size: Int!, $sortBy: String, $ascending: Boolean) {
@@ -252,7 +320,7 @@ Arguments:
 
 | Argument | Type | Required |
 |----------|------|----------|
-| `userId` | `ID` | ✅ |
+| `userId` | `ID` | ✅        |
 
 ```graphql
 query GetChatSessions($userId: ID!) {
@@ -285,9 +353,9 @@ query GetChatSessions($userId: ID!) {
 
 Arguments:
 
-| Argument | Type | Required |
-|----------|------|----------|
-| `sessionId` | `String` | ✅ |
+| Argument    | Type     | Required |
+|-------------|----------|----------|
+| `sessionId` | `String` | ✅        |
 
 ```graphql
 query GetChatHistory($sessionId: String!) {
