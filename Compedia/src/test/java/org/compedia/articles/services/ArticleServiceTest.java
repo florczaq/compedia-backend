@@ -29,47 +29,50 @@ import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class ArticleServiceTest {
-    
+
     @Mock
     private ArticleRepository articleRepository;
-    
+
     @Mock
     private ArticleRatingRepository ratingRepository;
-    
+
     @Mock
     private UserRepository userRepository;
 
     @Mock
     private SubjectService subjectService;
-    
+
     @Mock
     private ArticleCacheService articleCacheService;
-    
+
     @Mock
     private AuthenticationService authenticationService;
-    
+
+    @Mock
+    private ScienceArtService scienceArtService;
+
     @Mock
     private CommentRepository commentRepository;
-    
+
     @Mock
     private CommentRatingRepository commentRatingRepository;
-    
+
     private ArticleService articleService;
     private CommentService commentService;
-    
+
     @BeforeEach
-    void setUp () {
+    void setUp() {
         this.articleService = new ArticleService(
-            articleRepository, ratingRepository, articleCacheService, subjectService, authenticationService
+            articleRepository, ratingRepository, articleCacheService, subjectService, authenticationService, scienceArtService
         );
         this.commentService = new CommentService(
-          commentRepository, commentRatingRepository, articleService, userRepository, mock(CacheManager.class)
+            commentRepository, commentRatingRepository, articleService, userRepository, mock(CacheManager.class)
         );
     }
-    
+
     @DisplayName("Should return all content when repository provides them")
     @Test
-    void getAllArticlesReturnsAllArticlesFromCache () throws IllegalArgumentCustomException {
+    void getAllArticlesReturnsAllArticlesFromCache() throws IllegalArgumentCustomException {
         //given
         var testArticle1 = new Article();
         var testArticle2 = new Article();
@@ -78,48 +81,48 @@ class ArticleServiceTest {
         List<Article> mockArticles = List.of(testArticle1, testArticle2);
         PagedArticlesDTO mockArticlesDTO = new PagedArticlesDTO(mockArticles, 0, 10, 2, 1);
         when(articleCacheService.getAllArticles()).thenReturn(mockArticles);
-        
+
         //when
         PagedArticlesDTO result = articleService.getAllArticles(null, 0, 10, "id", true, null, null);
-        
+
         //then
         assertEquals(mockArticlesDTO, result);
         verify(articleCacheService, times(1)).getAllArticles();
     }
-    
+
     @DisplayName("Should return article rating when article exists")
     @Test
-    void getRatingForArticleReturnsRatingForExistingArticle () {
+    void getRatingForArticleReturnsRatingForExistingArticle() {
         //given
         String articleId = "123467";
         when(ratingRepository.countByArticleIdAndPositive(articleId, true)).thenReturn(5);
         when(ratingRepository.countByArticleIdAndPositive(articleId, false)).thenReturn(2);
-        
+
         //when
         RatingDTO result = articleService.getRatingForArticle(articleId);
-        
+
         //then
         assertEquals(5, result.positive());
         assertEquals(2, result.negative());
         verify(ratingRepository, times(1)).countByArticleIdAndPositive(articleId, true);
         verify(ratingRepository, times(1)).countByArticleIdAndPositive(articleId, false);
     }
-    
+
     @DisplayName("Should return comments for existing article id")
     @Test
-    void getCommentsForArticleReturnsCommentsForValidId () throws IllegalArgumentCustomException {
+    void getCommentsForArticleReturnsCommentsForValidId() throws IllegalArgumentCustomException {
         //given
         String articleId = "ABC123";
         PagedCommentsDTO comments = new PagedCommentsDTO(List.of(new Comment(), new Comment()), 0, 2, 2, 1);
         when(commentRepository.findCommentsByArticleId(eq(articleId), any(Pageable.class)))
-          .thenReturn(new PageImpl<>(comments.content()));
-        
+            .thenReturn(new PageImpl<>(comments.content()));
+
         //when
         PagedCommentsDTO result = commentService.getCommentsForArticle(articleId, 0, 5, "id", true);
-        
+
         //then
         assertEquals(comments, result);
         verify(commentRepository, times(1)).findCommentsByArticleId(eq(articleId), any(Pageable.class));
     }
-    
+
 }

@@ -142,19 +142,19 @@ class ArticleResolverTest {
         ArticleComplexity complexity = ArticleComplexity.SIMPLE;
         String expectedId = "NEW-ARTICLE-ID";
 
-        when(service.addArticle(title, content, authorId, subjectId, "SIMPLE", null))
+        when(service.addArticle(title, content, authorId, subjectId, "SIMPLE", null, List.of()))
             .thenReturn(
-                new Article(expectedId, title, content, LocalDateTime.now(), new User(), complexity, new Subject(), null, null, null, null));
+                new Article(expectedId, title, content, LocalDateTime.now(), new User(), complexity, new Subject(), null, null, null, null, null));
 
         Authentication authentication = mock(Authentication.class);
         when(authentication.getName()).thenReturn(authorId);
 
         // when
-        String result = resolver.addArticle(title, content, subjectId, "SIMPLE", null, authentication).getId();
+        String result = resolver.addArticle(title, content, subjectId, "SIMPLE", null, List.of(), authentication).getId();
 
         // then
         assertEquals(expectedId, result);
-        verify(service, times(1)).addArticle(title, content, authorId, subjectId, "SIMPLE", null);
+        verify(service, times(1)).addArticle(title, content, authorId, subjectId, "SIMPLE", null, List.of());
         verifyNoMoreInteractions(service);
     }
 
@@ -215,14 +215,14 @@ class ArticleResolverTest {
 
         Article updatedArticle = new Article();
         updatedArticle.setId(articleId);
-        when(service.editArticle(articleId, title, content, complexity, requesterId)).thenReturn(updatedArticle);
+        when(service.editArticle(articleId, title, content, complexity, requesterId, List.of())).thenReturn(updatedArticle);
 
         // when
-        Article result = resolver.editArticle(articleId, title, content, complexity, authentication);
+        Article result = resolver.editArticle(articleId, title, content, complexity, List.of(), authentication);
 
         // then
         assertEquals(updatedArticle, result);
-        verify(service, times(1)).editArticle(articleId, title, content, complexity, requesterId);
+        verify(service, times(1)).editArticle(articleId, title, content, complexity, requesterId, List.of());
         verifyNoMoreInteractions(service);
     }
 

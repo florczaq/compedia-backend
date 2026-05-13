@@ -68,6 +68,14 @@ public class Article {
     @OneToMany(mappedBy = "article", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     private List<ArticleRating> ratings;
 
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+        name = "article_references",
+        schema = "articles_schema",
+        joinColumns = @JoinColumn(name = "article_id", referencedColumnName = "id"),
+        inverseJoinColumns = @JoinColumn(name = "reference_id", referencedColumnName = "doi")
+    )
+    public List<ScientificArticle> references;
 
     public Article setTags(List<String> tags) {
         if (tags == null || tags.isEmpty())

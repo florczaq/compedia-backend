@@ -13,6 +13,7 @@ import org.compedia.articles.annotations.ValidComplexity;
 import org.compedia.articles.cache.ArticleCacheService;
 import org.compedia.articles.entities.Article;
 import org.compedia.articles.entities.ArticleRating;
+import org.compedia.articles.entities.ScientificArticle;
 import org.compedia.articles.entities.Subject;
 import org.compedia.articles.enums.ArticleComplexity;
 import org.compedia.articles.generator.IdGenerator;
@@ -35,6 +36,7 @@ import org.springframework.validation.annotation.Validated;
 import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 
 @Slf4j
 @Service
@@ -46,6 +48,7 @@ public class ArticleService {
     private final ArticleCacheService articleCacheService;
     private final SubjectService subjectService;
     private final AuthenticationService authenticationService;
+    private final ScienceArtService scienceArtService;
 
     /**
      * Retrieves a paginated list of content based on the provided search criteria, pagination parameters,
@@ -109,10 +112,10 @@ public class ArticleService {
      * Filters a list of content based on the provided search string, subject, and complexity filters. The method checks
      * if articles match the search term (in title, content, or tags), subject, and complexity level.
      *
-     * @param articles The list of articles to filter
-     * @param search (Optional) A search string to filter by title, content, or tags (case-insensitive);
-     *               if null or blank, no search filtering is applied
-     * @param subject (Optional) A subject to filter by; if null, no subject filtering is applied
+     * @param articles   The list of articles to filter
+     * @param search     (Optional) A search string to filter by title, content, or tags (case-insensitive);
+     *                   if null or blank, no search filtering is applied
+     * @param subject    (Optional) A subject to filter by; if null, no subject filtering is applied
      * @param complexity (Optional) A complexity level to filter by; if null, no complexity filtering is applied
      * @return A filtered list of articles matching all provided criteria
      */
@@ -173,12 +176,23 @@ public class ArticleService {
         @NotBlank String authorId,
         int subjectId,
         @ValidComplexity String complexity,
-        List<String> tags
+        List<String> tags,
+        List<String> references
     ) {
         User user = authenticationService.getUserByUuid(authorId);
         Subject subject = subjectService.getSubjectById(subjectId);
         String generatedId = generateUniqueArticleId();
         ArticleComplexity complexityValue = ArticleComplexity.valueOf(complexity.toUpperCase());
+
+        List<ScientificArticle> scientificArticlesReferences = references.stream().map(
+            doi -> {
+                try {
+                    return scienceArtService.getDOIMetadata(doi);
+                } catch (IllegalArgumentCustomException e) {
+                    log.warn("Reference with DOI {} not found for article {}, skipping this reference.", doi, generatedId);
+                    return null;
+                }
+            }).filter(Objects::nonNull).toList();
 
         Article newArticle = new Article()
             .setId(generatedId)
@@ -188,7 +202,8 @@ public class ArticleService {
             .setAuthor(user)
             .setComplexity(complexityValue)
             .setSubject(subject)
-            .setTags(tags);
+            .setTags(tags)
+            .setReferences(scientificArticlesReferences);
 
         var savedArticle = articleRepository.save(newArticle);
 
@@ -235,11 +250,13 @@ public class ArticleService {
      */
     @Transactional
     @CacheEvict(value = "article", key = "#articleId")
-    public Article editArticle(@NonNull @ValidArticleIdFormat String articleId,
-                               String title,
-                               String content,
-                               @ValidComplexity(allowNull = true) String complexity,
-                               @NonNull String requesterUserId
+    public Article editArticle(
+        @NonNull @ValidArticleIdFormat String articleId,
+        String title,
+        String content,
+        @ValidComplexity(allowNull = true) String complexity,
+        @NonNull String requesterUserId,
+        List<String> references
     ) throws EntityNotFoundException, ForbiddenOperationException {
         var article = findArticleById(articleId);
         String authorId = article.getAuthor() != null ? article.getAuthor().getId() : null;
@@ -247,7 +264,7 @@ public class ArticleService {
             throw new ForbiddenOperationException("Only the article author can edit this article");
         }
 
-        updateArticleFields(article, title, content, complexity.toUpperCase());
+        updateArticleFields(article, title, content, complexity.toUpperCase(), references);
 
         articleCacheService.evictAllArticles();
         return articleRepository.save(article);
@@ -312,10 +329,12 @@ public class ArticleService {
      * @param content    The new content for the article (optional)
      * @param complexity The new complexity level for the article (optional)
      */
-    private void updateArticleFields(Article article,
-                                     String title,
-                                     String content,
-                                     @ValidComplexity String complexity
+    private void updateArticleFields(
+        Article article,
+        String title,
+        String content,
+        @ValidComplexity String complexity,
+        List<String> references
     ) {
         if (title != null && !title.isBlank()) {
             article.setTitle(title);
@@ -327,6 +346,18 @@ public class ArticleService {
         if (complexity != null && !complexity.isBlank()) {
             article.setComplexity(ArticleComplexity.valueOf(complexity));
         }
+
+        if (references != null && !references.isEmpty()) {
+            article.setReferences(references.stream().map(
+                doi -> {
+                    try {
+                        return scienceArtService.getDOIMetadata(doi);
+                    } catch (IllegalArgumentCustomException skip) {
+                        return null;
+                    }
+                }).filter(Objects::nonNull).toList());
+        }
+
     }
 
     /**
