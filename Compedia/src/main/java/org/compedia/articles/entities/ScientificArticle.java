@@ -13,7 +13,7 @@ import java.util.List;
 @AllArgsConstructor
 @NoArgsConstructor
 @Accessors(chain = true)
-@Table(name = "science_articles")
+@Table(name = "science_articles", schema = "articles_schema")
 @Getter
 @Setter
 @SuppressWarnings("JpaDataSourceORMInspection")
@@ -28,7 +28,7 @@ public class ScientificArticle {
     String description;
 
     @ElementCollection
-    @CollectionTable(name = "science_article_authors", joinColumns = @JoinColumn(name = "doi"))
+    @CollectionTable(name = "science_article_authors", schema = "articles_schema", joinColumns = @JoinColumn(name = "doi"))
     @Column(name = "author")
     List<String> authors;
 
