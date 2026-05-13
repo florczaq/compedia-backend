@@ -1,0 +1,38 @@
+package org.compedia.articles.entities;
+
+import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.experimental.Accessors;
+
+import java.util.List;
+
+@Entity
+@AllArgsConstructor
+@NoArgsConstructor
+@Accessors(chain = true)
+@Table(name = "science_articles")
+@Getter
+@Setter
+@SuppressWarnings("JpaDataSourceORMInspection")
+public class ScientificArticle {
+    @Id
+    String doi;
+
+    @Column(nullable = false)
+    String title;
+
+    @Lob
+    String description;
+
+    @ElementCollection
+    @CollectionTable(name = "science_article_authors", joinColumns = @JoinColumn(name = "doi"))
+    @Column(name = "author")
+    List<String> authors;
+
+    @Column(unique = true)
+    String url;
+
+}

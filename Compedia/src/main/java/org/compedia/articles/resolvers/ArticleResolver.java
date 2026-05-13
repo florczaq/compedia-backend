@@ -26,7 +26,7 @@ import java.util.List;
 public class ArticleResolver {
     private final ArticleService service;
     private final CommentService commentService;
-    
+
     /**
      * Retrieves a paginated list of articles based on the provided search criteria, pagination, and sorting options.
      *
@@ -41,21 +41,21 @@ public class ArticleResolver {
      * @throws IllegalArgumentCustomException if any of the pagination or sorting arguments are invalid
      */
     @QueryMapping
-    public PagedArticlesDTO articles (
-      @Argument String search, // Optional, defaults to empty string (matches all)
-      @Argument String complexity, //Optional
-      @Argument String subject, //Optional,
-      @Argument int page,
-      @Argument int size,
-      @Argument String sortBy, // Optional, defaults to unsorted
-      @Argument Boolean ascending // Optional, defaults to true if sortBy is provided, otherwise ignored
+    public PagedArticlesDTO articles(
+        @Argument String search, // Optional, defaults to empty string (matches all)
+        @Argument String complexity, //Optional
+        @Argument String subject, //Optional,
+        @Argument int page,
+        @Argument int size,
+        @Argument String sortBy, // Optional, defaults to unsorted
+        @Argument Boolean ascending // Optional, defaults to true if sortBy is provided, otherwise ignored
     ) throws IllegalArgumentCustomException {
         if (complexity != null) { // If complexity is provided, convert it to uppercase to match enum values
             complexity = complexity.toUpperCase();
         }
         return service.getAllArticles(search, page, size, sortBy, ascending, subject, complexity);
     }
-    
+
     /**
      * Retrieves an article by its ID. The result is cached to improve performance for subsequent requests with the same ID.
      *
@@ -64,21 +64,21 @@ public class ArticleResolver {
      * @throws EntityNotFoundException if no article with the given ID exists
      */
     @QueryMapping
-    public Article article (@Argument String id)
-      throws EntityNotFoundException {
+    public Article article(@Argument String id)
+        throws EntityNotFoundException {
         return service.getArticleById(id);
     }
-    
+
     /**
      * Retrieves a list of all available article complexities.
      *
      * @return a list of ArticleComplexity enum values representing the different complexity levels for content
      */
     @QueryMapping
-    public List<ArticleComplexity> complexities () {
+    public List<ArticleComplexity> complexities() {
         return List.of(ArticleComplexity.values());
     }
-    
+
     /**
      * Retrieves the rating for a given article. This method is used as a field resolver for the "rating" field of the Article type in the GraphQL schema.
      *
@@ -86,10 +86,10 @@ public class ArticleResolver {
      * @return a RatingDTO containing the average rating and total number of ratings for the article
      */
     @SchemaMapping(typeName = "Article", field = "rating")
-    public RatingDTO getRating (Article article) {
+    public RatingDTO getRating(Article article) {
         return service.getRatingForArticle(String.valueOf(article.getId()));
     }
-    
+
     /**
      * Retrieves a paginated list of comments for a given article. This method is used as a field resolver for the "comments" field of the Article type in the GraphQL schema.
      *
@@ -102,14 +102,15 @@ public class ArticleResolver {
      * @throws IllegalArgumentCustomException if any of the pagination or sorting arguments are invalid
      */
     @SchemaMapping(typeName = "Article", field = "comments")
-    public PagedCommentsDTO getComments (
-      Article article, @Argument int page, @Argument int size, @Argument String sortBy,
-      @Argument Boolean ascending
+    public PagedCommentsDTO getComments(
+        Article article, @Argument int page, @Argument int size, @Argument String sortBy,
+        @Argument Boolean ascending
     )
-      throws IllegalArgumentCustomException {
+        throws IllegalArgumentCustomException {
         return commentService.getCommentsForArticle(article.getId(), page, size, sortBy, ascending);
     }
-    
+
+
     /**
      * Adds a new article and evicts the content cache to ensure the new article is included in future queries.
      *
@@ -121,18 +122,19 @@ public class ArticleResolver {
      */
     @MutationMapping
     @PreAuthorize("isAuthenticated()")
-    public Article addArticle (
-      @Argument String title,
-      @Argument String content,
-      @Argument int subjectId,
-      @Argument String complexity,
-      @Argument List<String> tags,
-      Authentication authentication
+    public Article addArticle(
+        @Argument String title,
+        @Argument String content,
+        @Argument int subjectId,
+        @Argument String complexity,
+        @Argument List<String> tags,
+        @Argument List<String> references,
+        Authentication authentication
     ) {
         String authorId = authentication.getName();
-        return service.addArticle(title, content, authorId, subjectId, complexity, tags);
+        return service.addArticle(title, content, authorId, subjectId, complexity, tags, references);
     }
-    
+
     /**
      * Deletes an article and evicts it from the cache if it is cached.
      *
@@ -141,11 +143,11 @@ public class ArticleResolver {
      */
     @MutationMapping
     @PreAuthorize("isAuthenticated()")
-    public boolean deleteArticle (@Argument String articleId, Authentication authentication)
-      throws EntityNotFoundException, ForbiddenOperationException {
+    public boolean deleteArticle(@Argument String articleId, Authentication authentication)
+        throws EntityNotFoundException, ForbiddenOperationException {
         return service.deleteArticle(articleId, authentication.getName());
     }
-    
+
     /**
      * Rates an article and updates the cache if the article is cached.
      *
@@ -156,15 +158,15 @@ public class ArticleResolver {
      */
     @MutationMapping
     @PreAuthorize("isAuthenticated()")
-    public String rateArticle (
-      @Argument String articleId,
-      @Argument boolean positive,
-      Authentication authentication
+    public String rateArticle(
+        @Argument String articleId,
+        @Argument boolean positive,
+        Authentication authentication
     ) throws EntityNotFoundException {
         String userId = authentication.getName();
         return service.rateArticle(articleId, userId, positive);
     }
-    
+
     /**
      * Edits an article and updates the cache if the article is cached.
      *
@@ -177,14 +179,15 @@ public class ArticleResolver {
      */
     @MutationMapping
     @PreAuthorize("isAuthenticated()")
-    public Article editArticle (
-      @Argument String articleId,
-      @Argument String title,
-      @Argument String content,
-      @Argument String complexity,
-      Authentication authentication
+    public Article editArticle(
+        @Argument String articleId,
+        @Argument String title,
+        @Argument String content,
+        @Argument String complexity,
+        @Argument List<String> references,
+        Authentication authentication
     ) throws EntityNotFoundException, ForbiddenOperationException {
-        return service.editArticle(articleId, title, content, complexity, authentication.getName());
+        return service.editArticle(articleId, title, content, complexity, authentication.getName(), references);
     }
-    
+
 }

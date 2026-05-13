@@ -28,16 +28,10 @@ type Query {
 
     #=== OTHER ===
     subjects: [Subject]!
-    doiMetadata(doi: String!): DOIMetadata!
+    scienceArticleMetadata(doi: String!): ScienceArtMetadata!
 }
 
 #=== DATA TYPES ===
-type DOIMetadata {
-    doi: String!
-    title: String!
-    authors: [String!]!
-    description: String!
-}
 
 #=== MUTATIONS ===
 type Mutation {
@@ -47,14 +41,16 @@ type Mutation {
         content: String!
         subjectId: Int!
         complexity: String!
-        tags: [String!]
+        tags: [String!],
+        references: [String!]
     ): Article!
     deleteArticle(articleId: ID!): Boolean!
     editArticle(
         articleId: ID!
         title: String
         content: String
-        complexity: String
+        complexity: String,
+        references: [String!]
     ): Article!
     rateArticle(
         articleId: ID!,
@@ -87,6 +83,14 @@ type Subject {
     name: String!
 }
 
+type ScienceArtMetadata {
+    doi: String!
+    title: String!
+    authors: [String!]!
+    description: String
+    url: String!
+}
+
 type User {
     id: ID!
     name: String!
@@ -105,6 +109,7 @@ type Article {
     rating: Rating!
     comments(page: Int!, size: Int!, sortBy: String, ascending: Boolean): PagedComments!
     tags: [String!]!
+    references: [ScienceArtMetadata]
 }
 
 type Rating {

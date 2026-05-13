@@ -232,7 +232,7 @@ class ArticleServiceCacheTest {
         assertNotNull(allArticlesCache.get("all"));
 
         //when
-        articleService.addArticle("New Title", "New Content", "user123", 1, "SIMPLE", null);
+        articleService.addArticle("New Title", "New Content", "user123", 1, "SIMPLE", null, List.of());
 
         //then
         assertNull(allArticlesCache.get("all"));
@@ -306,7 +306,7 @@ class ArticleServiceCacheTest {
         assertNotNull(allArticlesCache.get("all"));
 
         //when
-        articleService.editArticle("abc123", "Updated Title", "Updated Content", "INTERMEDIATE", REQUESTER_USER_ID);
+        articleService.editArticle("abc123", "Updated Title", "Updated Content", "INTERMEDIATE", REQUESTER_USER_ID, List.of());
 
         //then
         assertNull(articleCache.get("abc123"));
@@ -331,7 +331,7 @@ class ArticleServiceCacheTest {
         assertNotNull(articleCache.get("def456"));
 
         //when
-        articleService.editArticle("abc123", "Updated Title", "Updated Content", "INTERMEDIATE", REQUESTER_USER_ID);
+        articleService.editArticle("abc123", "Updated Title", "Updated Content", "INTERMEDIATE", REQUESTER_USER_ID, List.of());
 
         //then
         assertNull(articleCache.get("abc123"));
@@ -407,6 +407,11 @@ class ArticleServiceCacheTest {
         }
 
         @Bean
+        public ScienceArtService scienceArtService() {
+            return mock(ScienceArtService.class);
+        }
+
+        @Bean
         public AuthenticationService authenticationService() {
             return mock(AuthenticationService.class);
         }
@@ -417,6 +422,7 @@ class ArticleServiceCacheTest {
             ArticleRatingRepository ratingRepository,
             ArticleCacheService articleCacheService,
             SubjectService subjectService,
+            ScienceArtService scienceArtService,
             AuthenticationService authenticationService
         ) {
             return new ArticleService(
@@ -424,7 +430,8 @@ class ArticleServiceCacheTest {
                 ratingRepository,
                 articleCacheService,
                 subjectService,
-                authenticationService
+                authenticationService,
+                scienceArtService
             );
         }
     }
