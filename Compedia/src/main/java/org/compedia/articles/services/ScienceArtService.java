@@ -29,7 +29,7 @@ public class ScienceArtService {
         this.scienceArtRepository = scienceArtRepository;
     }
 
-    @Cacheable(value = "ScienceArtMetadataCache", key = "#doi")
+    @Cacheable(value = "scienceArtMetadataCache", key = "#doi")
     public ScientificArticle getDOIMetadata(String doi) throws IllegalArgumentCustomException {
 
         ScientificArticle sa = this.getScientificArticleFromDatabase(doi);
