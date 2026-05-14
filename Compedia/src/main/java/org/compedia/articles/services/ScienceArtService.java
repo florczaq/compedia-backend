@@ -48,8 +48,9 @@ public class ScienceArtService {
         String title = doc.select("meta[name=citation_title]")
             .attr("content");
 
-        String abstractText = doc.select("meta[name=citation_abstract]")
-            .attr("content");
+        String abstractText = Jsoup.parse(
+            doc.select("meta[name=citation_abstract]").attr("content")
+        ).text();
 
         List<String> authors = doc.select("meta[name=citation_author]")
             .eachAttr("content");
