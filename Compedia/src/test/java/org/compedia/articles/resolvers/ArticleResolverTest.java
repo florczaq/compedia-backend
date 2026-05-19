@@ -5,7 +5,6 @@ import org.compedia.articles.dto.PagedArticlesDTO;
 import org.compedia.articles.dto.PagedCommentsDTO;
 import org.compedia.articles.dto.RatingDTO;
 import org.compedia.articles.entities.Article;
-import org.compedia.articles.entities.Subject;
 import org.compedia.articles.enums.ArticleComplexity;
 import org.compedia.articles.services.ArticleService;
 import org.compedia.articles.services.CommentService;
@@ -44,17 +43,17 @@ class ArticleResolverTest {
         // given
         PagedArticlesDTO mockArticlesDTO = new PagedArticlesDTO(
             List.of(new Article(), new Article()), 0, 10, 2, 1);
-        when(service.getAllArticles(null, 0, 10, "id", true, null, null)).thenReturn(mockArticlesDTO);
+        when(service.getAllArticles(null, 0, 10, "id", true, null)).thenReturn(mockArticlesDTO);
 
         // when
-        PagedArticlesDTO result = resolver.articles(null, null, null, 0, 10, "id", true);
+        PagedArticlesDTO result = resolver.articles(null, null, 0, 10, "id", true);
 
         // then
         assertEquals(mockArticlesDTO, result);
         assertEquals(2, result.content().size());
         assertEquals(0, result.page());
         assertEquals(10, result.size());
-        verify(service, times(1)).getAllArticles(null, 0, 10, "id", true, null, null);
+        verify(service, times(1)).getAllArticles(null, 0, 10, "id", true, null);
         verifyNoMoreInteractions(service);
     }
 
@@ -138,23 +137,23 @@ class ArticleResolverTest {
         String title = "Test Title";
         String content = "Test Content";
         String authorId = "user1";
-        int subjectId = 1;
+
         ArticleComplexity complexity = ArticleComplexity.SIMPLE;
         String expectedId = "NEW-ARTICLE-ID";
 
-        when(service.addArticle(title, content, authorId, subjectId, "SIMPLE", null, List.of()))
+        when(service.addArticle(title, content, authorId, "SIMPLE", null, List.of()))
             .thenReturn(
-                new Article(expectedId, title, content, LocalDateTime.now(), new User(), complexity, new Subject(), null, null, null, null, null));
+                new Article(expectedId, title, content, LocalDateTime.now(), new User(), complexity, null, null, null, null, null));
 
         Authentication authentication = mock(Authentication.class);
         when(authentication.getName()).thenReturn(authorId);
 
         // when
-        String result = resolver.addArticle(title, content, subjectId, "SIMPLE", null, List.of(), authentication).getId();
+        String result = resolver.addArticle(title, content, "SIMPLE", null, List.of(), authentication).getId();
 
         // then
         assertEquals(expectedId, result);
-        verify(service, times(1)).addArticle(title, content, authorId, subjectId, "SIMPLE", null, List.of());
+        verify(service, times(1)).addArticle(title, content, authorId, "SIMPLE", null, List.of());
         verifyNoMoreInteractions(service);
     }
 
@@ -230,16 +229,16 @@ class ArticleResolverTest {
     @Test
     void handlesServiceExceptions() throws IllegalArgumentCustomException {
         //given
-        when(service.getAllArticles(null, 0, 10, "id", true, null, null))
+        when(service.getAllArticles(null, 0, 10, "id", true, null))
             .thenThrow(new IllegalArgumentCustomException("Invalid arguments"));
 
         //when
         assertThrows(
             IllegalArgumentCustomException.class,
-            () -> resolver.articles(null, null, null, 0, 10, "id", true)
+            () -> resolver.articles(null, null, 0, 10, "id", true)
         );
 
         //then
-        verify(service, times(1)).getAllArticles(null, 0, 10, "id", true, null, null);
+        verify(service, times(1)).getAllArticles(null, 0, 10, "id", true, null);
     }
 }

@@ -24,7 +24,7 @@ public class ScientificArticle {
     @Column(nullable = false)
     String title;
 
-    @Lob
+    @Column(nullable = false, columnDefinition = "text")
     String description;
 
     @ElementCollection

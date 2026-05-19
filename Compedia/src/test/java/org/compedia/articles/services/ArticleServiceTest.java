@@ -40,9 +40,6 @@ class ArticleServiceTest {
     private UserRepository userRepository;
 
     @Mock
-    private SubjectService subjectService;
-
-    @Mock
     private ArticleCacheService articleCacheService;
 
     @Mock
@@ -63,7 +60,7 @@ class ArticleServiceTest {
     @BeforeEach
     void setUp() {
         this.articleService = new ArticleService(
-            articleRepository, ratingRepository, articleCacheService, subjectService, authenticationService, scienceArtService
+            articleRepository, ratingRepository, articleCacheService, authenticationService, scienceArtService
         );
         this.commentService = new CommentService(
             commentRepository, commentRatingRepository, articleService, userRepository, mock(CacheManager.class)
@@ -83,7 +80,7 @@ class ArticleServiceTest {
         when(articleCacheService.getAllArticles()).thenReturn(mockArticles);
 
         //when
-        PagedArticlesDTO result = articleService.getAllArticles(null, 0, 10, "id", true, null, null);
+        PagedArticlesDTO result = articleService.getAllArticles(null, 0, 10, "id", true, null);
 
         //then
         assertEquals(mockArticlesDTO, result);

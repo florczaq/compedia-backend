@@ -32,7 +32,6 @@ public class ArticleResolver {
      *
      * @param search     an optional search string to filter articles by title or content (defaults to an empty string, which matches all articles)
      * @param complexity an optional complexity level to filter articles (case-insensitive)
-     * @param subject    an optional subject to filter articles
      * @param page       the page number to retrieve (0-based index)
      * @param size       the number of articles per page
      * @param sortBy     an optional field by which to sort the articles (defaults to unsorted)
@@ -44,7 +43,6 @@ public class ArticleResolver {
     public PagedArticlesDTO articles(
         @Argument String search, // Optional, defaults to empty string (matches all)
         @Argument String complexity, //Optional
-        @Argument String subject, //Optional,
         @Argument int page,
         @Argument int size,
         @Argument String sortBy, // Optional, defaults to unsorted
@@ -53,7 +51,7 @@ public class ArticleResolver {
         if (complexity != null) { // If complexity is provided, convert it to uppercase to match enum values
             complexity = complexity.toUpperCase();
         }
-        return service.getAllArticles(search, page, size, sortBy, ascending, subject, complexity);
+        return service.getAllArticles(search, page, size, sortBy, ascending, complexity);
     }
 
     /**
@@ -116,7 +114,6 @@ public class ArticleResolver {
      *
      * @param title      the title of the article
      * @param content    the content of the article
-     * @param subjectId  the ID of the subject associated with the article
      * @param complexity the complexity level of the article
      * @return the ID of the newly created article
      */
@@ -125,14 +122,13 @@ public class ArticleResolver {
     public Article addArticle(
         @Argument String title,
         @Argument String content,
-        @Argument int subjectId,
         @Argument String complexity,
         @Argument List<String> tags,
         @Argument List<String> references,
         Authentication authentication
     ) {
         String authorId = authentication.getName();
-        return service.addArticle(title, content, authorId, subjectId, complexity, tags, references);
+        return service.addArticle(title, content, authorId, complexity, tags, references);
     }
 
     /**

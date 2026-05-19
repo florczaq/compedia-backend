@@ -1,7 +1,6 @@
 package org.compedia.articles.cache;
 
 import org.compedia.articles.entities.Article;
-import org.compedia.articles.entities.Subject;
 import org.compedia.articles.enums.ArticleComplexity;
 import org.compedia.security.authentication.entities.User;
 import org.junit.jupiter.api.BeforeEach;
@@ -97,7 +96,7 @@ class ArticleCachingIntegrationTest {
                 new Article(
                     "id", "Title " + (i + 1),
                     "Content " + (i + 1), LocalDateTime.now(), new User(),
-                    ArticleComplexity.SIMPLE, new Subject(), null, null, null, null, List.of()
+                    ArticleComplexity.SIMPLE, null, null, null, null, List.of()
                 )
             );
         }
@@ -106,7 +105,7 @@ class ArticleCachingIntegrationTest {
         articleCache.put("article:last", new Article(
             "id", "Title:last ",
             "Content:last ", LocalDateTime.now(), new User(),
-            ArticleComplexity.SIMPLE, new Subject(), null, null, null, null, List.of()
+            ArticleComplexity.SIMPLE, null, null, null, null, List.of()
         ));
 
         //then
@@ -126,7 +125,7 @@ class ArticleCachingIntegrationTest {
                 new Article(
                     "id", "Title " + (i + 1),
                     "Content " + (i + 1), LocalDateTime.now(), new User(),
-                    ArticleComplexity.SIMPLE, new Subject(), null, null, null, null, List.of()
+                    ArticleComplexity.SIMPLE, null, null, null, null, List.of()
                 )
             );
         }
@@ -136,7 +135,7 @@ class ArticleCachingIntegrationTest {
         articleCache.put(
             "article:last", new Article(
                 "id", "Last Article", "Last Content",
-                LocalDateTime.now(), new User(), ArticleComplexity.SIMPLE, new Subject(), null, null, null, null, List.of()
+                LocalDateTime.now(), new User(), ArticleComplexity.SIMPLE, null, null, null, null, List.of()
             )
         );
 

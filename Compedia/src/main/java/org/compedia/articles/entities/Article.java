@@ -20,7 +20,6 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 @Accessors(chain = true)
-@SuppressWarnings("JpaDataSourceORMInspection")
 public class Article {
     @Id
     @Column(name = "id", length = 6, nullable = false)
@@ -30,24 +29,20 @@ public class Article {
     @Column(name = "title", length = 200, nullable = false)
     private String title;
 
-    @Lob
-    @Column(name = "content", nullable = false)
+    @Column(name = "content", nullable = false, columnDefinition = "text")
     private String content;
 
     @Column(name = "date_posted", nullable = false)
     private LocalDateTime datePosted;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "author_id", referencedColumnName = "id")
+    @JoinColumn(name = "author_id", referencedColumnName = "id", nullable = false)
     private User author;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "complexity", nullable = false, length = 100)
     private ArticleComplexity complexity;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "subject_id", referencedColumnName = "id")
-    private Subject subject;
 
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(

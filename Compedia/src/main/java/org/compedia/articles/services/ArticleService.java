@@ -14,7 +14,6 @@ import org.compedia.articles.cache.ArticleCacheService;
 import org.compedia.articles.entities.Article;
 import org.compedia.articles.entities.ArticleRating;
 import org.compedia.articles.entities.ScientificArticle;
-import org.compedia.articles.entities.Subject;
 import org.compedia.articles.enums.ArticleComplexity;
 import org.compedia.articles.generator.IdGenerator;
 import org.compedia.articles.generator.enums.CHARACTERS;
@@ -46,7 +45,6 @@ public class ArticleService {
     private final ArticleRepository articleRepository;
     private final ArticleRatingRepository ratingRepository;
     private final ArticleCacheService articleCacheService;
-    private final SubjectService subjectService;
     private final AuthenticationService authenticationService;
     private final ScienceArtService scienceArtService;
 
@@ -64,9 +62,6 @@ public class ArticleService {
      * @param ascending        (Optional) Whether to sort in ascending order (true) or descending order (false);
      *                         if sortBy is provided but ascending is null, defaults to true;
      *                         if sortBy is not provided, this parameter is ignored
-     * @param subjectFilter    (Optional) A filter to include only content associated with a specific subject
-     *                         name (case-sensitive, must correspond to an existing subject name;
-     *                         if not provided or blank, no filtering by subject will be applied)
      * @param complexityFilter (Optional) A filter to include only content with a specific complexity level
      *                         (must be a valid complexity value; if not provided or blank,
      *                         no filtering by complexity will be applied)
@@ -83,7 +78,6 @@ public class ArticleService {
         int size,
         String sortBy,
         Boolean ascending,
-        String subjectFilter,
         @ValidComplexity(allowNull = true, allowBlank = true)
         String complexityFilter
     ) throws IllegalArgumentCustomException {
@@ -94,15 +88,9 @@ public class ArticleService {
         } else {
             complexity = null;
         }
-        Subject subject;
-        if (subjectFilter == null || subjectFilter.isBlank())
-            subject = null;
-        else
-            subject = subjectService.getSubjectByName(subjectFilter);
-
         List<Article> articles = articleCacheService.getAllArticles();
 
-        articles = this.filterArticlesByFilters(articles, search, subject, complexity);
+        articles = this.filterArticlesByFilters(articles, search, complexity);
         articles = this.sortArticles(articles, sortBy, ascending);
 
         return ArticlesMapper.toPagedArticlesDTO(ArticlesMapper.toPage(articles, page, size));
@@ -115,21 +103,19 @@ public class ArticleService {
      * @param articles   The list of articles to filter
      * @param search     (Optional) A search string to filter by title, content, or tags (case-insensitive);
      *                   if null or blank, no search filtering is applied
-     * @param subject    (Optional) A subject to filter by; if null, no subject filtering is applied
      * @param complexity (Optional) A complexity level to filter by; if null, no complexity filtering is applied
      * @return A filtered list of articles matching all provided criteria
      */
-    private List<Article> filterArticlesByFilters(List<Article> articles, String search, Subject subject, ArticleComplexity complexity) {
+    private List<Article> filterArticlesByFilters(List<Article> articles, String search, ArticleComplexity complexity) {
         return articles.stream()
             .filter(article -> {
                 boolean matchesSearch = search == null || search.isBlank() ||
                     article.getTitle().toLowerCase().contains(search.toLowerCase()) ||
                     article.getContent().toLowerCase().contains(search.toLowerCase()) ||
                     article.getTags().contains(search.toLowerCase());
-                boolean matchesSubject = subject == null || article.getSubject().equals(subject);
                 boolean matchesComplexity = complexity == null || article.getComplexity() == complexity;
 
-                return matchesSearch && matchesSubject && matchesComplexity;
+                return matchesSearch && matchesComplexity;
             }).toList();
     }
 
@@ -165,7 +151,6 @@ public class ArticleService {
      * @param title      The title of the article (must be non-null and non-blank)
      * @param content    The content of the article (must be non-null and non-blank)
      * @param authorId   The ID of the author creating the article (must be non-null and non-blank, and must correspond to an existing user)
-     * @param subjectId  The ID of the subject associated with the article (must correspond to an existing subject)
      * @param complexity The complexity level of the article (must be a valid complexity value)
      * @return The generated unique ID of the newly created article
      */
@@ -174,13 +159,11 @@ public class ArticleService {
         @NotBlank String title,
         @NotBlank String content,
         @NotBlank String authorId,
-        int subjectId,
         @ValidComplexity String complexity,
         List<String> tags,
         List<String> references
     ) {
         User user = authenticationService.getUserByUuid(authorId);
-        Subject subject = subjectService.getSubjectById(subjectId);
         String generatedId = generateUniqueArticleId();
         ArticleComplexity complexityValue = ArticleComplexity.valueOf(complexity.toUpperCase());
 
@@ -201,7 +184,6 @@ public class ArticleService {
             .setDatePosted(LocalDateTime.now())
             .setAuthor(user)
             .setComplexity(complexityValue)
-            .setSubject(subject)
             .setTags(tags)
             .setReferences(scientificArticlesReferences);
 

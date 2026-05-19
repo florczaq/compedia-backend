@@ -3,11 +3,9 @@ package org.compedia.articles.services;
 import org.compedia.articles.dto.PagedArticlesDTO;
 import org.compedia.articles.cache.ArticleCacheService;
 import org.compedia.articles.entities.Article;
-import org.compedia.articles.entities.Subject;
 import org.compedia.articles.enums.ArticleComplexity;
 import org.compedia.articles.repositories.ArticleRatingRepository;
 import org.compedia.articles.repositories.ArticleRepository;
-import org.compedia.articles.repositories.SubjectRepository;
 import org.compedia.exception.article.IllegalArgumentCustomException;
 import org.compedia.exception.general.EntityNotFoundException;
 import org.compedia.exception.general.ForbiddenOperationException;
@@ -48,17 +46,17 @@ class ArticleServiceCacheTest {
     private ArticleRatingRepository ratingRepository;
 
     @Autowired
-    private SubjectRepository subjectRepository;
-
-    @Autowired
     private CacheManager cacheManager;
 
     @Autowired
     private ArticleService articleService;
 
+    @Autowired
+    private AuthenticationService authenticationService;
+
     @BeforeEach
     void setUp() {
-        reset(articleRepository, ratingRepository, subjectRepository);
+        reset(articleRepository, ratingRepository);
 
         Cache allArticlesCache = cacheManager.getCache("all_articles");
         Cache articleCache = cacheManager.getCache("article");
@@ -78,7 +76,7 @@ class ArticleServiceCacheTest {
         when(articleRepository.findAll()).thenReturn(mockArticles);
 
         //when
-        PagedArticlesDTO result = articleService.getAllArticles(null, 0, 10, "id", true, null, null);
+        PagedArticlesDTO result = articleService.getAllArticles(null, 0, 10, "id", true, null);
 
         //then
         assertNotNull(result);
@@ -94,9 +92,9 @@ class ArticleServiceCacheTest {
         when(articleRepository.findAll()).thenReturn(mockArticles);
 
         //when
-        articleService.getAllArticles(null, 0, 10, "id", true, null, null);
-        articleService.getAllArticles(null, 0, 10, "id", true, null, null);
-        articleService.getAllArticles(null, 0, 10, "id", true, null, null);
+        articleService.getAllArticles(null, 0, 10, "id", true, null);
+        articleService.getAllArticles(null, 0, 10, "id", true, null);
+        articleService.getAllArticles(null, 0, 10, "id", true, null);
 
         //then
         // findAll called once — subsequent calls served from all_articles cache
@@ -111,8 +109,8 @@ class ArticleServiceCacheTest {
         when(articleRepository.findAll()).thenReturn(mockArticles);
 
         //when
-        articleService.getAllArticles(null, 0, 1, "id", true, null, null);
-        articleService.getAllArticles(null, 1, 1, "id", true, null, null);
+        articleService.getAllArticles(null, 0, 1, "id", true, null);
+        articleService.getAllArticles(null, 1, 1, "id", true, null);
 
         //then
         verify(articleRepository, times(1)).findAll();
@@ -126,8 +124,8 @@ class ArticleServiceCacheTest {
         when(articleRepository.findAll()).thenReturn(mockArticles);
 
         //when
-        articleService.getAllArticles(null, 0, 10, "id", true, null, null);
-        articleService.getAllArticles(null, 0, 20, "id", true, null, null);
+        articleService.getAllArticles(null, 0, 10, "id", true, null);
+        articleService.getAllArticles(null, 0, 20, "id", true, null);
 
         //then
         verify(articleRepository, times(1)).findAll();
@@ -141,8 +139,8 @@ class ArticleServiceCacheTest {
         when(articleRepository.findAll()).thenReturn(mockArticles);
 
         //when
-        articleService.getAllArticles(null, 0, 10, "id", true, null, null);
-        articleService.getAllArticles(null, 0, 10, "title", true, null, null);
+        articleService.getAllArticles(null, 0, 10, "id", true, null);
+        articleService.getAllArticles(null, 0, 10, "title", true, null);
 
         //then
         verify(articleRepository, times(1)).findAll();
@@ -156,8 +154,8 @@ class ArticleServiceCacheTest {
         when(articleRepository.findAll()).thenReturn(mockArticles);
 
         //when
-        articleService.getAllArticles(null, 0, 10, "id", true, null, null);
-        articleService.getAllArticles(null, 0, 10, "id", false, null, null);
+        articleService.getAllArticles(null, 0, 10, "id", true, null);
+        articleService.getAllArticles(null, 0, 10, "id", false, null);
 
         //then
         verify(articleRepository, times(1)).findAll();
@@ -217,22 +215,20 @@ class ArticleServiceCacheTest {
         throws IllegalArgumentCustomException {
         //given
         User mockUser = mock(User.class);
-        Subject mockSubject = mock(Subject.class);
 
         when(mockUser.getId()).thenReturn("user123");
-        when(mockSubject.getId()).thenReturn(1);
-        when(subjectRepository.findById(1)).thenReturn(Optional.of(mockSubject));
+        when(authenticationService.getUserByUuid("user123")).thenReturn(mockUser);
         when(articleRepository.existsArticleById(anyString())).thenReturn(false);
         when(articleRepository.save(any(Article.class))).thenReturn(createTestArticle("new123"));
         when(articleRepository.findAll()).thenReturn(List.of(createTestArticle("abc123")));
 
-        articleService.getAllArticles(null, 0, 10, "id", true, null, null);
+        articleService.getAllArticles(null, 0, 10, "id", true, null);
         Cache allArticlesCache = cacheManager.getCache("all_articles");
         assertNotNull(allArticlesCache);
         assertNotNull(allArticlesCache.get("all"));
 
         //when
-        articleService.addArticle("New Title", "New Content", "user123", 1, "SIMPLE", null, List.of());
+        articleService.addArticle("New Title", "New Content", "user123", "SIMPLE", null, List.of());
 
         //then
         assertNull(allArticlesCache.get("all"));
@@ -249,7 +245,7 @@ class ArticleServiceCacheTest {
         when(articleRepository.findAll()).thenReturn(List.of(mockArticle));
 
         articleService.getArticleById("abc123");
-        articleService.getAllArticles(null, 0, 10, "id", true, null, null);
+        articleService.getAllArticles(null, 0, 10, "id", true, null);
 
         Cache articleCache = cacheManager.getCache("article");
         Cache allArticlesCache = cacheManager.getCache("all_articles");
@@ -298,7 +294,7 @@ class ArticleServiceCacheTest {
         when(articleRepository.findAll()).thenReturn(List.of(mockArticle));
 
         articleService.getArticleById("abc123");
-        articleService.getAllArticles(null, 0, 10, "id", true, null, null);
+        articleService.getAllArticles(null, 0, 10, "id", true, null);
 
         Cache articleCache = cacheManager.getCache("article");
         Cache allArticlesCache = cacheManager.getCache("all_articles");
@@ -345,7 +341,7 @@ class ArticleServiceCacheTest {
         when(articleRepository.findAll()).thenReturn(List.of(createTestArticle("abc123")));
 
         //when
-        articleService.getAllArticles(null, 0, 10, "id", true, null, null);
+        articleService.getAllArticles(null, 0, 10, "id", true, null);
 
         //then
         Cache cache = cacheManager.getCache("all_articles");
@@ -362,7 +358,6 @@ class ArticleServiceCacheTest {
         article.setComplexity(ArticleComplexity.SIMPLE);
         User author = new User(REQUESTER_USER_ID, "Test Author", "author@test.com", "pass", null);
         article.setAuthor(author);
-        article.setSubject(new Subject());
         return article;
     }
 
@@ -392,16 +387,6 @@ class ArticleServiceCacheTest {
         }
 
         @Bean
-        public SubjectRepository subjectRepository() {
-            return mock(SubjectRepository.class);
-        }
-
-        @Bean
-        SubjectService subjectService(SubjectRepository subjectRepository) {
-            return new SubjectService(subjectRepository);
-        }
-
-        @Bean
         public ArticleCacheService articleCacheService(ArticleRepository articleRepository) {
             return new ArticleCacheService(articleRepository);
         }
@@ -421,7 +406,6 @@ class ArticleServiceCacheTest {
             ArticleRepository articleRepository,
             ArticleRatingRepository ratingRepository,
             ArticleCacheService articleCacheService,
-            SubjectService subjectService,
             ScienceArtService scienceArtService,
             AuthenticationService authenticationService
         ) {
@@ -429,7 +413,6 @@ class ArticleServiceCacheTest {
                 articleRepository,
                 ratingRepository,
                 articleCacheService,
-                subjectService,
                 authenticationService,
                 scienceArtService
             );
