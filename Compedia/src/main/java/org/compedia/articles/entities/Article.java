@@ -75,11 +75,13 @@ public class Article {
         joinColumns = @JoinColumn(name = "article_id", referencedColumnName = "id"),
         inverseJoinColumns = @JoinColumn(name = "reference_id", referencedColumnName = "doi")
     )
-    public List<ScientificArticle> references;
+    private List<ScientificArticle> references;
 
     public Article setTags(List<String> tags) {
         if (tags == null || tags.isEmpty())
             this.tags = new ArrayList<>();
+        else
+            this.tags = tags;
         return this;
     }
 

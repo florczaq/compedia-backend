@@ -35,4 +35,13 @@ public class ScientificArticle {
     @Column(unique = true)
     String url;
 
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+        name = "science_article_references",
+        schema = "articles_schema",
+        joinColumns = @JoinColumn(name = "doi"),
+        inverseJoinColumns = @JoinColumn(name = "reference_doi")
+    )
+    List<ScientificArticle> references;
+
 }

@@ -264,7 +264,7 @@ public class ArticleService {
             throw new ForbiddenOperationException("Only the article author can edit this article");
         }
 
-        updateArticleFields(article, title, content, complexity.toUpperCase(), references);
+        updateArticleFields(article, title, content, complexity != null ? complexity.toUpperCase() : null, references);
 
         articleCacheService.evictAllArticles();
         return articleRepository.save(article);

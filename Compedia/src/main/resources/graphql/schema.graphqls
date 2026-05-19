@@ -89,6 +89,7 @@ type ScienceArtMetadata {
     authors: [String!]!
     description: String
     url: String!
+    references: [ScienceArtMetadata]
 }
 
 type User {

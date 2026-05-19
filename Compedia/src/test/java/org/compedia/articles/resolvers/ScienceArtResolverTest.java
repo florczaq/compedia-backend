@@ -28,13 +28,13 @@ class ScienceArtResolverTest {
     @DisplayName("Should return DOI metadata from the service")
     @Test
     void scienceArticleMetadataReturnsMetadataFromService() throws IllegalArgumentCustomException {
-        ScientificArticle metadata = new ScientificArticle(
-            "10.1000/example",
-            "Sample title",
-            "Sample abstract",
-            List.of("Alice", "Bob"),
-            "SomeUrl"
-        );
+        ScientificArticle metadata = new ScientificArticle()
+            .setDoi("10.1000/example")
+            .setTitle("Sample title")
+            .setDescription("Sample abstract")
+            .setAuthors(List.of("Alice", "Bob"))
+            .setUrl("SomeUrl");
+
         when(scienceArtService.getDOIMetadata("10.1000/example")).thenReturn(metadata);
 
         ScientificArticle result = resolver.scienceArticleMetadata("10.1000/example");
@@ -47,7 +47,12 @@ class ScienceArtResolverTest {
     @DisplayName("Should pass null DOI to the service without altering it")
     @Test
     void doiMetadataDelegatesNullScienceArticleToService() throws IllegalArgumentCustomException {
-        ScientificArticle metadata = new ScientificArticle(null, "Title", "Description", List.of(), "SomeUrl");
+        ScientificArticle metadata = new ScientificArticle()
+            .setDoi(null)
+            .setTitle("Title")
+            .setDescription("Description")
+            .setAuthors(List.of())
+            .setUrl("SomeUrl");
         when(scienceArtService.getDOIMetadata(null)).thenReturn(metadata);
 
         ScientificArticle result = resolver.scienceArticleMetadata(null);
