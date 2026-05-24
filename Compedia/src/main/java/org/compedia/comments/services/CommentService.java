@@ -15,7 +15,8 @@ import org.compedia.common.exceptions.article.IllegalArgumentCustomException;
 import org.compedia.common.exceptions.general.EntityNotFoundException;
 import org.compedia.common.exceptions.general.ForbiddenOperationException;
 import org.compedia.common.exceptions.general.MissingArgumentException;
-import org.compedia.security.authentication.repositories.UserRepository;
+import org.compedia.users.repositories.UserRepository;
+import org.compedia.users.entities.User;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
@@ -223,7 +224,7 @@ public class CommentService {
         }
     }
     
-    private org.compedia.security.authentication.entities.User findUserById (String userId)
+    private User findUserById (String userId)
       throws EntityNotFoundException {
         return userRepository
           .findById(userId)

@@ -4,7 +4,7 @@ import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import org.compedia.security.authentication.entities.User;
+import org.compedia.users.entities.User;
 
 @Getter
 @Entity

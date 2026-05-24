@@ -3,7 +3,7 @@ package org.compedia.comments.entities;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import org.compedia.security.authentication.entities.User;
+import org.compedia.users.entities.User;
 
 @Entity
 @Table(name = "comments_ratings", schema = "articles_schema")

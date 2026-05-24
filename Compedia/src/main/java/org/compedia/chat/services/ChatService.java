@@ -4,8 +4,8 @@ import lombok.RequiredArgsConstructor;
 import org.compedia.chat.dto.ChatSessionInfo;
 import org.compedia.chat.dto.MessageDTO;
 import org.compedia.chat.repositories.ChatMessageRepository;
-import org.compedia.security.authentication.entities.User;
-import org.compedia.security.authentication.repositories.UserRepository;
+import org.compedia.users.entities.User;
+import org.compedia.users.repositories.UserRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.List;

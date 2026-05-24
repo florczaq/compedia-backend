@@ -9,7 +9,7 @@ import org.compedia.common.exceptions.article.IllegalArgumentCustomException;
 import org.compedia.common.exceptions.general.EntityNotFoundException;
 import org.compedia.common.exceptions.general.ForbiddenOperationException;
 import org.compedia.scienceArticles.services.ScienceArtService;
-import org.compedia.security.authentication.entities.User;
+import org.compedia.users.entities.User;
 import org.compedia.security.authentication.services.AuthenticationService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
