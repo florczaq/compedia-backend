@@ -1,9 +1,10 @@
 package org.compedia.articles.services;
 
-import org.compedia.articles.dto.ScientificArticlesGraph;
-import org.compedia.articles.entities.ScientificArticle;
-import org.compedia.articles.repositories.ScienceArtRepository;
-import org.compedia.exception.article.IllegalArgumentCustomException;
+import org.compedia.scienceArticles.dto.ScientificArticlesGraph;
+import org.compedia.scienceArticles.entities.ScientificArticle;
+import org.compedia.scienceArticles.repositories.ScienceArtRepository;
+import org.compedia.common.exceptions.article.IllegalArgumentCustomException;
+import org.compedia.scienceArticles.services.ScienceArtService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

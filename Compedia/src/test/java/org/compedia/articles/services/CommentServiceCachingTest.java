@@ -1,14 +1,15 @@
 package org.compedia.articles.services;
 
-import org.compedia.articles.dto.PagedCommentsDTO;
+import org.compedia.comments.dto.PagedCommentsDTO;
 import org.compedia.articles.entities.Article;
-import org.compedia.articles.entities.Comment;
-import org.compedia.articles.repositories.CommentRatingRepository;
-import org.compedia.articles.repositories.CommentRepository;
-import org.compedia.exception.article.IllegalArgumentCustomException;
-import org.compedia.exception.general.EntityNotFoundException;
-import org.compedia.exception.general.ForbiddenOperationException;
-import org.compedia.exception.general.MissingArgumentException;
+import org.compedia.comments.entities.Comment;
+import org.compedia.comments.repositories.CommentRatingRepository;
+import org.compedia.comments.repositories.CommentRepository;
+import org.compedia.comments.services.CommentService;
+import org.compedia.common.exceptions.article.IllegalArgumentCustomException;
+import org.compedia.common.exceptions.general.EntityNotFoundException;
+import org.compedia.common.exceptions.general.ForbiddenOperationException;
+import org.compedia.common.exceptions.general.MissingArgumentException;
 import org.compedia.security.authentication.entities.User;
 import org.compedia.security.authentication.repositories.UserRepository;
 import org.junit.jupiter.api.BeforeEach;

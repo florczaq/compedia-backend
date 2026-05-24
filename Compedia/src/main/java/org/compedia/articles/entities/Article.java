@@ -7,6 +7,9 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.Accessors;
 import org.compedia.articles.enums.ArticleComplexity;
+import org.compedia.assets.entities.AssetMetadata;
+import org.compedia.comments.entities.Comment;
+import org.compedia.scienceArticles.entities.ScientificArticle;
 import org.compedia.security.authentication.entities.User;
 
 import java.time.LocalDateTime;

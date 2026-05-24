@@ -1,7 +1,7 @@
 package org.compedia.global.rateLimiter;
 
-import org.compedia.exception.article.IllegalArgumentCustomException;
-import org.compedia.exception.general.TokenLimitExceededException;
+import org.compedia.common.exceptions.article.IllegalArgumentCustomException;
+import org.compedia.common.exceptions.general.TokenLimitExceededException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

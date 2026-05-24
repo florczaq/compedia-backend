@@ -1,14 +1,14 @@
 package org.compedia.articles.services;
 
 import org.compedia.articles.dto.PagedArticlesDTO;
-import org.compedia.articles.cache.ArticleCacheService;
 import org.compedia.articles.entities.Article;
 import org.compedia.articles.enums.ArticleComplexity;
 import org.compedia.articles.repositories.ArticleRatingRepository;
 import org.compedia.articles.repositories.ArticleRepository;
-import org.compedia.exception.article.IllegalArgumentCustomException;
-import org.compedia.exception.general.EntityNotFoundException;
-import org.compedia.exception.general.ForbiddenOperationException;
+import org.compedia.common.exceptions.article.IllegalArgumentCustomException;
+import org.compedia.common.exceptions.general.EntityNotFoundException;
+import org.compedia.common.exceptions.general.ForbiddenOperationException;
+import org.compedia.scienceArticles.services.ScienceArtService;
 import org.compedia.security.authentication.entities.User;
 import org.compedia.security.authentication.services.AuthenticationService;
 import org.junit.jupiter.api.BeforeEach;

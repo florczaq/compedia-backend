@@ -1,7 +1,8 @@
 package org.compedia.articles.cache.expiration.cron;
 
-import org.compedia.articles.cache.expiration.ExpirableCache;
-import org.compedia.articles.cache.expiration.annotations.EvictExpiredEntries;
+import org.compedia.common.cache.expiration.ExpirableCache;
+import org.compedia.common.cache.expiration.annotations.EvictExpiredEntries;
+import org.compedia.common.cache.expiration.cron.EvictionScheduler;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.ApplicationContext;
 

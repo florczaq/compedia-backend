@@ -1,6 +1,7 @@
 package org.compedia.articles.controllers;
 
-import org.compedia.articles.services.AssetsService;
+import org.compedia.assets.services.AssetsService;
+import org.compedia.assets.controllers.AssetsController;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

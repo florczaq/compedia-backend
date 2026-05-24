@@ -1,9 +1,10 @@
 package org.compedia.articles.resolvers;
 
-import org.compedia.articles.dto.PagedCommentsDTO;
-import org.compedia.articles.dto.RatingDTO;
-import org.compedia.articles.entities.Comment;
-import org.compedia.articles.services.CommentService;
+import org.compedia.comments.dto.PagedCommentsDTO;
+import org.compedia.common.dto.RatingDTO;
+import org.compedia.comments.entities.Comment;
+import org.compedia.comments.services.CommentService;
+import org.compedia.comments.resolvers.CommentResolver;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
