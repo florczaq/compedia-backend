@@ -2,6 +2,8 @@ package org.compedia.articles.cache;
 
 import org.compedia.articles.entities.Article;
 import org.compedia.articles.enums.ArticleComplexity;
+import org.compedia.common.cache.LRUCache;
+import org.compedia.common.cache.LRUCacheManager;
 import org.compedia.security.authentication.entities.User;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

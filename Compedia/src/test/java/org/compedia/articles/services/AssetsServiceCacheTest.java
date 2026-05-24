@@ -1,7 +1,8 @@
 package org.compedia.articles.services;
 
-import org.compedia.articles.repositories.ArticleAssetRepository;
+import org.compedia.assets.repositories.ArticleAssetRepository;
 import org.compedia.articles.repositories.ArticleRepository;
+import org.compedia.assets.services.AssetsService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

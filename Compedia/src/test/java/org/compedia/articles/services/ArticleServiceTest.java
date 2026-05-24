@@ -1,13 +1,16 @@
 package org.compedia.articles.services;
 
 import org.compedia.articles.dto.PagedArticlesDTO;
-import org.compedia.articles.dto.PagedCommentsDTO;
-import org.compedia.articles.dto.RatingDTO;
-import org.compedia.articles.cache.ArticleCacheService;
+import org.compedia.comments.dto.PagedCommentsDTO;
+import org.compedia.common.dto.RatingDTO;
 import org.compedia.articles.entities.Article;
-import org.compedia.articles.entities.Comment;
+import org.compedia.comments.entities.Comment;
 import org.compedia.articles.repositories.*;
-import org.compedia.exception.article.IllegalArgumentCustomException;
+import org.compedia.comments.repositories.CommentRatingRepository;
+import org.compedia.comments.repositories.CommentRepository;
+import org.compedia.comments.services.CommentService;
+import org.compedia.common.exceptions.article.IllegalArgumentCustomException;
+import org.compedia.scienceArticles.services.ScienceArtService;
 import org.compedia.security.authentication.repositories.UserRepository;
 import org.compedia.security.authentication.services.AuthenticationService;
 import org.junit.jupiter.api.BeforeEach;

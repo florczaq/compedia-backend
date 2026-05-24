@@ -1,5 +1,6 @@
 package org.compedia.articles.cache;
 
+import org.compedia.common.cache.LRUCache;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.cache.Cache;

@@ -1,8 +1,9 @@
 package org.compedia.articles.resolvers;
 
-import org.compedia.articles.entities.ScientificArticle;
-import org.compedia.articles.services.ScienceArtService;
-import org.compedia.exception.article.IllegalArgumentCustomException;
+import org.compedia.scienceArticles.entities.ScientificArticle;
+import org.compedia.scienceArticles.resolvers.ScienceArtResolver;
+import org.compedia.scienceArticles.services.ScienceArtService;
+import org.compedia.common.exceptions.article.IllegalArgumentCustomException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

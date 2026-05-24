@@ -1,8 +1,9 @@
 package org.compedia.articles.validators;
 
 import jakarta.validation.ConstraintValidatorContext;
+import org.compedia.common.annotations.validators.ArticleValidator;
 import org.compedia.articles.repositories.ArticleRepository;
-import org.compedia.exception.general.EntityNotFoundException;
+import org.compedia.common.exceptions.general.EntityNotFoundException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -14,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
-public class ArticleValidatorTest {
+class ArticleValidatorTest {
 
     @Mock
     private ArticleRepository articleRepository;
