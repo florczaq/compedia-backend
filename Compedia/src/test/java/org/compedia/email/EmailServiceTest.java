@@ -2,7 +2,7 @@ package org.compedia.email;
 
 import io.github.cdimascio.dotenv.Dotenv;
 import org.compedia.email.services.EmailService;
-import org.compedia.email.services.utils.MailMessages;
+import org.compedia.email.utils.utils.MailMessages;
 import org.junit.jupiter.api.Test;
 import org.springframework.mail.javamail.JavaMailSenderImpl;
 import org.springframework.test.context.ActiveProfiles;
