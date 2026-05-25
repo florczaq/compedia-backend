@@ -25,6 +25,10 @@ type Query {
     chatHistory(sessionId: String!): [Message!]!
     allChatSessions: [String!]!
 
+    #=== User Management ===
+    requestUsersEmailChange: Boolean
+    requestUsersPasswordChange: Boolean
+
     #=== OTHER ===
     scienceArticleMetadata(doi: String!): ScienceArtMetadata!
 }
@@ -65,6 +69,10 @@ type Mutation {
 
     #=== ASSETS ===
     uploadAssetMetadata(id: String!, name: String!, articleId: String!): String
+
+    #=== User Management ===
+    changeUsersName(name:String!): User
+
 }
 
 #=== CHAT ===

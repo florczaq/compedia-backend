@@ -35,8 +35,8 @@ public class User {
     private Role role;
 
     @Transient
-    public UserDTO toDTO(){
-        return new UserDTO(this.name, this.email);
+    public UserDTO toDTO() {
+        return new UserDTO(id, name, email, role.name());
     }
 
 }
