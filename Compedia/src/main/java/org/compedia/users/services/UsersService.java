@@ -89,8 +89,12 @@ public class UsersService {
         }
     }
 
-    private User getUser(Authentication authentication) {
-        return userRepository.findById(authentication.getName())
+    public User getUser(Authentication authentication) {
+        return this.getUser(authentication.getName());
+    }
+
+    public User getUser(String id) {
+        return userRepository.findById(id)
             .orElseThrow(() -> new EntityNotFoundException("User not found"));
     }
 

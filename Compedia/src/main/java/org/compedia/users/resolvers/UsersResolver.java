@@ -35,4 +35,16 @@ public class UsersResolver {
         return true;
     }
 
+
+    @QueryMapping
+    @PreAuthorize("isAuthenticated()")
+    public UserDTO getCurrentUser(Authentication authentication) {
+        return usersService.getUser(authentication).toDTO();
+    }
+
+    @QueryMapping
+    public UserDTO getUserById(@Argument String id) {
+        return usersService.getUser(id).toDTO();
+    }
+
 }

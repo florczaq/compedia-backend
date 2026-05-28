@@ -28,7 +28,8 @@ type Query {
     #=== User Management ===
     requestUsersEmailChange: Boolean
     requestUsersPasswordChange: Boolean
-
+    getCurrentUser: User!
+    getUserById(id: String!): User!
     #=== OTHER ===
     scienceArticleMetadata(doi: String!): ScienceArtMetadata!
 }
