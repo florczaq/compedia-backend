@@ -3,6 +3,7 @@ package org.compedia.users.services;
 import jakarta.mail.MessagingException;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
+import org.compedia.common.exceptions.custom.IllegalArgumentCustomException;
 import org.compedia.common.exceptions.custom.UnsuccessfulOperationException;
 import org.compedia.common.generator.IdGenerator;
 import org.compedia.common.generator.enums.CHARACTERS;
@@ -17,6 +18,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
 import java.time.temporal.ChronoUnit;
+import java.util.function.Consumer;
 
 @Service
 @RequiredArgsConstructor
@@ -28,11 +30,15 @@ public class UsersService {
     @Value("${user.actions.request.ttl}")
     private int requestTTL;
 
-    @Value("${user.action.password.base-url}")
-    private String passwordChangeBaseUrl;
+    @Value("${user.action.password.urlpath}")
+    private String passwordChangeUrlPath;
 
-    @Value("${user.action.email.base-url}")
-    private String emailChangeBaseUrl;
+    @Value("${user.action.email.urlpath}")
+    private String emailChangeUrlPath;
+
+    @Value("${frontend.base-url}")
+    private String frontendUrl;
+
 
     public User changeUsersName(String name, Authentication authentication) {
         User user = getUser(authentication);
@@ -46,7 +52,7 @@ public class UsersService {
         this.sendUserActionRequest(
             user,
             "CHANGE_EMAIL",
-            emailChangeBaseUrl,
+            frontendUrl + emailChangeUrlPath,
             "Change email request",
             MailMessages.changeEmail(user.getName(), "%s")
         );
@@ -58,7 +64,7 @@ public class UsersService {
         this.sendUserActionRequest(
             user,
             "CHANGE_PASSWORD",
-            passwordChangeBaseUrl,
+            frontendUrl + passwordChangeUrlPath,
             "Password change request",
             MailMessages.changePassword(user.getName(), "%s")
         );
@@ -67,7 +73,7 @@ public class UsersService {
     private void sendUserActionRequest(
         User user,
         String type,
-        String baseUrl,
+        String url,
         String subject,
         String emailTemplateWithPlaceholder
     ) throws UnsuccessfulOperationException {
@@ -79,7 +85,7 @@ public class UsersService {
                 .setExpirationDate(java.time.LocalDateTime.now().plus(requestTTL, ChronoUnit.MILLIS))
         ).getId();
 
-        String finalUrl = baseUrl + "/" + requestId;
+        String finalUrl = url + "/" + requestId;
         String emailBody = emailTemplateWithPlaceholder.formatted(finalUrl);
 
         try {
@@ -89,6 +95,14 @@ public class UsersService {
         }
     }
 
+    public UserActionRequest getActionDetails(String actionId) {
+        var action = userActionRequestRepository.findById(actionId).orElseThrow(() -> new EntityNotFoundException("Invalid action id. Request doesn't exist"));
+        if (action.notExpired()) {
+            throw new EntityNotFoundException("Request has expired");
+        }
+        return action;
+    }
+
     public User getUser(Authentication authentication) {
         return this.getUser(authentication.getName());
     }
@@ -96,6 +110,45 @@ public class UsersService {
     public User getUser(String id) {
         return userRepository.findById(id)
             .orElseThrow(() -> new EntityNotFoundException("User not found"));
+    }
+
+    public User changeUsersPassword(String password, String actionId) throws IllegalArgumentCustomException {
+        validateNotEmpty(password, "Password");
+        return applyUserAction(actionId, "CHANGE_PASSWORD", user -> user.setPassword(password));
+    }
+
+    public User changeUsersEmail(String email, String code) throws IllegalArgumentCustomException {
+        validateNotEmpty(email, "Email");
+        return applyUserAction(code, "CHANGE_EMAIL", user -> user.setEmail(email));
+    }
+
+    private void validateNotEmpty(String value, String fieldName) throws IllegalArgumentCustomException {
+        if (value == null || value.isEmpty()) {
+            throw new IllegalArgumentCustomException(fieldName + " cannot be empty.");
+        }
+    }
+
+    private User applyUserAction(
+        String actionId,
+        String expectedType,
+        Consumer<User> updateMethod
+    ) throws IllegalArgumentCustomException {
+
+        var action = userActionRequestRepository
+            .findById(actionId)
+            .orElseThrow(() -> new EntityNotFoundException("Invalid action id. Request doesn't exist"));
+
+        if (!expectedType.equals(action.getType())) {
+            throw new IllegalArgumentCustomException("Invalid action id. Request type mismatch");
+        }
+
+        var user = userRepository
+            .findById(action.getUser().getId())
+            .orElseThrow(() -> new EntityNotFoundException("User not found"));
+
+        updateMethod.accept(user);
+        userActionRequestRepository.delete(action);
+        return userRepository.save(user);
     }
 
 
