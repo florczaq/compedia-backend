@@ -7,6 +7,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.Accessors;
+import org.compedia.users.dto.UserActionRequestDTO;
 
 import java.time.LocalDateTime;
 
@@ -34,6 +35,14 @@ public class UserActionRequest {
     @Transient
     public boolean notExpired() {
         return expirationDate.isBefore(LocalDateTime.now());
+    }
+
+    @Transient
+    public UserActionRequestDTO toDTO() {
+        return new UserActionRequestDTO(
+            id,
+            type
+        );
     }
 
 }

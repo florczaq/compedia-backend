@@ -30,11 +30,11 @@ type Query {
     requestUsersPasswordChange: Boolean
     getCurrentUser: User!
     getUserById(id: String!): User!
+    getActionDetails(actionId: String!): UserActionRequest!
+
     #=== OTHER ===
     scienceArticleMetadata(doi: String!): ScienceArtMetadata!
 }
-
-#=== DATA TYPES ===
 
 #=== MUTATIONS ===
 type Mutation {
@@ -73,7 +73,8 @@ type Mutation {
 
     #=== User Management ===
     changeUsersName(name:String!): User
-
+    changeUsersEmail(email:String!, actionId: String!): User
+    changeUsersPassword(password: String!, actionId: String!): User
 }
 
 #=== CHAT ===
@@ -84,6 +85,11 @@ type ChatSessionInfo {
 
 
 #=== CORE ENTITIES ===
+
+type UserActionRequest{
+    actionId: String!
+    type: String!
+}
 
 type ScienceArtMetadata {
     doi: String!

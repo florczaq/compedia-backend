@@ -1,7 +1,9 @@
 package org.compedia.users.resolvers;
 
 import lombok.RequiredArgsConstructor;
+import org.compedia.common.exceptions.custom.IllegalArgumentCustomException;
 import org.compedia.common.exceptions.custom.UnsuccessfulOperationException;
+import org.compedia.users.dto.UserActionRequestDTO;
 import org.compedia.users.dto.UserDTO;
 import org.compedia.users.services.UsersService;
 import org.springframework.graphql.data.method.annotation.Argument;
@@ -22,6 +24,16 @@ public class UsersResolver {
         return usersService.changeUsersName(name, authentication).toDTO();
     }
 
+    @MutationMapping
+    public UserDTO changeUsersPassword(@Argument String password, @Argument String actionId) throws IllegalArgumentCustomException {
+        return usersService.changeUsersPassword(password, actionId).toDTO();
+    }
+
+    @MutationMapping
+    public UserDTO changeUsersEmail(@Argument String email, @Argument String actionId) throws IllegalArgumentCustomException {
+        return usersService.changeUsersEmail(email, actionId).toDTO();
+    }
+
     @QueryMapping
     @PreAuthorize("isAuthenticated()")
     public boolean requestUsersEmailChange(Authentication authentication) throws UnsuccessfulOperationException {
@@ -30,11 +42,15 @@ public class UsersResolver {
     }
 
     @QueryMapping
+    public UserActionRequestDTO getActionDetails(@Argument String actionId){
+        return usersService.getActionDetails(actionId).toDTO();
+    }
+
+    @QueryMapping
     public boolean requestUsersPasswordChange(String email) throws UnsuccessfulOperationException {
         usersService.requestUsersPasswordChange(email);
         return true;
     }
-
 
     @QueryMapping
     @PreAuthorize("isAuthenticated()")
