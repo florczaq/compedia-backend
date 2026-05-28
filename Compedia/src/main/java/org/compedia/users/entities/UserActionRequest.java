@@ -8,8 +8,12 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.Accessors;
 import org.compedia.users.dto.UserActionRequestDTO;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.Map;
 
 @Entity
 @Table(name = "user_actions_requests", schema = "articles_schema")
@@ -32,9 +36,19 @@ public class UserActionRequest {
 
     LocalDateTime expirationDate;
 
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "data", columnDefinition = "jsonb")
+    Map<String, String> data = new HashMap<>();
+
     @Transient
     public boolean notExpired() {
-        return expirationDate.isBefore(LocalDateTime.now());
+        return expirationDate.isAfter(LocalDateTime.now());
+    }
+
+    @Transient
+    public UserActionRequest addData(String key, String value) {
+        data.put(key, value);
+        return this;
     }
 
     @Transient

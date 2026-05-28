@@ -36,14 +36,9 @@ public class UsersResolver {
 
     @QueryMapping
     @PreAuthorize("isAuthenticated()")
-    public boolean requestUsersEmailChange(Authentication authentication) throws UnsuccessfulOperationException {
-        usersService.requestUsersEmailChange(authentication);
+    public boolean requestUsersEmailChange(@Argument String email, Authentication authentication) throws UnsuccessfulOperationException {
+        usersService.requestUsersEmailChange(email, authentication);
         return true;
-    }
-
-    @QueryMapping
-    public UserActionRequestDTO getActionDetails(@Argument String actionId){
-        return usersService.getActionDetails(actionId).toDTO();
     }
 
     @QueryMapping
@@ -51,6 +46,13 @@ public class UsersResolver {
         usersService.requestUsersPasswordChange(email);
         return true;
     }
+
+
+    @QueryMapping
+    public UserActionRequestDTO getActionDetails(@Argument String actionId) {
+        return usersService.getActionDetails(actionId).toDTO();
+    }
+
 
     @QueryMapping
     @PreAuthorize("isAuthenticated()")
