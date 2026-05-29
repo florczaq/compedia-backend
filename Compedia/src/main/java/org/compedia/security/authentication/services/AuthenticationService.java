@@ -1,13 +1,13 @@
 package org.compedia.security.authentication.services;
 
 import lombok.RequiredArgsConstructor;
-import org.compedia.security.authentication.entities.Role;
-import org.compedia.security.authentication.entities.User;
+import org.compedia.users.entities.Role;
+import org.compedia.users.entities.User;
 import org.compedia.security.authentication.jwt.dto.TokenResponse;
 import org.compedia.security.authentication.jwt.repositories.RefreshTokenRepository;
 import org.compedia.security.authentication.jwt.services.JwtService;
 import org.compedia.security.authentication.jwt.services.TokenType;
-import org.compedia.security.authentication.repositories.UserRepository;
+import org.compedia.users.repositories.UserRepository;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;

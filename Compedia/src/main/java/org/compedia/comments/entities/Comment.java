@@ -5,7 +5,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.compedia.articles.entities.Article;
-import org.compedia.security.authentication.entities.User;
+import org.compedia.users.entities.User;
 
 import java.time.LocalDateTime;
 import java.util.List;

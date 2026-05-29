@@ -1,6 +1,6 @@
-package org.compedia.security.authentication.repositories;
+package org.compedia.users.repositories;
 
-import org.compedia.security.authentication.entities.User;
+import org.compedia.users.entities.User;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Optional;

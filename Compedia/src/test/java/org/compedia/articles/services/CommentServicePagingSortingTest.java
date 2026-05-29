@@ -6,7 +6,7 @@ import org.compedia.comments.repositories.CommentRatingRepository;
 import org.compedia.comments.repositories.CommentRepository;
 import org.compedia.comments.services.CommentService;
 import org.compedia.common.exceptions.article.IllegalArgumentCustomException;
-import org.compedia.security.authentication.repositories.UserRepository;
+import org.compedia.users.repositories.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
