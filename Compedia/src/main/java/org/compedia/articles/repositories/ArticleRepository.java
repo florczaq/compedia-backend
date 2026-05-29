@@ -7,8 +7,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
 public interface ArticleRepository extends JpaRepository<Article, String> {
-    boolean existsArticleById (String id);
-    
+    boolean existsArticleById(String id);
+
     @Query("SELECT a FROM Article a")
-    Page<Article> findAllArticles (Pageable pageable);
+    Page<Article> findAllArticles(Pageable pageable);
 }
