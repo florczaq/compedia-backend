@@ -1,6 +1,7 @@
 package org.compedia.articles.services;
 
 import org.compedia.articles.dto.PagedArticlesDTO;
+import org.compedia.articles.enums.ArticleComplexity;
 import org.compedia.comments.dto.PagedCommentsDTO;
 import org.compedia.common.dto.RatingDTO;
 import org.compedia.articles.entities.Article;
@@ -26,6 +27,7 @@ import org.springframework.data.domain.Pageable;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
@@ -46,6 +48,9 @@ class ArticleServiceTest {
     private ArticleCacheService articleCacheService;
 
     @Mock
+    private ArticleSearchService articleSearchService;
+
+    @Mock
     private AuthenticationService authenticationService;
 
     @Mock
@@ -63,7 +68,7 @@ class ArticleServiceTest {
     @BeforeEach
     void setUp() {
         this.articleService = new ArticleService(
-            articleRepository, ratingRepository, articleCacheService, authenticationService, scienceArtService
+            articleRepository, ratingRepository, articleCacheService, articleSearchService, authenticationService, scienceArtService
         );
         this.commentService = new CommentService(
             commentRepository, commentRatingRepository, articleService, userRepository, mock(CacheManager.class)
@@ -106,6 +111,137 @@ class ArticleServiceTest {
         assertEquals(2, result.negative());
         verify(ratingRepository, times(1)).countByArticleIdAndPositive(articleId, true);
         verify(ratingRepository, times(1)).countByArticleIdAndPositive(articleId, false);
+    }
+
+    @DisplayName("Should use Elasticsearch when search term is provided")
+    @Test
+    void getAllArticles_withSearchTerm_delegatesToElasticsearch() throws IllegalArgumentCustomException {
+        //given
+        var article = new Article();
+        article.setId("es-1");
+        article.setComplexity(ArticleComplexity.SIMPLE);
+        when(articleSearchService.searchByText("java")).thenReturn(List.of(article));
+
+        //when
+        PagedArticlesDTO result = articleService.getAllArticles("java", 0, 10, null, null, null);
+
+        //then
+        assertEquals(1, result.totalElements());
+        verify(articleSearchService).searchByText("java");
+        verifyNoInteractions(articleCacheService);
+    }
+
+    @DisplayName("Should use cache when no search term is provided")
+    @Test
+    void getAllArticles_withoutSearchTerm_delegatesToCache() throws IllegalArgumentCustomException {
+        //given
+        var article = new Article();
+        article.setId("cached-1");
+        when(articleCacheService.getAllArticles()).thenReturn(List.of(article));
+
+        //when
+        PagedArticlesDTO result = articleService.getAllArticles(null, 0, 10, null, null, null);
+
+        //then
+        assertEquals(1, result.totalElements());
+        verify(articleCacheService).getAllArticles();
+        verifyNoInteractions(articleSearchService);
+    }
+
+    @DisplayName("Should filter by complexity when valid filter is provided")
+    @Test
+    void getAllArticles_withComplexityFilter_returnsOnlyMatchingArticles() throws IllegalArgumentCustomException {
+        //given
+        var simple = new Article();
+        simple.setId("s1");
+        simple.setComplexity(ArticleComplexity.SIMPLE);
+        var complex = new Article();
+        complex.setId("c1");
+        complex.setComplexity(ArticleComplexity.COMPLEX);
+        when(articleCacheService.getAllArticles()).thenReturn(List.of(simple, complex));
+
+        //when
+        PagedArticlesDTO result = articleService.getAllArticles(null, 0, 10, null, null, "SIMPLE");
+
+        //then
+        assertEquals(1, result.totalElements());
+        assertEquals("s1", result.content().get(0).getId());
+    }
+
+    @DisplayName("Should return all articles when complexity filter value is invalid")
+    @Test
+    void getAllArticles_withInvalidComplexity_skipsFilteringAndReturnsAll() throws IllegalArgumentCustomException {
+        //given
+        var article1 = new Article();
+        article1.setId("a1");
+        var article2 = new Article();
+        article2.setId("a2");
+        when(articleCacheService.getAllArticles()).thenReturn(List.of(article1, article2));
+
+        //when
+        PagedArticlesDTO result = articleService.getAllArticles(null, 0, 10, null, null, "NOT_A_REAL_COMPLEXITY");
+
+        //then
+        assertEquals(2, result.totalElements());
+    }
+
+    @DisplayName("Should index article in Elasticsearch after adding")
+    @Test
+    void addArticle_indexesArticleInElasticsearch() {
+        //given
+        var user = new org.compedia.users.entities.User();
+        user.setId("user1");
+        var savedArticle = new Article();
+        savedArticle.setId("new1");
+        when(authenticationService.getUserByUuid("user1")).thenReturn(user);
+        when(articleRepository.existsArticleById(any())).thenReturn(false);
+        when(articleRepository.save(any())).thenReturn(savedArticle);
+
+        //when
+        articleService.addArticle("Title", "Content", "user1", "SIMPLE", List.of(), List.of());
+
+        //then
+        verify(articleSearchService).index(savedArticle);
+    }
+
+    @DisplayName("Should remove article from Elasticsearch after deleting")
+    @Test
+    void deleteArticle_removesArticleFromElasticsearch() throws Exception {
+        //given
+        var user = new org.compedia.users.entities.User();
+        user.setId("owner1");
+        var article = new Article();
+        article.setId("del1");
+        article.setAuthor(user);
+        when(articleRepository.findById("del1")).thenReturn(java.util.Optional.of(article));
+
+        //when
+        articleService.deleteArticle("del1", "owner1");
+
+        //then
+        verify(articleSearchService).remove("del1");
+    }
+
+    @DisplayName("Should reindex article in Elasticsearch after editing")
+    @Test
+    void editArticle_reindexesArticleInElasticsearch() throws Exception {
+        //given
+        var user = new org.compedia.users.entities.User();
+        user.setId("owner1");
+        var article = new Article();
+        article.setId("edit1");
+        article.setComplexity(ArticleComplexity.SIMPLE);
+        article.setAuthor(user);
+        var savedArticle = new Article();
+        savedArticle.setId("edit1");
+        when(articleRepository.findById("edit1")).thenReturn(java.util.Optional.of(article));
+        when(articleRepository.save(any())).thenReturn(savedArticle);
+
+        //when
+        articleService.editArticle("edit1", "New Title", null, null, "owner1", List.of());
+
+        //then
+        verify(articleSearchService).index(savedArticle);
     }
 
     @DisplayName("Should return comments for existing article id")

@@ -22,6 +22,7 @@ import org.springframework.cache.concurrent.ConcurrentMapCache;
 import org.springframework.cache.support.SimpleCacheManager;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
 import java.time.LocalDateTime;
@@ -402,10 +403,24 @@ class ArticleServiceCacheTest {
         }
 
         @Bean
+        public ElasticsearchOperations elasticsearchOperations() {
+            return mock(ElasticsearchOperations.class);
+        }
+
+        @Bean
+        public ArticleSearchService articleSearchService(
+            ElasticsearchOperations elasticsearchOperations,
+            ArticleRepository articleRepository
+        ) {
+            return new ArticleSearchService(elasticsearchOperations, articleRepository);
+        }
+
+        @Bean
         public ArticleService articleService(
             ArticleRepository articleRepository,
             ArticleRatingRepository ratingRepository,
             ArticleCacheService articleCacheService,
+            ArticleSearchService articleSearchService,
             ScienceArtService scienceArtService,
             AuthenticationService authenticationService
         ) {
@@ -413,6 +428,7 @@ class ArticleServiceCacheTest {
                 articleRepository,
                 ratingRepository,
                 articleCacheService,
+                articleSearchService,
                 authenticationService,
                 scienceArtService
             );
