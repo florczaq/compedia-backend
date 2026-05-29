@@ -1,10 +1,80 @@
-# GraphQL Mutations
+# GraphQL Mutations & REST Endpoints
 
-All examples target `http://localhost:8080/graphql` (POST, `Content-Type: application/json`).
+GraphQL mutations target `http://localhost:8080/graphql` (POST, `Content-Type: application/json`).
+
+Endpoints marked **🔒 Auth required** need a valid JWT access token in the `Authorization: Bearer <token>` header.
 
 ---
 
-## `addArticle` — create a new article
+## Authentication (REST)
+
+### `POST /auth/register` — register a new user
+
+**Request body**
+```json
+{
+  "email": "jane@example.com",
+  "password": "s3cr3t",
+  "name": "Jane Doe"
+}
+```
+
+**Response** — returns access and refresh tokens
+```json
+{
+  "accessToken": "eyJ...",
+  "refreshToken": "eyJ..."
+}
+```
+
+---
+
+### `POST /auth/login` — login
+
+**Request body**
+```json
+{
+  "email": "jane@example.com",
+  "password": "s3cr3t"
+}
+```
+
+**Response**
+```json
+{
+  "accessToken": "eyJ...",
+  "refreshToken": "eyJ..."
+}
+```
+
+---
+
+### `GET /auth/refresh` — refresh the access token
+
+**Query parameter**
+
+| Param | Description           |
+|-------|-----------------------|
+| `t`   | The refresh token     |
+
+**Example**
+```
+GET /auth/refresh?t=<refreshToken>
+```
+
+**Response**
+```json
+{
+  "accessToken": "eyJ...",
+  "refreshToken": "eyJ..."
+}
+```
+
+---
+
+## Articles
+
+### `addArticle` — create a new article 🔒 Auth required
 
 Arguments:
 
@@ -12,23 +82,18 @@ Arguments:
 |--------------|-------------|----------|-----------------------------------------|
 | `title`      | `String`    | ✅        | Article title                           |
 | `content`    | `String`    | ✅        | Article body                            |
-| `subjectId`  | `Int`       | ✅        | ID of the subject                       |
 | `complexity` | `String`    | ✅        | `SIMPLE` \| `INTERMEDIATE` \| `COMPLEX` |
 | `tags`       | `[String!]` | ❌        | Optional article tags                   |
 | `references` | `[String!]` | ❌        | Optional list of DOI references         |
 
 ```graphql
-mutation AddArticle($title: String!, $content: String!, $subjectId: Int!, $complexity: String!, $tags: [String!], $references: [String!]) {
-  addArticle(title: $title, content: $content, subjectId: $subjectId, complexity: $complexity, tags: $tags, references: $references) {
+mutation AddArticle($title: String!, $content: String!, $complexity: String!, $tags: [String!], $references: [String!]) {
+  addArticle(title: $title, content: $content, complexity: $complexity, tags: $tags, references: $references) {
     id
     title
     content
     datePosted
     complexity
-    subject {
-      id
-      name
-    }
     author {
       id
       name
@@ -56,7 +121,6 @@ mutation AddArticle($title: String!, $content: String!, $subjectId: Int!, $compl
 {
   "title": "Introduction to Calculus",
   "content": "Calculus is the branch of mathematics...",
-  "subjectId": 1,
   "complexity": "SIMPLE",
   "tags": ["calculus", "basics"],
   "references": ["10.30657/pea.2025.31.37"]
@@ -73,7 +137,6 @@ mutation AddArticle($title: String!, $content: String!, $subjectId: Int!, $compl
       "content": "Calculus is the branch of mathematics...",
       "datePosted": "2026-03-09T10:00:00",
       "complexity": "SIMPLE",
-      "subject": { "id": "1", "name": "Mathematics" },
       "author": { "id": "user-uuid", "name": "Jane Doe", "email": "jane@example.com", "role": "PROFESSOR" },
       "rating": { "positive": 0, "negative": 0 },
       "tags": ["calculus", "basics"],
@@ -93,7 +156,7 @@ mutation AddArticle($title: String!, $content: String!, $subjectId: Int!, $compl
 
 ---
 
-## `editArticle` — update an existing article
+### `editArticle` — update an existing article 🔒 Auth required
 
 Arguments:
 
@@ -114,10 +177,6 @@ mutation EditArticle($articleId: ID!, $title: String, $content: String, $complex
     complexity
     datePosted
     author {
-      id
-      name
-    }
-    subject {
       id
       name
     }
@@ -147,36 +206,9 @@ mutation EditArticle($articleId: ID!, $title: String, $content: String, $complex
 }
 ```
 
-**Response**
-```json
-{
-  "data": {
-    "editArticle": {
-      "id": "article-uuid",
-      "title": "Updated Title",
-      "content": "Updated content...",
-      "complexity": "INTERMEDIATE",
-      "datePosted": "2026-03-07T10:00:00",
-      "author": { "id": "user-uuid", "name": "Jane Doe" },
-      "subject": { "id": "1", "name": "Mathematics" },
-      "rating": { "positive": 12, "negative": 2 },
-      "references": [
-        {
-          "doi": "10.30657/pea.2025.31.37",
-          "title": "Comparative analysis of boiling heat transfer on surfaces modified with thermal and mechanical techniques",
-          "authors": ["Łukasz J. Orman", "Norbert Radek", "Stanislav Honus", "Jacek Pietraszek"],
-          "description": "Microstructural coatings enable large heat fluxes to be exchanged during nucleate boiling...",
-          "url": "https://reference-global.com/article/10.30657/pea.2025.31.37"
-        }
-      ]
-    }
-  }
-}
-```
-
 ---
 
-## `deleteArticle` — delete an article
+### `deleteArticle` — delete an article 🔒 Auth required
 
 Arguments:
 
@@ -202,7 +234,7 @@ mutation DeleteArticle($articleId: ID!) {
 
 ---
 
-## `rateArticle` — upvote or downvote an article
+### `rateArticle` — upvote or downvote an article 🔒 Auth required
 
 Arguments:
 
@@ -232,15 +264,17 @@ mutation RateArticle($articleId: ID!, $positive: Boolean!) {
 
 ---
 
-## `addComment` — add a comment to an article
+## Comments
+
+### `addComment` — add a comment to an article 🔒 Auth required
 
 Arguments:
 
-| Argument          | Type     | Required |
-|-------------------|----------|----------|
-| `articleId`       | `ID`     | ✅        |
-| `content`         | `String` | ✅        |
-| `parentCommentId` | `Int`    | ❌        | ID of the parent comment for replies |
+| Argument          | Type     | Required | Description                             |
+|-------------------|----------|----------|-----------------------------------------|
+| `articleId`       | `ID`     | ✅        |                                         |
+| `content`         | `String` | ✅        |                                         |
+| `parentCommentId` | `Int`    | ❌        | ID of the parent comment for replies    |
 
 ```graphql
 mutation AddComment($articleId: ID!, $content: String!, $parentCommentId: Int) {
@@ -274,26 +308,9 @@ mutation AddComment($articleId: ID!, $content: String!, $parentCommentId: Int) {
 }
 ```
 
-**Response** — returns the created `Comment`
-```json
-{
-  "data": {
-    "addComment": {
-      "id": "42",
-      "content": "Great article!",
-      "datePosted": "2026-03-07T09:00:00",
-      "editedAt": null,
-      "parentComment": { "id": "41" },
-      "user": { "id": "user-uuid", "name": "Jane Doe", "role": "STUDENT" },
-      "rating": { "positive": 0, "negative": 0 }
-    }
-  }
-}
-```
-
 ---
 
-## `editComment` — edit a comment's content
+### `editComment` — edit a comment's content 🔒 Auth required
 
 Arguments:
 
@@ -330,41 +347,25 @@ mutation EditComment($commentId: Int!, $newContent: String!) {
 }
 ```
 
-**Response**
-```json
-{
-  "data": {
-    "editComment": {
-      "id": "42",
-      "content": "Updated comment text.",
-      "datePosted": "2026-03-07T09:00:00",
-      "editedAt": "2026-03-07T12:30:00",
-      "user": { "id": "user-uuid", "name": "Jane Doe", "role": "STUDENT" },
-      "rating": { "positive": 3, "negative": 0 }
-    }
-  }
-}
-```
-
 ---
 
-## `deleteComment` — delete a comment
+### `deleteComment` — delete a comment 🔒 Auth required
 
 Arguments:
 
-| Argument    | Type | Required |
-|-------------|------|----------|
-| `commentId` | `ID` | ✅        |
+| Argument    | Type  | Required |
+|-------------|-------|----------|
+| `commentId` | `Int` | ✅        |
 
 ```graphql
-mutation DeleteComment($commentId: ID!) {
+mutation DeleteComment($commentId: Int!) {
   deleteComment(commentId: $commentId)
 }
 ```
 
 **Variables**
 ```json
-{ "commentId": "42" }
+{ "commentId": 42 }
 ```
 
 **Response**
@@ -374,7 +375,7 @@ mutation DeleteComment($commentId: ID!) {
 
 ---
 
-## `rateComment` — upvote or downvote a comment
+### `rateComment` — upvote or downvote a comment 🔒 Auth required
 
 Arguments:
 
@@ -404,9 +405,131 @@ mutation RateComment($commentId: Int!, $positive: Boolean!) {
 
 ---
 
-## `uploadAssetMetadata` — register asset metadata for an article
+## User Management
 
-> Use this **after** uploading the binary file via `POST /api/v1/articles/assets` to link the stored asset to an article.
+### `changeUsersName` — change the authenticated user's display name 🔒 Auth required
+
+Arguments:
+
+| Argument | Type     | Required |
+|----------|----------|----------|
+| `name`   | `String` | ✅        |
+
+```graphql
+mutation ChangeUsersName($name: String!) {
+  changeUsersName(name: $name) {
+    id
+    name
+    email
+    role
+  }
+}
+```
+
+**Variables**
+```json
+{ "name": "New Name" }
+```
+
+**Response** — returns the updated `User`
+```json
+{
+  "data": {
+    "changeUsersName": {
+      "id": "user-uuid",
+      "name": "New Name",
+      "email": "jane@example.com",
+      "role": "PROFESSOR"
+    }
+  }
+}
+```
+
+---
+
+### `changeUsersEmail` — confirm an email change using an action request
+
+Must be preceded by the `requestUsersEmailChange` query which sends a verification link containing the `actionId`.
+
+Arguments:
+
+| Argument   | Type     | Required |
+|------------|----------|----------|
+| `email`    | `String` | ✅        | New email address |
+| `actionId` | `String` | ✅        | ID from the verification link |
+
+```graphql
+mutation ChangeUsersEmail($email: String!, $actionId: String!) {
+  changeUsersEmail(email: $email, actionId: $actionId) {
+    id
+    name
+    email
+    role
+  }
+}
+```
+
+**Variables**
+```json
+{
+  "email": "new@example.com",
+  "actionId": "action-uuid"
+}
+```
+
+---
+
+### `changeUsersPassword` — confirm a password reset using an action request
+
+Must be preceded by the `requestUsersPasswordChange` query which sends a verification link containing the `actionId`.
+
+Arguments:
+
+| Argument   | Type     | Required |
+|------------|----------|----------|
+| `password` | `String` | ✅        | New password |
+| `actionId` | `String` | ✅        | ID from the verification link |
+
+```graphql
+mutation ChangeUsersPassword($password: String!, $actionId: String!) {
+  changeUsersPassword(password: $password, actionId: $actionId) {
+    id
+    name
+    email
+    role
+  }
+}
+```
+
+**Variables**
+```json
+{
+  "password": "newS3cr3t",
+  "actionId": "action-uuid"
+}
+```
+
+---
+
+## Assets (REST)
+
+### `POST /api/v1/articles/assets` — upload an asset file
+
+Upload a binary file (image) as `multipart/form-data`. Max size: 10 MB. Returns the assigned asset ID.
+
+After uploading, register the asset with the article using the `uploadAssetMetadata` mutation below.
+
+---
+
+### `GET /api/v1/articles/assets/{assetId}` — retrieve an asset
+
+Returns the raw image bytes (`image/png`, `image/jpeg`, or `image/gif`).
+
+---
+
+### `uploadAssetMetadata` — link an uploaded asset to an article
+
+> Use this **after** uploading via `POST /api/v1/articles/assets`.
 
 Arguments:
 
@@ -435,4 +558,3 @@ mutation UploadAssetMetadata($id: String!, $name: String!, $articleId: String!) 
 ```json
 { "data": { "uploadAssetMetadata": "asset-uuid" } }
 ```
-

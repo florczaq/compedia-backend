@@ -2,34 +2,11 @@
 
 All examples target `http://localhost:8080/graphql` (POST, `Content-Type: application/json`).
 
----
-
-## Queries
-
-### `subjects` — list all subjects
-
-```graphql
-query {
-  subjects {
-    id
-    name
-  }
-}
-```
-
-**Response**
-```json
-{
-  "data": {
-    "subjects": [
-      { "id": "1", "name": "Mathematics" },
-      { "id": "2", "name": "Physics" }
-    ]
-  }
-}
-```
+Endpoints marked **🔒 Auth required** need a valid JWT access token in the `Authorization: Bearer <token>` header.
 
 ---
+
+## Articles
 
 ### `articles` — paginated list of articles
 
@@ -41,13 +18,12 @@ Arguments:
 | `size`       | `Int`     | ✅        | Number of articles per page                                |
 | `search`     | `String`  | ❌        | Full-text search term                                      |
 | `complexity` | `String`  | ❌        | Filter by complexity (`SIMPLE`, `INTERMEDIATE`, `COMPLEX`) |
-| `subject`    | `String`  | ❌        | Filter by subject name                                     |
 | `sortBy`     | `String`  | ❌        | Field to sort by (e.g. `"datePosted"`, `"title"`)          |
 | `ascending`  | `Boolean` | ❌        | Sort direction; defaults to `true` when `sortBy` is set    |
 
 ```graphql
-query GetArticles($page: Int!, $size: Int!, $search: String, $complexity: String, $subject: String, $sortBy: String, $ascending: Boolean) {
-  articles(page: $page, size: $size, search: $search, complexity: $complexity, subject: $subject, sortBy: $sortBy, ascending: $ascending) {
+query GetArticles($page: Int!, $size: Int!, $search: String, $complexity: String, $sortBy: String, $ascending: Boolean) {
+  articles(page: $page, size: $size, search: $search, complexity: $complexity, sortBy: $sortBy, ascending: $ascending) {
     page
     size
     totalElements
@@ -58,10 +34,6 @@ query GetArticles($page: Int!, $size: Int!, $search: String, $complexity: String
       content
       datePosted
       complexity
-      subject {
-        id
-        name
-      }
       author {
         id
         name
@@ -111,16 +83,15 @@ query GetArticles($page: Int!, $size: Int!, $search: String, $complexity: String
           "content": "...",
           "datePosted": "2026-03-07T10:00:00",
           "complexity": "SIMPLE",
-          "subject": { "id": "1", "name": "Mathematics" },
           "author": { "id": "user-uuid", "name": "Jane Doe", "email": "jane@example.com", "role": "PROFESSOR" },
           "rating": { "positive": 12, "negative": 2 },
           "tags": ["calculus", "basics"],
           "references": [
             {
               "doi": "10.30657/pea.2025.31.37",
-              "title": "Comparative analysis of boiling heat transfer on surfaces modified with thermal and mechanical techniques",
-              "authors": ["Łukasz J. Orman", "Norbert Radek", "Stanislav Honus", "Jacek Pietraszek"],
-              "description": "Microstructural coatings enable large heat fluxes to be exchanged during nucleate boiling...",
+              "title": "Comparative analysis of boiling heat transfer...",
+              "authors": ["Łukasz J. Orman", "Norbert Radek"],
+              "description": "Microstructural coatings enable large heat fluxes...",
               "url": "https://reference-global.com/article/10.30657/pea.2025.31.37"
             }
           ]
@@ -149,10 +120,6 @@ query GetArticle($id: String!) {
     content
     datePosted
     complexity
-    subject {
-      id
-      name
-    }
     author {
       id
       name
@@ -202,42 +169,19 @@ query GetArticle($id: String!) {
 
 ---
 
-### `scienceArticleMetadata` — DOI metadata for a scientific article
-
-Arguments:
-
-| Argument | Type     | Required | Description                   |
-|----------|----------|----------|-------------------------------|
-| `doi`    | `String` | ✅        | DOI of the article to resolve |
+### `complexities` — list all complexity enum values
 
 ```graphql
-query GetScienceArticleMetadata($doi: String!) {
-  scienceArticleMetadata(doi: $doi) {
-    doi
-    title
-    description
-    authors
-    url
-  }
+query {
+  complexities
 }
-```
-
-**Variables**
-```json
-{ "doi": "10.30657/pea.2025.31.37" }
 ```
 
 **Response**
 ```json
 {
   "data": {
-    "scienceArticleMetadata": {
-      "doi": "10.30657/pea.2025.31.37",
-      "title": "Comparative analysis of boiling heat transfer on surfaces modified with thermal and mechanical techniques",
-      "description": "Microstructural coatings enable large heat fluxes to be exchanged during nucleate boiling...",
-      "authors": ["Łukasz J. Orman", "Norbert Radek", "Stanislav Honus", "Jacek Pietraszek"],
-      "url": "https://reference-global.com/article/10.30657/pea.2025.31.37"
-    }
+    "complexities": ["SIMPLE", "INTERMEDIATE", "COMPLEX"]
   }
 }
 ```
@@ -295,11 +239,60 @@ query GetComments($articleId: String!, $page: Int!, $size: Int!, $sortBy: String
 
 ---
 
-### `complexities` — list all complexity enum values
+### `scienceArticleMetadata` — DOI metadata for a scientific article
+
+Arguments:
+
+| Argument | Type     | Required | Description                   |
+|----------|----------|----------|-------------------------------|
+| `doi`    | `String` | ✅        | DOI of the article to resolve |
+
+```graphql
+query GetScienceArticleMetadata($doi: String!) {
+  scienceArticleMetadata(doi: $doi) {
+    doi
+    title
+    description
+    authors
+    url
+  }
+}
+```
+
+**Variables**
+```json
+{ "doi": "10.30657/pea.2025.31.37" }
+```
+
+**Response**
+```json
+{
+  "data": {
+    "scienceArticleMetadata": {
+      "doi": "10.30657/pea.2025.31.37",
+      "title": "Comparative analysis of boiling heat transfer on surfaces modified with thermal and mechanical techniques",
+      "description": "Microstructural coatings enable large heat fluxes to be exchanged during nucleate boiling...",
+      "authors": ["Łukasz J. Orman", "Norbert Radek", "Stanislav Honus", "Jacek Pietraszek"],
+      "url": "https://reference-global.com/article/10.30657/pea.2025.31.37"
+    }
+  }
+}
+```
+
+---
+
+## User Management
+
+### `getCurrentUser` — get the currently authenticated user 🔒 Auth required
 
 ```graphql
 query {
-  complexities
+  getCurrentUser {
+    id
+    name
+    email
+    role
+  }
 }
 ```
 
@@ -307,12 +300,126 @@ query {
 ```json
 {
   "data": {
-    "complexities": ["SIMPLE", "INTERMEDIATE", "COMPLEX"]
+    "getCurrentUser": {
+      "id": "user-uuid",
+      "name": "Jane Doe",
+      "email": "jane@example.com",
+      "role": "PROFESSOR"
+    }
   }
 }
 ```
 
 ---
+
+### `getUserById` — get a user by ID
+
+Arguments:
+
+| Argument | Type     | Required |
+|----------|----------|----------|
+| `id`     | `String` | ✅        |
+
+```graphql
+query GetUserById($id: String!) {
+  getUserById(id: $id) {
+    id
+    name
+    email
+    role
+  }
+}
+```
+
+**Variables**
+```json
+{ "id": "user-uuid" }
+```
+
+---
+
+### `getActionDetails` — get details of a pending user action request
+
+Arguments:
+
+| Argument   | Type     | Required |
+|------------|----------|----------|
+| `actionId` | `String` | ✅        |
+
+```graphql
+query GetActionDetails($actionId: String!) {
+  getActionDetails(actionId: $actionId) {
+    actionId
+    type
+  }
+}
+```
+
+**Variables**
+```json
+{ "actionId": "action-uuid" }
+```
+
+**Response**
+```json
+{
+  "data": {
+    "getActionDetails": {
+      "actionId": "action-uuid",
+      "type": "EMAIL_CHANGE"
+    }
+  }
+}
+```
+
+---
+
+### `requestUsersEmailChange` — request an email change 🔒 Auth required
+
+Sends a verification email to the new address. Complete the change with the `changeUsersEmail` mutation.
+
+Arguments:
+
+| Argument | Type     | Required | Description   |
+|----------|----------|----------|---------------|
+| `email`  | `String` | ✅        | New email address |
+
+```graphql
+query RequestEmailChange($email: String!) {
+  requestUsersEmailChange(email: $email)
+}
+```
+
+**Variables**
+```json
+{ "email": "new@example.com" }
+```
+
+**Response**
+```json
+{ "data": { "requestUsersEmailChange": true } }
+```
+
+---
+
+### `requestUsersPasswordChange` — request a password reset
+
+Initiates the password-reset flow. Complete the change with the `changeUsersPassword` mutation.
+
+```graphql
+query {
+  requestUsersPasswordChange
+}
+```
+
+**Response**
+```json
+{ "data": { "requestUsersPasswordChange": true } }
+```
+
+---
+
+## Chat
 
 ### `chatSessions` — chat sessions for a user
 
@@ -402,4 +509,3 @@ query {
   }
 }
 ```
-
