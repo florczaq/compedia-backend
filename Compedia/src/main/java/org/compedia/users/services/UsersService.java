@@ -32,10 +32,10 @@ public class UsersService {
     @Value("${user.actions.request.ttl}")
     private int requestTTL;
 
-    @Value("${user.action.password.urlpath}")
+    @Value("${user.actions.password.urlpath}")
     private String passwordChangeUrlPath;
 
-    @Value("${user.action.email.urlpath}")
+    @Value("${user.actions.email.urlpath}")
     private String emailChangeUrlPath;
 
     @Value("${frontend.base-url}")
@@ -56,7 +56,7 @@ public class UsersService {
             "CHANGE_EMAIL",
             frontendUrl + emailChangeUrlPath,
             "Change email request",
-            MailMessages.changeEmail(user.getName(), "%s"),
+            MailMessages.changeEmail(user.getName(), "{{url}}"),
             newEmail
         );
     }
@@ -69,8 +69,8 @@ public class UsersService {
             "CHANGE_PASSWORD",
             frontendUrl + passwordChangeUrlPath,
             "Password change request",
-            MailMessages.changePassword(user.getName(), "%s"),
-            user.getPassword()
+            MailMessages.changePassword(user.getName(), "{{url}}"),
+            user.getEmail()
         );
     }
 
@@ -85,7 +85,7 @@ public class UsersService {
         var savedRequest = userActionRequestRepository.save(this.buildRequest(user, type, email));
 
         String finalUrl = url + "/" + savedRequest.getId();
-        String emailBody = emailTemplateWithPlaceholder.formatted(finalUrl);
+        String emailBody = emailTemplateWithPlaceholder.replace("{{url}}", finalUrl);
 
         try {
             emailService.sendEmail(email, subject, emailBody);

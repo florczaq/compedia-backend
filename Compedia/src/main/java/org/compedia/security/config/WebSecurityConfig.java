@@ -24,25 +24,25 @@ public class WebSecurityConfig implements WebMvcConfigurer {
     private final RateLimiterREST rateLimiterREST;
 
     @Override
-    public void addCorsMappings (CorsRegistry registry) {
+    public void addCorsMappings(CorsRegistry registry) {
         // TODO - Restrict allowed origins in production
         registry.addMapping("/**")
-          .allowedOrigins("*")
-          .allowedMethods("*")
-          .allowedHeaders("*");
+            .allowedOrigins("*")
+            .allowedMethods("*")
+            .allowedHeaders("*");
     }
 
     @Bean
-    public SecurityFilterChain filterChain (HttpSecurity http) throws Exception {
+    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
-          .csrf(AbstractHttpConfigurer::disable)
-          .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-          .authorizeHttpRequests((auth) ->
-            auth.requestMatchers("/auth/login", "/auth/register", "/auth/refresh", "/graphql").permitAll()
-              .anyRequest().authenticated()
-          )
-          .addFilterBefore(rateLimiterREST, UsernamePasswordAuthenticationFilter.class)
-          .addFilterAfter(jwtAuthenticationFilter, RateLimiterREST.class);
+            .csrf(AbstractHttpConfigurer::disable)
+            .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .authorizeHttpRequests(auth ->
+                auth.requestMatchers("/auth/login", "/auth/register", "/auth/refresh", "/graphql").permitAll()
+                    .anyRequest().authenticated()
+            )
+            .addFilterBefore(rateLimiterREST, UsernamePasswordAuthenticationFilter.class)
+            .addFilterAfter(jwtAuthenticationFilter, RateLimiterREST.class);
         return http.build();
     }
 }
