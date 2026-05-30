@@ -27,7 +27,7 @@ public class AuthenticationService implements UserDetailsService {
     private final PasswordEncoder passwordEncoder;
     
     public TokenResponse register (String email, String password, String name) {
-        if (userRepository.findFirstById(email).isPresent()) {
+        if (userRepository.findByEmail(email).isPresent()) {
             throw new IllegalArgumentException("User with email " + email + " already exists");
         }
         

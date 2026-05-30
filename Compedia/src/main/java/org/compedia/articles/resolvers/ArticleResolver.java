@@ -123,12 +123,11 @@ public class ArticleResolver {
         @Argument String title,
         @Argument String content,
         @Argument String complexity,
-        @Argument List<String> tags,
         @Argument List<String> references,
         Authentication authentication
     ) {
         String authorId = authentication.getName();
-        return service.addArticle(title, content, authorId, complexity, tags, references);
+        return service.addArticle(title, content, authorId, complexity, references);
     }
 
     /**

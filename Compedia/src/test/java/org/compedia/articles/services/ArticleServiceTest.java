@@ -1,19 +1,20 @@
 package org.compedia.articles.services;
 
 import org.compedia.articles.dto.PagedArticlesDTO;
-import org.compedia.articles.enums.ArticleComplexity;
-import org.compedia.comments.dto.PagedCommentsDTO;
-import org.compedia.common.dto.RatingDTO;
 import org.compedia.articles.entities.Article;
+import org.compedia.articles.enums.ArticleComplexity;
+import org.compedia.articles.repositories.ArticleRatingRepository;
+import org.compedia.articles.repositories.ArticleRepository;
+import org.compedia.comments.dto.PagedCommentsDTO;
 import org.compedia.comments.entities.Comment;
-import org.compedia.articles.repositories.*;
 import org.compedia.comments.repositories.CommentRatingRepository;
 import org.compedia.comments.repositories.CommentRepository;
 import org.compedia.comments.services.CommentService;
+import org.compedia.common.dto.RatingDTO;
 import org.compedia.common.exceptions.article.IllegalArgumentCustomException;
 import org.compedia.scienceArticles.services.ScienceArtService;
-import org.compedia.users.repositories.UserRepository;
 import org.compedia.security.authentication.services.AuthenticationService;
+import org.compedia.users.repositories.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -27,7 +28,6 @@ import org.springframework.data.domain.Pageable;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
@@ -198,7 +198,7 @@ class ArticleServiceTest {
         when(articleRepository.save(any())).thenReturn(savedArticle);
 
         //when
-        articleService.addArticle("Title", "Content", "user1", "SIMPLE", List.of(), List.of());
+        articleService.addArticle("Title", "Content", "user1", "SIMPLE", List.of());
 
         //then
         verify(articleSearchService).index(savedArticle);

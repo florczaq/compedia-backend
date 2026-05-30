@@ -1,6 +1,6 @@
 package org.compedia.users.dto;
 
 public record UserActionRequestDTO(
-    String id, String type
+    String actionId, String type
 ) {
 }

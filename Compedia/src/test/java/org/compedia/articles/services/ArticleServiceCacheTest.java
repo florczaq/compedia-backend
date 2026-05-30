@@ -229,7 +229,7 @@ class ArticleServiceCacheTest {
         assertNotNull(allArticlesCache.get("all"));
 
         //when
-        articleService.addArticle("New Title", "New Content", "user123", "SIMPLE", null, List.of());
+        articleService.addArticle("New Title", "New Content", "user123", "SIMPLE", List.of());
 
         //then
         assertNull(allArticlesCache.get("all"));

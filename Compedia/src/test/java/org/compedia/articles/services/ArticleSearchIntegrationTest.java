@@ -20,7 +20,6 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
@@ -66,7 +65,7 @@ class ArticleSearchIntegrationTest {
         when(articleRepository.save(any())).thenReturn(savedArticle);
 
         //when - add article through service (also indexes to ES)
-        articleService.addArticle("Elasticsearch Deep Dive", "Content about ES", "user1", "INTERMEDIATE", List.of(), List.of());
+        articleService.addArticle("Elasticsearch Deep Dive", "Content about ES", "user1", "INTERMEDIATE", List.of());
 
         //then - article was indexed in Elasticsearch
         verify(elasticsearchOperations).save(savedArticle);

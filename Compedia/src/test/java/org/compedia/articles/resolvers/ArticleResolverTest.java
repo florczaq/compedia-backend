@@ -141,7 +141,7 @@ class ArticleResolverTest {
         ArticleComplexity complexity = ArticleComplexity.SIMPLE;
         String expectedId = "NEW-ARTICLE-ID";
 
-        when(service.addArticle(title, content, authorId, "SIMPLE", null, List.of()))
+        when(service.addArticle(title, content, authorId, "SIMPLE", List.of()))
             .thenReturn(
                 new Article(expectedId, title, content, LocalDateTime.now(), new User(), complexity, null, null, null, null, null));
 
@@ -149,11 +149,11 @@ class ArticleResolverTest {
         when(authentication.getName()).thenReturn(authorId);
 
         // when
-        String result = resolver.addArticle(title, content, "SIMPLE", null, List.of(), authentication).getId();
+        String result = resolver.addArticle(title, content, "SIMPLE", List.of(), authentication).getId();
 
         // then
         assertEquals(expectedId, result);
-        verify(service, times(1)).addArticle(title, content, authorId, "SIMPLE", null, List.of());
+        verify(service, times(1)).addArticle(title, content, authorId, "SIMPLE", List.of());
         verifyNoMoreInteractions(service);
     }
 

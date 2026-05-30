@@ -99,7 +99,6 @@ public class ArticleService {
         @NotBlank String content,
         @NotBlank String authorId,
         @ValidComplexity String complexity,
-        List<String> tags,
         List<String> references
     ) {
         User user = authenticationService.getUserByUuid(authorId);
@@ -123,7 +122,6 @@ public class ArticleService {
             .setDatePosted(LocalDateTime.now())
             .setAuthor(user)
             .setComplexity(complexityValue)
-            .setTags(tags)
             .setReferences(scientificArticlesReferences);
 
         var savedArticle = articleRepository.save(newArticle);

@@ -43,7 +43,6 @@ type Mutation {
         title: String!
         content: String!
         complexity: String!
-        tags: [String!],
         references: [String!]
     ): Article!
     deleteArticle(articleId: ID!): Boolean!
@@ -70,6 +69,7 @@ type Mutation {
 
     #=== ASSETS ===
     uploadAssetMetadata(id: String!, name: String!, articleId: String!): String
+    editAssetMetadata(id: String!, name: String!): AssetMetadata!
 
     #=== User Management ===
     changeUsersName(name:String!): User
