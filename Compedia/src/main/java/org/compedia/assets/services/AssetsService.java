@@ -63,6 +63,25 @@ public class AssetsService {
         saveAssetMetadata(assetId, name, articleId);
     }
     
+    public String saveAssetFromBytes (byte[] bytes, String extension) throws IOException, MissingArgumentException {
+        validateFileExtension(extension);
+        String id = UUID.randomUUID().toString();
+        ensureAssetsDirectoryExists();
+        Path target = buildAndValidateTargetPath(id, extension);
+        Files.write(target, bytes);
+        Objects.requireNonNull(cacheManager.getCache("assets")).put(id, bytes);
+        log.info("Stored PDF-extracted asset {}", target);
+        return id;
+    }
+
+    @Transactional
+    public AssetMetadata renameAsset (String assetId, String newName) throws MissingArgumentException {
+        AssetMetadata asset = articleAssetRepository.findById(assetId)
+          .orElseThrow(() -> new MissingArgumentException("No asset found for the given assetId"));
+        AssetMetadata renamed = new AssetMetadata(asset.getId(), newName, asset.getArticle());
+        return articleAssetRepository.save(renamed);
+    }
+
     @Cacheable(value = "assets", key = "#assetId")
     public Optional<byte[]> getAssetByIdBytes (String assetId) {
         return findAssetPath(assetId).flatMap(this::readAssetBytes);
@@ -141,11 +160,7 @@ public class AssetsService {
           .orElseThrow(() -> new MissingArgumentException("No article found for the given articleId"));
 
         AssetMetadata asset = new AssetMetadata(assetId, name, article);
-        try {
-            articleAssetRepository.save(asset);
-        } catch (Exception e) {
-            log.error("Failed to save asset metadata due to a transaction conflict: {}", e.getMessage());
-        }
+        articleAssetRepository.save(asset);
     }
     
     private Optional<byte[]> readAssetBytes (Path path) {

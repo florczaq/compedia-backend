@@ -22,6 +22,25 @@ services:
       retries: 5
     restart: unless-stopped
 
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.15.5
+    container_name: compedia_elasticsearch
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+    ports:
+      - "9200:9200"
+    volumes:
+      - elasticsearch_data:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:9200/_cluster/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    restart: unless-stopped
+
   pgadmin:
     image: dpage/pgadmin4
     container_name: compedia_pgadmin
@@ -48,6 +67,39 @@ services:
       timeout: 5s
       retries: 5
     restart: unless-stopped
+  ollama:
+    image: ollama/ollama
+    container_name: compedia_ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    deploy:
+      resources:
+        limits:
+          memory: 6g
+        reservations:
+          memory: 4g
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+    restart: unless-stopped
+
+  ollama-init:
+    image: ollama/ollama
+    container_name: compedia_ollama_init
+    environment:
+      - OLLAMA_HOST=http://ollama:11434
+    entrypoint: ["ollama"]
+    command: ["pull", "llava:7b-v1.6-mistral-q4_0"]
+    depends_on:
+      ollama:
+        condition: service_healthy
+    restart: "no"
+
   server:
     build:
       context: .
@@ -63,15 +115,27 @@ services:
       POSTGRES_DB: ${POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      OLLAMA_BASE_URL: http://ollama:11434
+      SPRING_ELASTICSEARCH_URIS: http://elasticsearch:9200
     ports:
       - "8080:8080"
     volumes:
       - ./assets:/app/assets
     depends_on:
-      - postgres
-      - pgadmin
+      postgres:
+        condition: service_started
+      pgadmin:
+        condition: service_started
+      ollama:
+        condition: service_healthy
+      ollama-init:
+        condition: service_completed_successfully
+      elasticsearch:
+        condition: service_healthy
     restart: unless-stopped
 
 volumes:
   postgres_data:
   pgadmin_data:
+  ollama_data:
+  elasticsearch_data:

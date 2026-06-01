@@ -239,6 +239,56 @@ query GetComments($articleId: String!, $page: Int!, $size: Int!, $sortBy: String
 
 ---
 
+### `scienceArticleGraph` — citation graph for a paper
+
+Arguments:
+
+| Argument | Type     | Required | Description                                    |
+|----------|----------|----------|------------------------------------------------|
+| `doi`    | `String` | ✅        | DOI of the root paper                          |
+| `level`  | `Int`    | ✅        | Depth of the reference graph to traverse       |
+
+```graphql
+query GetScienceArticleGraph($doi: String!, $level: Int!) {
+  scienceArticleGraph(doi: $doi, level: $level) {
+    nodes {
+      doi
+      title
+      authors
+      description
+      url
+    }
+    edges {
+      first
+      second
+    }
+  }
+}
+```
+
+**Variables**
+```json
+{ "doi": "10.30657/pea.2025.31.37", "level": 2 }
+```
+
+**Response**
+```json
+{
+  "data": {
+    "scienceArticleGraph": {
+      "nodes": [
+        { "doi": "10.30657/pea.2025.31.37", "title": "...", "authors": ["..."], "description": "...", "url": "..." }
+      ],
+      "edges": [
+        { "first": "10.30657/pea.2025.31.37", "second": "10.1000/xyz123" }
+      ]
+    }
+  }
+}
+```
+
+---
+
 ### `scienceArticleMetadata` — DOI metadata for a scientific article
 
 Arguments:

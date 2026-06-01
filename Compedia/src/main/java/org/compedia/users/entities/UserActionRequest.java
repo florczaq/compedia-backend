@@ -57,6 +57,7 @@ public class UserActionRequest {
             id,
             type
         );
+
     }
 
 }

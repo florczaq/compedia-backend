@@ -83,12 +83,11 @@ Arguments:
 | `title`      | `String`    | ✅        | Article title                           |
 | `content`    | `String`    | ✅        | Article body                            |
 | `complexity` | `String`    | ✅        | `SIMPLE` \| `INTERMEDIATE` \| `COMPLEX` |
-| `tags`       | `[String!]` | ❌        | Optional article tags                   |
 | `references` | `[String!]` | ❌        | Optional list of DOI references         |
 
 ```graphql
-mutation AddArticle($title: String!, $content: String!, $complexity: String!, $tags: [String!], $references: [String!]) {
-  addArticle(title: $title, content: $content, complexity: $complexity, tags: $tags, references: $references) {
+mutation AddArticle($title: String!, $content: String!, $complexity: String!, $references: [String!]) {
+  addArticle(title: $title, content: $content, complexity: $complexity, references: $references) {
     id
     title
     content
@@ -122,7 +121,6 @@ mutation AddArticle($title: String!, $content: String!, $complexity: String!, $t
   "title": "Introduction to Calculus",
   "content": "Calculus is the branch of mathematics...",
   "complexity": "SIMPLE",
-  "tags": ["calculus", "basics"],
   "references": ["10.30657/pea.2025.31.37"]
 }
 ```
@@ -515,7 +513,7 @@ mutation ChangeUsersPassword($password: String!, $actionId: String!) {
 
 ### `POST /api/v1/articles/assets` — upload an asset file
 
-Upload a binary file (image) as `multipart/form-data`. Max size: 10 MB. Returns the assigned asset ID.
+Upload a binary file (image) as `multipart/form-data`. Max size: **50 MB**. Returns the assigned asset ID.
 
 After uploading, register the asset with the article using the `uploadAssetMetadata` mutation below.
 
@@ -558,3 +556,84 @@ mutation UploadAssetMetadata($id: String!, $name: String!, $articleId: String!) 
 ```json
 { "data": { "uploadAssetMetadata": "asset-uuid" } }
 ```
+
+---
+
+### `editAssetMetadata` — rename an asset 🔒 Auth required
+
+Arguments:
+
+| Argument | Type     | Required | Description      |
+|----------|----------|----------|------------------|
+| `id`     | `String` | ✅        | Asset ID         |
+| `name`   | `String` | ✅        | New display name |
+
+```graphql
+mutation EditAssetMetadata($id: String!, $name: String!) {
+  editAssetMetadata(id: $id, name: $name) {
+    id
+    name
+    articleId
+  }
+}
+```
+
+**Variables**
+```json
+{
+  "id": "asset-uuid",
+  "name": "updated-diagram.png"
+}
+```
+
+**Response**
+```json
+{
+  "data": {
+    "editAssetMetadata": {
+      "id": "asset-uuid",
+      "name": "updated-diagram.png",
+      "articleId": "article-uuid"
+    }
+  }
+}
+```
+
+---
+
+## PDF Import (REST)
+
+Import a PDF as an article using Ollama vision. Processing is asynchronous — submit the job and poll for its status.
+
+### `POST /api/v1/articles/pdf-import` — submit a PDF import job 🔒 Auth required
+
+Upload a PDF as `multipart/form-data`. Max size: **50 MB**. The file must be a valid PDF (verified by magic bytes).
+
+| Field        | Type     | Required | Description                             |
+|--------------|----------|----------|-----------------------------------------|
+| `pdf`        | `file`   | ✅        | PDF file                                |
+| `title`      | `String` | ✅        | Title for the created article           |
+| `complexity` | `String` | ✅        | `SIMPLE` \| `INTERMEDIATE` \| `COMPLEX` |
+
+**Response** — `202 Accepted`
+```json
+{ "jobId": "job-uuid" }
+```
+
+---
+
+### `GET /api/v1/articles/pdf-import/{jobId}` — poll import status 🔒 Auth required
+
+Only the user who submitted the job can poll it. Returns `403` for other users.
+
+**Response**
+```json
+{
+  "jobId": "job-uuid",
+  "status": "DONE",
+  "articleId": "article-uuid",
+  "errorMessage": null
+}
+```
+
+Possible `status` values: `PENDING` | `PROCESSING` | `DONE` | `FAILED`
