@@ -34,6 +34,7 @@ type Query {
 
     #=== OTHER ===
     scienceArticleMetadata(doi: String!): ScienceArtMetadata!
+    scienceArticleGraph(doi: String!, level: Int!): ScientificArticlesGraph!
 }
 
 #=== MUTATIONS ===
@@ -89,6 +90,16 @@ type ChatSessionInfo {
 type UserActionRequest{
     actionId: String!
     type: String!
+}
+
+type ScientificArticlesGraph {
+    nodes: [ScienceArtMetadata!]!
+    edges: [Edge!]!
+}
+
+type Edge {
+    first: String!
+    second: String!
 }
 
 type ScienceArtMetadata {

@@ -10,6 +10,8 @@ public final class PdfImportJob {
     @Getter
     private final String jobId;
     @Getter
+    private final String submittedBy;
+    @Getter
     private final Instant createdAt;
     private final AtomicReference<PdfImportJobStatus> status;
     @Getter
@@ -17,8 +19,9 @@ public final class PdfImportJob {
     @Getter
     private volatile String errorMessage;
 
-    public PdfImportJob(String jobId) {
+    public PdfImportJob(String jobId, String submittedBy) {
         this.jobId = jobId;
+        this.submittedBy = submittedBy;
         this.createdAt = Instant.now();
         this.status = new AtomicReference<>(PdfImportJobStatus.PENDING);
     }

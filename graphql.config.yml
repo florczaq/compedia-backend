@@ -1,0 +1,2 @@
+schema: Compedia/src/main/resources/graphql/schema.graphqls
+documents: 'README.md'

@@ -1,5 +1,6 @@
 package org.compedia.scienceArticles.services;
 
+import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
 import org.compedia.scienceArticles.dto.ScientificArticlesGraph;
 import org.compedia.scienceArticles.entities.ScientificArticle;
@@ -71,7 +72,7 @@ public class ScienceArtService {
      * @param level the maximum depth (0 = only the root article, 1 = root + direct references, etc.)
      * @return a ScientificArticlesGraph containing all discovered articles and reference edges
      */
-    public ScientificArticlesGraph getScientificArticlesGraph(String doi, int level) {
+    public ScientificArticlesGraph getScientificArticlesGraph(String doi, @Min(1) int level) {
         Map<String, ScientificArticle> nodesMap = new LinkedHashMap<>();
         Set<Edge> edgesSet = new LinkedHashSet<>();
 

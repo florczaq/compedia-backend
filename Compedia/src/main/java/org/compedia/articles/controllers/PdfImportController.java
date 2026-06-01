@@ -18,6 +18,8 @@ import java.io.IOException;
 @RequiredArgsConstructor
 public class PdfImportController {
 
+    private static final String PDF_MAGIC = "%PDF";
+
     private final PdfImportJobService jobService;
 
     @PostMapping(consumes = "multipart/form-data")
@@ -27,6 +29,9 @@ public class PdfImportController {
         @RequestParam("complexity") String complexity,
         Authentication authentication
     ) throws IOException {
+        if (!isPdf(pdf)) {
+            return ResponseEntity.badRequest().build();
+        }
         byte[] pdfBytes = pdf.getBytes();
         String authorId = authentication.getName();
         PdfImportJob job = jobService.submitJob(pdfBytes, title, complexity, authorId);
@@ -34,10 +39,16 @@ public class PdfImportController {
     }
 
     @GetMapping("/{jobId}")
-    public ResponseEntity<PdfImportStatusDTO> getJobStatus(@PathVariable String jobId) {
+    public ResponseEntity<PdfImportStatusDTO> getJobStatus(
+        @PathVariable String jobId,
+        Authentication authentication
+    ) {
         PdfImportJob job = jobService.getJob(jobId);
         if (job == null) {
             return ResponseEntity.notFound().build();
+        }
+        if (!job.getSubmittedBy().equals(authentication.getName())) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
         return ResponseEntity.ok(new PdfImportStatusDTO(
             job.getJobId(),
@@ -45,5 +56,10 @@ public class PdfImportController {
             job.getArticleId(),
             job.getErrorMessage()
         ));
+    }
+
+    private boolean isPdf(MultipartFile file) throws IOException {
+        byte[] header = file.getInputStream().readNBytes(4);
+        return header.length == 4 && new String(header).equals(PDF_MAGIC);
     }
 }

@@ -160,11 +160,7 @@ public class AssetsService {
           .orElseThrow(() -> new MissingArgumentException("No article found for the given articleId"));
 
         AssetMetadata asset = new AssetMetadata(assetId, name, article);
-        try {
-            articleAssetRepository.save(asset);
-        } catch (Exception e) {
-            log.error("Failed to save asset metadata due to a transaction conflict: {}", e.getMessage());
-        }
+        articleAssetRepository.save(asset);
     }
     
     private Optional<byte[]> readAssetBytes (Path path) {

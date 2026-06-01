@@ -19,38 +19,21 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
-import org.springframework.web.multipart.MultipartFile;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.text.Normalizer;
 import java.time.Duration;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Base64;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 @Service
 @Slf4j
 public class PdfOllamaService {
-
-    // Possessive quantifiers (++) and atomic groups (?>…) prevent catastrophic backtracking
-    private static final Pattern BULLET         = Pattern.compile("^[•◦▪▸‣–—-]\\s*+(.++)");
-    private static final Pattern NUMBERED       = Pattern.compile("^\\d++[.)\\s]\\s*+.++");
-    private static final Pattern ENDS_PUNCT     = Pattern.compile(".++[.,;?!]");
-    private static final Pattern REAL_WORD      = Pattern.compile("\\p{L}{3,}");
-    private static final Pattern ARTIFACT       = Pattern.compile("^[\\p{L}\\d]{1,2}(?:[\\s\\u00a0]+\\d+)*$");
-    private static final Pattern ARTIFACT_PREFIX= Pattern.compile("^[\\p{L}\\d]{1,2}(?:[\\s\\u00a0]+\\d+)*[\\s\\u00a0]+(?=\\p{Lu}{2})");
-    private static final Pattern PAGE_HEADER    = Pattern.compile("^[^\\n]{5,}+\\.{2,}+\\d++$|^\\S[^\\n]*[\\s\\u00a0]\\d{2,4}$");
-    private static final Pattern SOFT_HYPHEN    = Pattern.compile("-\\n(\\S)");
-    private static final Pattern UNICODE_SPACES = Pattern.compile("[\\u00a0\\u2009\\u202f\\u2007]");
-    private static final Pattern CTRL_CHARS     = Pattern.compile("[\\p{Cc}&&[^\n\t]]");
 
     @Value("${ollama.base-url}")
     private String ollamaBaseUrl;
@@ -88,10 +71,6 @@ public class PdfOllamaService {
             .build();
         this.jsonHeaders = new HttpHeaders();
         this.jsonHeaders.setContentType(MediaType.APPLICATION_JSON);
-    }
-
-    public Article importPdfAsArticle(MultipartFile pdf, String title, String complexity, String authorId) throws IOException {
-        return importPdfAsArticle(pdf.getBytes(), title, complexity, authorId);
     }
 
     public Article importPdfAsArticle(byte[] pdfBytes, String title, String complexity, String authorId) throws IOException {
@@ -162,14 +141,14 @@ public class PdfOllamaService {
                 if (renderer == null) renderer = new PDFRenderer(document);
                 BufferedImage pageImage = renderer.renderImageWithDPI(i, renderDpi);
                 pageMarkdown = callOllama(toBytes(pageImage),
-                    "Convert this document page to markdown. Preserve headings, lists, tables. Output only markdown, no explanation.");
+                    "Convert this document page to markdown. Preserve headings and tables. Convert all bullet points and dots to markdown list items (- item). Output only markdown, no explanation.");
                 scannedPagesProcessed++;
             }
 
             if (!pageMarkdown.isBlank()) {
                 markdown.append(pageMarkdown).append("\n\n");
             } else if (pageText.length() > 50) {
-                markdown.append(inferMarkdown(pageText)).append("\n\n");
+                markdown.append(pageText).append("\n\n");
             } else {
                 log.info("Page {} skipped: no vision result and no extracted text", i + 1);
             }
@@ -180,87 +159,6 @@ public class PdfOllamaService {
             }
         }
         return markdown.toString().strip();
-    }
-
-    private String inferMarkdown(String text) {
-        String normalized = normalizeText(text);
-        String[] lines = normalized.split("\n");
-        double threshold = computeHeadingThreshold(lines);
-
-        StringBuilder result = new StringBuilder();
-        int i = 0;
-        while (i < lines.length) {
-            String line = ARTIFACT_PREFIX.matcher(lines[i].trim()).replaceFirst("");
-            i += processLine(line, lines, i, threshold, result);
-        }
-        return result.toString().strip();
-    }
-
-    private String normalizeText(String text) {
-        String nfkc = Normalizer.normalize(text, Normalizer.Form.NFKC);
-        String clean = CTRL_CHARS.matcher(nfkc).replaceAll("");
-        String spaced = UNICODE_SPACES.matcher(clean).replaceAll(" ");
-        return SOFT_HYPHEN.matcher(spaced).replaceAll("$1");
-    }
-
-    private double computeHeadingThreshold(String[] lines) {
-        double avg = Arrays.stream(lines).filter(l -> !l.isBlank())
-            .mapToInt(String::length).average().orElse(60);
-        return Math.max(40, avg * 0.6);
-    }
-
-    private int processLine(String line, String[] lines, int i, double threshold, StringBuilder result) {
-        if (line.isBlank()) {
-            result.append("\n");
-            return 1;
-        }
-        if (ARTIFACT.matcher(line).matches() || PAGE_HEADER.matcher(line).matches()) {
-            return 1;
-        }
-        Matcher bullet = BULLET.matcher(line);
-        if (bullet.matches()) {
-            result.append("- ").append(bullet.group(1)).append("\n");
-            return 1;
-        }
-        if (NUMBERED.matcher(line).matches()) {
-            result.append(line).append("\n");
-            return 1;
-        }
-        return processContentLine(line, lines, i, threshold, result);
-    }
-
-    private int processContentLine(String line, String[] lines, int i, double threshold, StringBuilder result) {
-        if (isAllCapsHeading(line, threshold)) {
-            return mergeHeading(line, lines, i, threshold, result);
-        }
-        result.append(line).append(" <br />\n");
-        return 1;
-    }
-
-    private boolean isAllCapsHeading(String line, double threshold) {
-        return line.length() < threshold
-            && !ENDS_PUNCT.matcher(line).matches()
-            && REAL_WORD.matcher(line).find()
-            && line.equals(line.toUpperCase())
-            && line.chars().anyMatch(Character::isLetter);
-    }
-
-    private int mergeHeading(String first, String[] lines, int start, double threshold, StringBuilder result) {
-        StringBuilder heading = new StringBuilder(first);
-        int j = start + 1;
-        while (j < lines.length) {
-            String next = lines[j].trim();
-            boolean blank = next.isBlank();
-            boolean continuation = !blank && isAllCapsHeading(next, threshold);
-            if (!continuation) {
-                if (blank) j++;
-                break;
-            }
-            heading.append(" ").append(next);
-            j++;
-        }
-        result.append("## ").append(heading).append("\n\n");
-        return j - start;
     }
 
     private String describeImage(byte[] imageBytes, int counter) {
