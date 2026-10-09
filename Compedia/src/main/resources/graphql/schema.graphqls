@@ -76,7 +76,7 @@ type Mutation {
 
     #=== User Management ===
     changeUsersName(name:String!): User
-    changeUsersEmail(email:String!, actionId: String!): User
+    changeUsersEmail(email: String, actionId: String!): User
     changeUsersPassword(password: String!, actionId: String!): User
 }
 
@@ -116,7 +116,8 @@ type ScienceArtMetadata {
 type User {
     id: ID!
     name: String!
-    email: String!
+    "Only visible to the user themself and admins, null for everyone else"
+    email: String
     role: Role!
 }
 
