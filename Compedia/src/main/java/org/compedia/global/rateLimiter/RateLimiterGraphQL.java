@@ -21,24 +21,16 @@ import java.util.List;
 @Component
 public class RateLimiterGraphQL implements WebGraphQlInterceptor {
     
-    private final Bucket queryBucket;
-    private final Bucket mutationBucket;
+    private final ClientBuckets queryBuckets;
+    private final ClientBuckets mutationBuckets;
     private final Parser parser = new Parser();
     
     public RateLimiterGraphQL (@Value("${ratelimiter.graphql.queries.limit:100}") int queryLimit,
       @Value("${ratelimiter.graphql.mutations.limit:50}") int mutationLimit,
       @Value("${ratelimiter.timewindow:60000}") int timeWindowMs
     ) {
-        this.queryBucket = Bucket
-          .builder()
-          .addLimit(limit -> limit.capacity(queryLimit).refillGreedy(queryLimit, Duration.ofMillis(timeWindowMs)))
-          .build();
-        
-        this.mutationBucket = Bucket
-          .builder()
-          .addLimit(
-            limit -> limit.capacity(mutationLimit).refillGreedy(mutationLimit, Duration.ofMillis(timeWindowMs)))
-          .build();
+        this.queryBuckets = new ClientBuckets(queryLimit, timeWindowMs);
+        this.mutationBuckets = new ClientBuckets(mutationLimit, timeWindowMs);
     }
     
     @Override
@@ -55,7 +47,10 @@ public class RateLimiterGraphQL implements WebGraphQlInterceptor {
             return Mono.error(e);
         }
         
-        Bucket bucket = isMutation ? mutationBucket : queryBucket;
+        String client = request.getRemoteAddress() != null
+                        ? request.getRemoteAddress().getHostString()
+                        : null;
+        Bucket bucket = (isMutation ? mutationBuckets : queryBuckets).forClient(client);
         if (bucket.tryConsume(1)) {
             return chain.next(request);
         }
