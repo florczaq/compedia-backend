@@ -11,6 +11,7 @@ import org.compedia.security.authentication.jwt.services.TokenType;
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
@@ -49,7 +50,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String subject = jwtService.getSubjectFromToken(token);
         
         if (subject != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-            var userDetails = userDetailsService.loadUserByUsername(subject);
+            UserDetails userDetails;
+            try {
+                userDetails = userDetailsService.loadUserByUsername(subject);
+            } catch (RuntimeException e) {
+                // Token is valid but its user no longer exists: continue as anonymous
+                logger.debug("Ignoring token for unknown user " + subject);
+                filterChain.doFilter(request, response);
+                return;
+            }
             var authentication = new UsernamePasswordAuthenticationToken(
               userDetails.getUsername(),
               userDetails.getPassword(),

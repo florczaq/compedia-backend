@@ -28,8 +28,11 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.regex.Pattern;
 
 @Service
 @Slf4j
@@ -52,6 +55,10 @@ public class PdfOllamaService {
 
     @Value("${pdf.import.ollama.dpi:72}")
     private float renderDpi;
+
+    private static final int MIN_IMAGE_SIDE_PX = 100;
+    private static final int MIN_IMAGE_BYTES = 10 * 1024;
+    private static final int MIN_TEXT_LAYER_CHARS = 50;
 
     private final AssetsService assetsService;
     private final ArticleService articleService;
@@ -77,7 +84,12 @@ public class PdfOllamaService {
         try (PDDocument document = Loader.loadPDF(pdfBytes)) {
             Map<Integer, List<ImageAsset>> imagesByPage = extractEmbeddedImages(document);
             String markdown = convertPagesToMarkdown(document, imagesByPage);
-            Article article = articleService.addArticle(title, markdown, authorId, complexity.toUpperCase(), List.of());
+            Article article;
+            try {
+                article = articleService.addArticle(title, markdown, authorId, complexity.toUpperCase(), List.of());
+            } catch (org.compedia.common.exceptions.article.IllegalArgumentCustomException e) {
+                throw new IOException(e.getMessage(), e);
+            }
             imagesByPage.values().stream().flatMap(List::stream).forEach(img -> {
                 try {
                     assetsService.uploadAssetMetadata(img.id(), img.name(), article.getId());
@@ -111,7 +123,9 @@ public class PdfOllamaService {
             try {
                 PDXObject xObject = resources.getXObject(name);
                 if (xObject instanceof PDImageXObject img) {
+                    if (img.getWidth() < MIN_IMAGE_SIDE_PX || img.getHeight() < MIN_IMAGE_SIDE_PX) continue;
                     byte[] pngBytes = toBytes(img.getImage());
+                    if (pngBytes.length < MIN_IMAGE_BYTES) continue; // logos, bullets, rules
                     String assetId = assetsService.saveAssetFromBytes(pngBytes, "png");
                     result.computeIfAbsent(pageIndex, k -> new ArrayList<>())
                           .add(new ImageAsset(assetId, describeImage(pngBytes, imageCounter)));
@@ -127,30 +141,39 @@ public class PdfOllamaService {
     private String convertPagesToMarkdown(PDDocument document,
                                            Map<Integer, List<ImageAsset>> imagesByPage) throws IOException {
         PDFTextStripper stripper = new PDFTextStripper();
+        int pageCount = document.getNumberOfPages();
+
+        List<List<String>> pageLines = new ArrayList<>();
+        for (int i = 0; i < pageCount; i++) {
+            stripper.setStartPage(i + 1);
+            stripper.setEndPage(i + 1);
+            pageLines.add(stripper.getText(document).strip().lines().map(String::strip).toList());
+        }
+        Set<String> repeated = findRepeatedLines(pageLines);
+
         PDFRenderer renderer = null;
         StringBuilder markdown = new StringBuilder();
         int scannedPagesProcessed = 0;
 
-        for (int i = 0; i < document.getNumberOfPages(); i++) {
-            stripper.setStartPage(i + 1);
-            stripper.setEndPage(i + 1);
-            String pageText = stripper.getText(document).strip();
+        for (int i = 0; i < pageCount; i++) {
+            // The text layer is exact, so it is preferred; the vision model only reads pages without one
+            String pageText = toParagraphs(pageLines.get(i).stream()
+                .filter(line -> !repeated.contains(normalizeLine(line)) && !isPageNumberLine(line))
+                .toList());
 
-            String pageMarkdown = "";
-            if (scannedPagesProcessed < maxScannedPages) {
+            String pageMarkdown = pageText.length() >= MIN_TEXT_LAYER_CHARS ? pageText : "";
+            if (pageMarkdown.isEmpty() && scannedPagesProcessed < maxScannedPages) {
                 if (renderer == null) renderer = new PDFRenderer(document);
                 BufferedImage pageImage = renderer.renderImageWithDPI(i, renderDpi);
-                pageMarkdown = callOllama(toBytes(pageImage),
-                    "Convert this document page to markdown. Preserve headings and tables. Convert all bullet points and dots to markdown list items (- item). Output only markdown, no explanation.");
+                pageMarkdown = cleanModelOutput(callOllama(toBytes(pageImage),
+                    "Convert this document page to markdown. Preserve headings and tables. Convert all bullet points and dots to markdown list items (- item). Output only the markdown of the page, with no introduction and no explanation. Do not invent text that is not on the page."));
                 scannedPagesProcessed++;
             }
 
             if (!pageMarkdown.isBlank()) {
                 markdown.append(pageMarkdown).append("\n\n");
-            } else if (pageText.length() > 50) {
-                markdown.append(pageText).append("\n\n");
             } else {
-                log.info("Page {} skipped: no vision result and no extracted text", i + 1);
+                log.info("Page {} skipped: no text layer and no vision result", i + 1);
             }
 
             for (ImageAsset img : imagesByPage.getOrDefault(i, List.of())) {
@@ -159,6 +182,84 @@ public class PdfOllamaService {
             }
         }
         return markdown.toString().strip();
+    }
+
+    private static final Pattern MODEL_PREAMBLE = Pattern.compile(
+        "(?is)^\\s*(sure|certainly|okay|ok|here)\\b[^\\n]*?(markdown|document|page|text)[^\\n]*:\\s*\\n");
+    private static final Pattern PAGE_NUMBER_LINE = Pattern.compile(
+        "(?i)^(page\\s+)?\\d{1,4}(\\s*(of|/)\\s*\\d{1,4})?$");
+
+    /** Removes "Sure, here is the page in markdown:" style introductions and code fences added by the model. */
+    static String cleanModelOutput(String output) {
+        if (output == null) return "";
+        String text = output.strip();
+        text = MODEL_PREAMBLE.matcher(text).replaceFirst("").strip();
+        if (text.startsWith("```")) {
+            text = text.replaceFirst("^```[a-zA-Z]*\\s*\\n?", "");
+            text = text.replaceFirst("\\n?```\\s*$", "");
+        }
+        return text.strip();
+    }
+
+    /** Lines that appear on more than half of the pages (running headers and footers, watermarks). */
+    static Set<String> findRepeatedLines(List<List<String>> pageLines) {
+        Set<String> repeated = new HashSet<>();
+        if (pageLines.size() < 3) return repeated;
+        Map<String, Integer> pagesPerLine = new HashMap<>();
+        for (List<String> lines : pageLines) {
+            for (String line : new HashSet<>(lines.stream().map(PdfOllamaService::normalizeLine).toList())) {
+                if (!line.isEmpty()) pagesPerLine.merge(line, 1, Integer::sum);
+            }
+        }
+        pagesPerLine.forEach((line, count) -> {
+            if (count > pageLines.size() / 2) repeated.add(line);
+        });
+        return repeated;
+    }
+
+    /** Page numbers differ between pages, so digits are ignored when comparing lines. */
+    private static String normalizeLine(String line) {
+        return line.replaceAll("\\d+", "#").strip();
+    }
+
+    private static boolean isPageNumberLine(String line) {
+        return PAGE_NUMBER_LINE.matcher(line).matches();
+    }
+
+    /**
+     * Joins the wrapped lines of the text layer into paragraphs. A paragraph ends at a blank line,
+     * after a line that ends a sentence, or before a list item; short lines (headings) stand alone.
+     */
+    static String toParagraphs(List<String> lines) {
+        StringBuilder out = new StringBuilder();
+        StringBuilder paragraph = new StringBuilder();
+        for (String line : lines) {
+            if (line.isBlank()) {
+                flush(out, paragraph);
+                continue;
+            }
+            boolean listItem = line.matches("^([-•*]|\\d+[.)])\\s+.*");
+            if (paragraph.length() > 0 && (listItem || endsParagraph(paragraph))) {
+                flush(out, paragraph);
+            }
+            if (paragraph.length() > 0) paragraph.append(' ');
+            paragraph.append(line);
+        }
+        flush(out, paragraph);
+        return out.toString().strip();
+    }
+
+    private static boolean endsParagraph(CharSequence paragraph) {
+        String text = paragraph.toString();
+        char last = text.charAt(text.length() - 1);
+        boolean sentenceEnd = last == '.' || last == '!' || last == '?' || last == ':';
+        return sentenceEnd || text.length() < 40;
+    }
+
+    private static void flush(StringBuilder out, StringBuilder paragraph) {
+        if (paragraph.length() == 0) return;
+        out.append(paragraph).append("\n\n");
+        paragraph.setLength(0);
     }
 
     private String describeImage(byte[] imageBytes, int counter) {

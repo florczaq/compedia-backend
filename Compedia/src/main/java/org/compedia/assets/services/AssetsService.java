@@ -114,7 +114,7 @@ public class AssetsService {
         String extension = getExtension(file, originalFilename);
         
         validateFileExtension(extension);
-        
+        validateImageSignature(file.getBytes());
         
         String id = UUID.randomUUID().toString();
         ensureAssetsDirectoryExists();
@@ -196,6 +196,23 @@ public class AssetsService {
         
         if (!allowed) {
             throw new MissingArgumentException("Unsupported file extension/content type");
+        }
+    }
+    
+    /**
+     * The extension and content type come from the client, so check the file really is a PNG, JPEG or GIF.
+     */
+    private void validateImageSignature (byte[] bytes) throws MissingArgumentException {
+        boolean png = bytes.length >= 8
+                      && (bytes[0] & 0xFF) == 0x89 && bytes[1] == 'P' && bytes[2] == 'N' && bytes[3] == 'G'
+                      && bytes[4] == 0x0D && bytes[5] == 0x0A && bytes[6] == 0x1A && bytes[7] == 0x0A;
+        boolean jpeg = bytes.length >= 3
+                       && (bytes[0] & 0xFF) == 0xFF && (bytes[1] & 0xFF) == 0xD8 && (bytes[2] & 0xFF) == 0xFF;
+        boolean gif = bytes.length >= 6
+                      && bytes[0] == 'G' && bytes[1] == 'I' && bytes[2] == 'F' && bytes[3] == '8'
+                      && (bytes[4] == '7' || bytes[4] == '9') && bytes[5] == 'a';
+        if (!png && !jpeg && !gif) {
+            throw new MissingArgumentException("File content is not a valid PNG, JPEG or GIF image");
         }
     }
     

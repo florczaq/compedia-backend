@@ -16,6 +16,7 @@ import org.springframework.graphql.data.method.annotation.MutationMapping;
 import org.springframework.graphql.data.method.annotation.QueryMapping;
 import org.springframework.graphql.data.method.annotation.SchemaMapping;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 
@@ -125,7 +126,7 @@ public class ArticleResolver {
         @Argument String complexity,
         @Argument List<String> references,
         Authentication authentication
-    ) {
+    ) throws IllegalArgumentCustomException {
         String authorId = authentication.getName();
         return service.addArticle(title, content, authorId, complexity, references);
     }
@@ -162,6 +163,19 @@ public class ArticleResolver {
         return service.rateArticle(articleId, userId, positive);
     }
 
+    @MutationMapping
+    @PreAuthorize("isAuthenticated()")
+    public String unrateArticle(@Argument String articleId, Authentication authentication)
+        throws EntityNotFoundException {
+        return service.unrateArticle(articleId, authentication.getName());
+    }
+
+    @SchemaMapping(typeName = "Article", field = "myVote")
+    public Boolean getMyVote(Article article, Authentication authentication) {
+        if (authentication == null || authentication instanceof AnonymousAuthenticationToken) return null;
+        return service.getMyVote(article.getId(), authentication.getName());
+    }
+
     /**
      * Edits an article and updates the cache if the article is cached.
      *
@@ -181,7 +195,7 @@ public class ArticleResolver {
         @Argument String complexity,
         @Argument List<String> references,
         Authentication authentication
-    ) throws EntityNotFoundException, ForbiddenOperationException {
+    ) throws EntityNotFoundException, ForbiddenOperationException, IllegalArgumentCustomException {
         return service.editArticle(articleId, title, content, complexity, authentication.getName(), references);
     }
 

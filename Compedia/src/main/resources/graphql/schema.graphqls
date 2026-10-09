@@ -58,6 +58,7 @@ type Mutation {
         articleId: ID!,
         positive: Boolean!
     ): String!
+    unrateArticle(articleId: ID!): String!
 
     #=== COMMENTS ===
     addComment(articleId: ID!, content: String!, parentCommentId: Int): Comment!
@@ -67,6 +68,7 @@ type Mutation {
         newContent: String!
     ): Comment!
     rateComment(commentId: Int!, positive: Boolean!): Int!
+    unrateComment(commentId: Int!): Int!
 
     #=== ASSETS ===
     uploadAssetMetadata(id: String!, name: String!, articleId: String!): String
@@ -74,7 +76,7 @@ type Mutation {
 
     #=== User Management ===
     changeUsersName(name:String!): User
-    changeUsersEmail(email:String!, actionId: String!): User
+    changeUsersEmail(email: String, actionId: String!): User
     changeUsersPassword(password: String!, actionId: String!): User
 }
 
@@ -114,7 +116,8 @@ type ScienceArtMetadata {
 type User {
     id: ID!
     name: String!
-    email: String!
+    "Only visible to the user themself and admins, null for everyone else"
+    email: String
     role: Role!
 }
 
@@ -126,6 +129,8 @@ type Article {
     author: User
     complexity: ArticleComplexity!
     rating: Rating!
+    "The signed-in user's vote: true = up, false = down, null = none or anonymous"
+    myVote: Boolean
     comments(page: Int!, size: Int!, sortBy: String, ascending: Boolean): PagedComments!
     tags: [String!]!
     references: [ScienceArtMetadata]
@@ -143,6 +148,8 @@ type Comment {
     datePosted: String!
     editedAt: String
     rating: Rating!
+    "The signed-in user's vote: true = up, false = down, null = none or anonymous"
+    myVote: Boolean
     parentComment: Comment
 }
 

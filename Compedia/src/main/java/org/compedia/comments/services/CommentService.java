@@ -42,7 +42,8 @@ public class CommentService {
     private final UserRepository userRepository;
     private final CacheManager cacheManager;
     
-    @Cacheable(value = "comments", key = "#articleId")
+    @Cacheable(value = "comments",
+      key = "#articleId + '-' + #page + '-' + #size + '-' + #sortBy + '-' + #ascending")
     public PagedCommentsDTO getCommentsForArticle (
       @ValidArticle String articleId,
       int page,
@@ -113,9 +114,29 @@ public class CommentService {
         var user = findUserById(userId);
         var comment = findCommentById(commentId);
         
-        commentRatingRepository.save(new CommentRating(user, positive, comment));
+        commentRatingRepository.findByUserIdAndCommentId(userId, commentId).ifPresentOrElse(
+          existing -> {
+              existing.setPositive(positive);
+              commentRatingRepository.save(existing);
+          },
+          () -> commentRatingRepository.save(new CommentRating(user, positive, comment))
+        );
         
         return commentId;
+    }
+    
+    @Transactional
+    public int unrateComment (int commentId, String userId) throws EntityNotFoundException {
+        validateCommentExists(commentId);
+        commentRatingRepository.deleteByUserIdAndCommentId(userId, commentId);
+        return commentId;
+    }
+    
+    /** The user's vote on a comment: true = up, false = down, null = no vote. */
+    public Boolean getMyVote (int commentId, String userId) {
+        return commentRatingRepository.findByUserIdAndCommentId(userId, commentId)
+          .map(CommentRating::isPositive)
+          .orElse(null);
     }
     
     @Transactional

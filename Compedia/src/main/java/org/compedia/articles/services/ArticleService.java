@@ -26,16 +26,17 @@ import org.compedia.scienceArticles.services.ScienceArtService;
 import org.compedia.users.entities.User;
 import org.compedia.security.authentication.services.AuthenticationService;
 import org.springframework.cache.annotation.CacheEvict;
-import org.springframework.cache.annotation.CachePut;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.dao.InvalidDataAccessApiUsageException;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
-import java.util.Objects;
+import java.util.Map;
 
 @Slf4j
 @Service
@@ -45,7 +46,6 @@ public class ArticleService {
     private final ArticleRepository articleRepository;
     private final ArticleRatingRepository ratingRepository;
     private final ArticleCacheService articleCacheService;
-    private final ArticleSearchService articleSearchService;
     private final AuthenticationService authenticationService;
     private final ScienceArtService scienceArtService;
 
@@ -59,13 +59,19 @@ public class ArticleService {
         String complexityFilter
     ) throws IllegalArgumentCustomException {
         List<Article> articles = (search != null && !search.isBlank())
-            ? articleSearchService.searchByText(search)
+            ? searchArticles(search)
             : articleCacheService.getAllArticles();
 
         articles = filterByComplexity(articles, complexityFilter);
         articles = sortArticles(articles, sortBy, ascending);
 
         return ArticlesMapper.toPagedArticlesDTO(ArticlesMapper.toPage(articles, page, size));
+    }
+
+    private List<Article> searchArticles(String search) {
+        String escaped = search.trim().toLowerCase()
+            .replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+        return articleRepository.searchByText("%" + escaped + "%");
     }
 
     private List<Article> filterByComplexity(List<Article> articles, String complexityFilter) {
@@ -93,27 +99,18 @@ public class ArticleService {
         return new RatingDTO(positive, negative);
     }
 
-    @CachePut(value = "article", key = "#result.id")
     public Article addArticle(
         @NotBlank String title,
         @NotBlank String content,
         @NotBlank String authorId,
         @ValidComplexity String complexity,
         List<String> references
-    ) {
+    ) throws IllegalArgumentCustomException {
         User user = authenticationService.getUserByUuid(authorId);
         String generatedId = generateUniqueArticleId();
         ArticleComplexity complexityValue = ArticleComplexity.valueOf(complexity.toUpperCase());
 
-        List<ScientificArticle> scientificArticlesReferences = references.stream().map(
-            doi -> {
-                try {
-                    return scienceArtService.getDOIMetadata(doi);
-                } catch (IllegalArgumentCustomException e) {
-                    log.warn("Reference with DOI {} not found for article {}, skipping this reference.", doi, generatedId);
-                    return null;
-                }
-            }).filter(Objects::nonNull).toList();
+        List<ScientificArticle> scientificArticlesReferences = resolveReferences(references);
 
         Article newArticle = new Article()
             .setId(generatedId)
@@ -126,7 +123,6 @@ public class ArticleService {
 
         var savedArticle = articleRepository.save(newArticle);
 
-        articleSearchService.index(savedArticle);
         articleCacheService.evictAllArticles();
         return savedArticle;
     }
@@ -142,7 +138,6 @@ public class ArticleService {
         }
         try {
             articleRepository.deleteById(articleId);
-            articleSearchService.remove(articleId);
             articleCacheService.evictAllArticles();
             return true;
         } catch (InvalidDataAccessApiUsageException e) {
@@ -161,7 +156,7 @@ public class ArticleService {
         @ValidComplexity(allowNull = true) String complexity,
         @NonNull String requesterUserId,
         List<String> references
-    ) throws EntityNotFoundException, ForbiddenOperationException {
+    ) throws EntityNotFoundException, ForbiddenOperationException, IllegalArgumentCustomException {
         var article = findArticleById(articleId);
         String authorId = article.getAuthor() != null ? article.getAuthor().getId() : null;
         if (authorId == null || !authorId.equals(requesterUserId)) {
@@ -171,7 +166,6 @@ public class ArticleService {
         updateArticleFields(article, title, content, complexity, references);
 
         var savedArticle = articleRepository.save(article);
-        articleSearchService.index(savedArticle);
         articleCacheService.evictAllArticles();
         return savedArticle;
     }
@@ -185,9 +179,30 @@ public class ArticleService {
         var article = findArticleById(articleId);
         var user = authenticationService.getUserByUuid(userId);
 
-        ratingRepository.save(new ArticleRating(user, positive, article));
+        ratingRepository.findByUserIdAndArticleId(userId, articleId).ifPresentOrElse(
+            existing -> {
+                existing.setPositive(positive);
+                ratingRepository.save(existing);
+            },
+            () -> ratingRepository.save(new ArticleRating(user, positive, article))
+        );
 
         return article.getId();
+    }
+
+    @Transactional
+    public String unrateArticle(@NonNull @ValidArticle String articleId, @NonNull String userId)
+        throws EntityNotFoundException {
+        var article = findArticleById(articleId);
+        ratingRepository.deleteByUserIdAndArticleId(userId, articleId);
+        return article.getId();
+    }
+
+    /** The user's vote on an article: true = up, false = down, null = no vote. */
+    public Boolean getMyVote(String articleId, String userId) {
+        return ratingRepository.findByUserIdAndArticleId(userId, articleId)
+            .map(ArticleRating::isPositive)
+            .orElse(null);
     }
 
     private Article findArticleById(String articleId) throws EntityNotFoundException {
@@ -211,29 +226,48 @@ public class ArticleService {
         String content,
         @ValidComplexity String complexity,
         List<String> references
-    ) {
-        if (title != null && !title.isBlank()) {
+    ) throws IllegalArgumentCustomException {
+        if (title != null) {
+            if (title.isBlank()) throw new IllegalArgumentCustomException("Title cannot be blank.");
             article.setTitle(title);
         }
 
-        if (content != null && !content.isBlank()) {
+        if (content != null) {
+            if (content.isBlank()) throw new IllegalArgumentCustomException("Content cannot be blank.");
             article.setContent(content);
         }
+
         if (complexity != null && !complexity.isBlank()) {
             article.setComplexity(ArticleComplexity.valueOf(complexity.toUpperCase()));
         }
 
-        if (references != null && !references.isEmpty()) {
-            article.setReferences(references.stream().map(
-                doi -> {
-                    try {
-                        return scienceArtService.getDOIMetadata(doi);
-                    } catch (IllegalArgumentCustomException skip) {
-                        return null;
-                    }
-                }).filter(Objects::nonNull).toList());
+        // null = unchanged, empty list = clear all references
+        if (references != null) {
+            article.setReferences(resolveReferences(references));
         }
+    }
 
+    /**
+     * Resolves DOIs to scientific articles. A DOI that can't be resolved fails the whole call,
+     * so a reference is never dropped silently.
+     */
+    private List<ScientificArticle> resolveReferences(List<String> references)
+        throws IllegalArgumentCustomException {
+        if (references == null) return new ArrayList<>();
+        List<ScientificArticle> resolved = new ArrayList<>();
+        for (String doi : references) {
+            resolved.add(scienceArtService.getDOIMetadata(doi));
+        }
+        return resolved;
+    }
+
+    /** Positive and negative vote counts per article id, from one aggregate query. */
+    private Map<String, int[]> loadRatings() {
+        Map<String, int[]> ratings = new HashMap<>();
+        for (Object[] row : ratingRepository.countRatingsPerArticle()) {
+            ratings.put((String) row[0], new int[]{((Number) row[1]).intValue(), ((Number) row[2]).intValue()});
+        }
+        return ratings;
     }
 
     private List<Article> sortArticles(List<Article> articles, String sortBy, Boolean ascending)
@@ -242,13 +276,23 @@ public class ArticleService {
             return articles;
         }
         boolean asc = ascending == null || ascending;
+        Map<String, int[]> ratings = (sortBy.equals("rating") || sortBy.equals("ratingCount"))
+            ? loadRatings() : Map.of();
         Comparator<Article> comparator = switch (sortBy) {
+            case "rating" -> Comparator.comparingInt(a -> {
+                int[] r = ratings.get(a.getId());
+                return r == null ? 0 : r[0] - r[1];
+            });
+            case "ratingCount" -> Comparator.comparingInt(a -> {
+                int[] r = ratings.get(a.getId());
+                return r == null ? 0 : r[0] + r[1];
+            });
             case "title" -> Comparator.comparing(Article::getTitle);
             case "datePosted" -> Comparator.comparing(Article::getDatePosted);
             case "complexity" -> Comparator.comparingInt(a -> a.getComplexity().ordinal());
             case "id" -> Comparator.comparing(Article::getId);
             default -> throw new IllegalArgumentCustomException(
-                "Sorting parameter is invalid. Allowed values: id, title, datePosted, complexity.");
+                "Sorting parameter is invalid. Allowed values: id, title, datePosted, complexity, rating, ratingCount.");
         };
         return articles.stream().sorted(asc ? comparator : comparator.reversed()).toList();
     }

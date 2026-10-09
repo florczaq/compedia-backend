@@ -1,174 +1,434 @@
 package org.compedia.scienceArticles.services;
 
-import jakarta.validation.constraints.Min;
-import lombok.RequiredArgsConstructor;
+import com.fasterxml.jackson.databind.JsonNode;
+import jakarta.annotation.PreDestroy;
+import lombok.extern.slf4j.Slf4j;
+import org.compedia.common.exceptions.article.IllegalArgumentCustomException;
+import org.compedia.scienceArticles.dto.Edge;
 import org.compedia.scienceArticles.dto.ScientificArticlesGraph;
 import org.compedia.scienceArticles.entities.ScientificArticle;
 import org.compedia.scienceArticles.repositories.ScienceArtRepository;
-import org.compedia.common.exceptions.article.IllegalArgumentCustomException;
 import org.jsoup.Jsoup;
-import org.jsoup.nodes.Document;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.web.client.RestTemplateBuilder;
 import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
-import org.springframework.http.ResponseEntity;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
+import org.springframework.web.util.UriUtils;
 
-import java.util.AbstractMap;
-import java.util.ArrayDeque;
-import java.util.Deque;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Set;
-import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.regex.Pattern;
 
-import org.compedia.scienceArticles.dto.Edge;
-
+/**
+ * Looks up scientific articles by DOI (Crossref first, DataCite as a fallback) and builds
+ * citation graphs from the references Crossref returns with each paper.
+ */
+@Slf4j
 @Service
-@RequiredArgsConstructor
 public class ScienceArtService {
     private static final String SCIENCE_ART_METADATA_CACHE = "scienceArtMetadataCache";
+    private static final Pattern DOI_PATTERN = Pattern.compile("^10\\.\\d{4,9}/\\S+$");
 
-    private RestTemplate restTemplate;
-    private String apiUrl;
+    static final int MAX_GRAPH_LEVEL = 4;
+    static final int MAX_GRAPH_NODES = 300;
+    private static final int LOOKUP_THREADS = 8;
+    private static final Duration NOT_FOUND_TTL = Duration.ofHours(1);
+    private static final int MAX_NOT_FOUND_ENTRIES = 5_000;
+
+    private final RestTemplate restTemplate;
+    private final String doiUrl;
+    private final String crossrefUrl;
+    private final String dataciteUrl;
+    private final String userAgent;
+    private final String contactEmail;
     private final ScienceArtRepository scienceArtRepository;
     private final CacheManager cacheManager;
 
+    /** DOIs that Crossref and DataCite both reported as unknown, with the time they were found missing. */
+    private final Map<String, Instant> notFound = new ConcurrentHashMap<>();
+    /** Graph builds in progress, so a reload or a second tab reuses the running one. */
+    private final Map<String, CompletableFuture<ScientificArticlesGraph>> graphsInFlight = new ConcurrentHashMap<>();
+    private final ExecutorService lookupPool = Executors.newFixedThreadPool(LOOKUP_THREADS, runnable -> {
+        Thread thread = new Thread(runnable, "doi-lookup");
+        thread.setDaemon(true);
+        return thread;
+    });
+
     @Autowired
-    public ScienceArtService(@Value("${external.api.doi}") String apiUrl, ScienceArtRepository scienceArtRepository, CacheManager cacheManager) {
-        this.restTemplate = new RestTemplate();
-        this.apiUrl = apiUrl;
+    public ScienceArtService(
+        @Value("${external.api.doi:https://doi.org}") String doiUrl,
+        @Value("${external.api.crossref:https://api.crossref.org}") String crossrefUrl,
+        @Value("${external.api.datacite:https://api.datacite.org}") String dataciteUrl,
+        @Value("${external.api.contact-email:noreply@compedia.pl}") String contactEmail,
+        @Value("${external.api.timeout-ms:10000}") long timeoutMs,
+        ScienceArtRepository scienceArtRepository,
+        CacheManager cacheManager
+    ) {
+        this.doiUrl = stripTrailingSlash(doiUrl);
+        this.crossrefUrl = stripTrailingSlash(crossrefUrl);
+        this.dataciteUrl = stripTrailingSlash(dataciteUrl);
+        this.contactEmail = contactEmail;
+        this.userAgent = "Compedia/1.0 (mailto:" + contactEmail + ")"; // Crossref "polite pool"
+        this.restTemplate = new RestTemplateBuilder()
+            .connectTimeout(Duration.ofMillis(timeoutMs))
+            .readTimeout(Duration.ofMillis(timeoutMs))
+            .build();
         this.scienceArtRepository = scienceArtRepository;
         this.cacheManager = cacheManager;
     }
 
-    public ScientificArticle getDOIMetadata(String doi) throws IllegalArgumentCustomException {
-        ScientificArticle cachedArticle = getScientificArticleFromCache(doi);
-        if (cachedArticle != null) {
-            return cachedArticle;
-        }
-
-        ScientificArticle articleFromDatabase = getScientificArticleFromDatabase(doi);
-        if (articleFromDatabase != null) {
-            putScientificArticleInCache(doi, articleFromDatabase);
-            return articleFromDatabase;
-        }
-
-        ScientificArticle fetchedArticle = fetchScientificArticleFromApi(doi);
-        scienceArtRepository.save(fetchedArticle);
-        putScientificArticleInCache(doi, fetchedArticle);
-        return fetchedArticle;
+    @PreDestroy
+    void shutdown() {
+        lookupPool.shutdownNow();
     }
 
     /**
-     * Builds a directed graph of scientific articles and their references up to a specified depth.
-     * Nodes are unique ScientificArticle entities, edges represent reference relationships.
-     * Uses BFS to preserve level-order (breadth-first) node ordering and avoid circular references.
+     * Returns the metadata of a paper, from the cache, the database or the external APIs.
      *
-     * @param doi   the starting article DOI
-     * @param level the maximum depth (0 = only the root article, 1 = root + direct references, etc.)
-     * @return a ScientificArticlesGraph containing all discovered articles and reference edges
+     * @throws IllegalArgumentCustomException if the DOI is malformed or doesn't exist
+     * @throws DoiLookupUnavailableException  if the external services couldn't be reached (retry later)
      */
-    public ScientificArticlesGraph getScientificArticlesGraph(String doi, @Min(1) int level) {
-        Map<String, ScientificArticle> nodesMap = new LinkedHashMap<>();
-        Set<Edge> edgesSet = new LinkedHashSet<>();
+    public ScientificArticle getDOIMetadata(String rawDoi) throws IllegalArgumentCustomException {
+        String doi = normalizeDoi(rawDoi);
 
-        Deque<AbstractMap.SimpleEntry<String, Integer>> queue = new ArrayDeque<>();
-        queue.add(new AbstractMap.SimpleEntry<>(doi, 0));
+        ScientificArticle cached = getScientificArticleFromCache(doi);
+        if (cached != null && isResolved(cached)) {
+            return cached;
+        }
 
-        processQueue(level, nodesMap, edgesSet, queue);
+        ScientificArticle fromDatabase = scienceArtRepository.findWithReferencesByDoi(doi).orElse(null);
+        if (fromDatabase != null && isResolved(fromDatabase)) {
+            putScientificArticleInCache(doi, fromDatabase);
+            return fromDatabase;
+        }
 
-        return new ScientificArticlesGraph(
-            List.copyOf(nodesMap.values()),
-            List.copyOf(edgesSet)
-        );
+        Instant missingSince = notFound.get(doi);
+        if (missingSince != null) {
+            if (missingSince.plus(NOT_FOUND_TTL).isAfter(Instant.now())) {
+                throw new IllegalArgumentCustomException("DOI not found: " + doi);
+            }
+            notFound.remove(doi);
+        }
+
+        ScientificArticle fetched = fetchScientificArticle(doi);
+        persist(fetched);
+        putScientificArticleInCache(doi, fetched);
+        return fetched;
     }
 
-    private void processQueue(
-        int level,
-        Map<String, ScientificArticle> nodesMap,
-        Set<Edge> edgesSet,
-        Deque<AbstractMap.SimpleEntry<String, Integer>> queue
-    ) {
-        if (queue.isEmpty()) {
-            return;
+    /**
+     * Builds a directed graph of articles and their references, breadth first, up to {@code level}
+     * levels (0 = only the root). The level and the number of papers are capped, each level is
+     * fetched in parallel, and a build for the same DOI and level that is already running is reused.
+     * Papers whose metadata can't be fetched are returned as nodes whose title is their DOI.
+     */
+    public ScientificArticlesGraph getScientificArticlesGraph(String rawDoi, int level) {
+        final String doi;
+        try {
+            doi = normalizeDoi(rawDoi);
+        } catch (IllegalArgumentCustomException e) {
+            return new ScientificArticlesGraph(List.of(), List.of());
         }
+        int cappedLevel = Math.max(0, Math.min(level, MAX_GRAPH_LEVEL));
+        String key = doi + "|" + cappedLevel;
 
-        AbstractMap.SimpleEntry<String, Integer> entry = queue.poll();
-        processQueueEntry(entry, level, nodesMap, edgesSet, queue);
-        processQueue(level, nodesMap, edgesSet, queue);
-    }
-
-    private void processQueueEntry(
-        AbstractMap.SimpleEntry<String, Integer> entry,
-        int level,
-        Map<String, ScientificArticle> nodesMap,
-        Set<Edge> edgesSet,
-        Deque<AbstractMap.SimpleEntry<String, Integer>> queue
-    ) {
-        String currentDoi = entry.getKey();
-        int currentDepth = entry.getValue();
-
-        if (nodesMap.containsKey(currentDoi)) {
-            return;
+        CompletableFuture<ScientificArticlesGraph> mine = new CompletableFuture<>();
+        CompletableFuture<ScientificArticlesGraph> running = graphsInFlight.putIfAbsent(key, mine);
+        if (running != null) {
+            return running.join();
         }
-
-        ScientificArticle article = tryGetArticle(currentDoi);
-        if (article == null) {
-            return;
-        }
-
-        nodesMap.put(currentDoi, article);
-
-        if (currentDepth < level) {
-            enqueueReferences(article, currentDoi, currentDepth, nodesMap, edgesSet, queue);
+        try {
+            ScientificArticlesGraph graph = buildGraph(doi, cappedLevel);
+            mine.complete(graph);
+            return graph;
+        } catch (RuntimeException e) {
+            mine.completeExceptionally(e);
+            throw e;
+        } finally {
+            graphsInFlight.remove(key, mine);
         }
     }
 
-    private ScientificArticle tryGetArticle(String doi) {
+    private ScientificArticlesGraph buildGraph(String rootDoi, int level) {
+        Map<String, ScientificArticle> nodes = new LinkedHashMap<>();
+        Set<Edge> edges = new LinkedHashSet<>();
+        Set<String> seen = new LinkedHashSet<>();
+
+        List<String> frontier = List.of(rootDoi);
+        seen.add(rootDoi);
+
+        for (int depth = 0; depth <= level && !frontier.isEmpty(); depth++) {
+            List<CompletableFuture<ScientificArticle>> lookups = frontier.stream()
+                .map(doi -> CompletableFuture.supplyAsync(() -> lookupOrPlaceholder(doi), lookupPool))
+                .toList();
+
+            List<String> next = new ArrayList<>();
+            for (CompletableFuture<ScientificArticle> lookup : lookups) {
+                ScientificArticle article = lookup.join();
+                nodes.put(article.getDoi(), article);
+
+                if (depth == level || article.getReferences() == null) continue;
+                for (ScientificArticle ref : article.getReferences()) {
+                    String refDoi = ref.getDoi();
+                    if (seen.contains(refDoi)) {
+                        edges.add(new Edge(article.getDoi(), refDoi));
+                    } else if (seen.size() < MAX_GRAPH_NODES) {
+                        seen.add(refDoi);
+                        next.add(refDoi);
+                        edges.add(new Edge(article.getDoi(), refDoi));
+                    }
+                }
+            }
+            frontier = next;
+        }
+
+        return new ScientificArticlesGraph(List.copyOf(nodes.values()), List.copyOf(edges));
+    }
+
+    private ScientificArticle lookupOrPlaceholder(String doi) {
         try {
             return getDOIMetadata(doi);
-        } catch (IllegalArgumentCustomException e) {
-            return null;
+        } catch (IllegalArgumentCustomException | DoiLookupUnavailableException e) {
+            log.debug("No metadata for DOI {}: {}", doi, e.getMessage());
+            return placeholder(doi);
         }
     }
 
-    private void enqueueReferences(
-        ScientificArticle article,
-        String currentDoi,
-        int currentDepth,
-        Map<String, ScientificArticle> nodesMap,
-        Set<Edge> edgesSet,
-        Deque<AbstractMap.SimpleEntry<String, Integer>> queue
-    ) {
-        List<ScientificArticle> references = article.getReferences();
-        if (references == null) {
-            return;
-        }
+    /** A node for a paper we know nothing about; its title is its DOI. */
+    private ScientificArticle placeholder(String doi) {
+        return new ScientificArticle()
+            .setDoi(doi)
+            .setTitle(doi)
+            .setDescription("")
+            .setAuthors(new ArrayList<>())
+            .setUrl(doiUrl + "/" + doi)
+            .setReferences(new ArrayList<>());
+    }
 
-        for (ScientificArticle ref : references) {
-            String refDoi = ref.getDoi();
-            edgesSet.add(new Edge(currentDoi, refDoi));
-            if (!nodesMap.containsKey(refDoi)) {
-                queue.add(new AbstractMap.SimpleEntry<>(refDoi, currentDepth + 1));
+    // ---- DOI handling -------------------------------------------------------------------------
+
+    /**
+     * Lower-cases a DOI and strips URL prefixes, a {@code doi:} prefix, leading slashes and trailing
+     * punctuation (keeping a closing bracket that has its opening one).
+     */
+    public static String normalizeDoi(String raw) throws IllegalArgumentCustomException {
+        if (raw == null) throw new IllegalArgumentCustomException("DOI cannot be empty.");
+        String doi = raw.trim()
+            .replaceFirst("(?i)^(https?://)?(dx\\.)?(freedoi\\.org|doi\\.org)/+", "")
+            .replaceFirst("(?i)^doi:\\s*", "")
+            .replaceAll("^/+", "");
+
+        boolean trimmed = true;
+        while (trimmed && !doi.isEmpty()) {
+            char last = doi.charAt(doi.length() - 1);
+            trimmed = true;
+            if (".,;:/]".indexOf(last) >= 0 && !(last == ']' && balanced(doi, '[', ']'))) {
+                doi = doi.substring(0, doi.length() - 1);
+            } else if (last == ')' && !balanced(doi, '(', ')')) {
+                doi = doi.substring(0, doi.length() - 1);
+            } else {
+                trimmed = false;
             }
         }
+
+        doi = doi.toLowerCase(Locale.ROOT);
+        if (!DOI_PATTERN.matcher(doi).matches()) {
+            throw new IllegalArgumentCustomException("Invalid DOI: " + raw);
+        }
+        return doi;
     }
 
+    private static boolean balanced(String text, char open, char close) {
+        return text.chars().filter(c -> c == open).count() >= text.chars().filter(c -> c == close).count();
+    }
 
-    private ScientificArticle getScientificArticleFromDatabase(String doi) {
-        return scienceArtRepository.findById(doi).orElse(null);
+    private static String stripTrailingSlash(String url) {
+        return url.endsWith("/") ? url.substring(0, url.length() - 1) : url;
+    }
+
+    /** Rows without a title are stubs created for a reference whose metadata hasn't been fetched yet. */
+    private boolean isResolved(ScientificArticle article) {
+        return article.getTitle() != null
+               && !article.getTitle().isBlank()
+               && !article.getTitle().equalsIgnoreCase(article.getDoi());
+    }
+
+    // ---- External APIs ------------------------------------------------------------------------
+
+    private ScientificArticle fetchScientificArticle(String doi) throws IllegalArgumentCustomException {
+        boolean unavailable = false;
+
+        try {
+            Optional<JsonNode> crossref = getJson(crossrefUrl + "/works/" + encodePath(doi)
+                                                  + "?mailto=" + UriUtils.encodeQueryParam(contactEmail, StandardCharsets.UTF_8));
+            if (crossref.isPresent()) {
+                return parseCrossref(doi, crossref.get().path("message"));
+            }
+        } catch (RestClientException e) {
+            log.warn("Crossref lookup failed for {}: {}", doi, e.getMessage());
+            unavailable = true;
+        }
+
+        try {
+            Optional<JsonNode> datacite = getJson(dataciteUrl + "/dois/" + encodePath(doi));
+            if (datacite.isPresent()) {
+                return parseDatacite(doi, datacite.get().path("data").path("attributes"));
+            }
+        } catch (RestClientException e) {
+            log.warn("DataCite lookup failed for {}: {}", doi, e.getMessage());
+            unavailable = true;
+        }
+
+        if (unavailable) {
+            // Don't remember this as "doesn't exist": the services may just be down
+            throw new DoiLookupUnavailableException("Could not reach the DOI services for " + doi + ", try again later");
+        }
+        if (notFound.size() >= MAX_NOT_FOUND_ENTRIES) notFound.clear();
+        notFound.put(doi, Instant.now());
+        throw new IllegalArgumentCustomException("DOI not found: " + doi);
+    }
+
+    /** @return the parsed body, or empty for a 404; other failures throw a RestClientException */
+    private Optional<JsonNode> getJson(String url) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.set(HttpHeaders.USER_AGENT, userAgent);
+        headers.setAccept(List.of(MediaType.APPLICATION_JSON));
+        try {
+            JsonNode body = restTemplate
+                .exchange(URI.create(url), HttpMethod.GET, new HttpEntity<>(headers), JsonNode.class)
+                .getBody();
+            return Optional.ofNullable(body);
+        } catch (HttpClientErrorException.NotFound e) {
+            return Optional.empty();
+        }
+    }
+
+    private static String encodePath(String doi) {
+        return UriUtils.encodePath(doi, StandardCharsets.UTF_8);
+    }
+
+    private ScientificArticle parseCrossref(String doi, JsonNode message) throws IllegalArgumentCustomException {
+        String title = message.path("title").path(0).asText("").trim();
+        if (title.isEmpty()) {
+            throw new IllegalArgumentCustomException("DOI has no title in Crossref: " + doi);
+        }
+
+        List<String> authors = new ArrayList<>();
+        for (JsonNode author : message.path("author")) {
+            String name = (author.path("given").asText("") + " " + author.path("family").asText("")).trim();
+            if (name.isEmpty()) name = author.path("name").asText("").trim();
+            if (!name.isEmpty()) authors.add(name);
+        }
+
+        List<String> referenceDois = new ArrayList<>();
+        for (JsonNode reference : message.path("reference")) {
+            referenceDois.add(reference.path("DOI").asText(null));
+        }
+
+        return buildArticle(doi, title, stripTags(message.path("abstract").asText("")), authors, referenceDois);
+    }
+
+    private ScientificArticle parseDatacite(String doi, JsonNode attributes) throws IllegalArgumentCustomException {
+        String title = attributes.path("titles").path(0).path("title").asText("").trim();
+        if (title.isEmpty()) {
+            throw new IllegalArgumentCustomException("DOI has no title in DataCite: " + doi);
+        }
+
+        List<String> authors = new ArrayList<>();
+        for (JsonNode creator : attributes.path("creators")) {
+            String name = creator.path("name").asText("").trim();
+            if (!name.isEmpty()) authors.add(name);
+        }
+
+        List<String> referenceDois = new ArrayList<>();
+        for (JsonNode related : attributes.path("relatedIdentifiers")) {
+            if ("Cites".equals(related.path("relationType").asText())
+                && "DOI".equals(related.path("relatedIdentifierType").asText())) {
+                referenceDois.add(related.path("relatedIdentifier").asText(null));
+            }
+        }
+
+        String description = stripTags(attributes.path("descriptions").path(0).path("description").asText(""));
+        return buildArticle(doi, title, description, authors, referenceDois);
+    }
+
+    private ScientificArticle buildArticle(
+        String doi, String title, String description, List<String> authors, List<String> referenceDois
+    ) {
+        Set<String> uniqueReferences = new LinkedHashSet<>();
+        for (String raw : referenceDois) {
+            if (raw == null) continue; // references without a DOI can't be followed
+            try {
+                String reference = normalizeDoi(raw);
+                if (!reference.equals(doi)) uniqueReferences.add(reference);
+            } catch (IllegalArgumentCustomException ignored) {
+                // malformed reference DOI
+            }
+        }
+
+        List<ScientificArticle> references = new ArrayList<>();
+        for (String referenceDoi : uniqueReferences) {
+            references.add(scienceArtRepository.findById(referenceDoi)
+                .orElseGet(() -> new ScientificArticle().setDoi(referenceDoi).setTitle("").setDescription("")));
+        }
+
+        return new ScientificArticle()
+            .setDoi(doi)
+            .setTitle(title)
+            .setDescription(description)
+            .setAuthors(authors)
+            .setUrl(doiUrl + "/" + doi)
+            .setReferences(references);
+    }
+
+    private static String stripTags(String markup) {
+        return markup.isBlank() ? "" : Jsoup.parse(markup).text();
+    }
+
+    // ---- Persistence and cache ----------------------------------------------------------------
+
+    private void persist(ScientificArticle article) {
+        try {
+            // Referenced papers we haven't resolved are stored as stubs (no title) so the join rows have a target
+            for (ScientificArticle reference : article.getReferences()) {
+                if (!scienceArtRepository.existsById(reference.getDoi())) {
+                    scienceArtRepository.save(reference);
+                }
+            }
+            scienceArtRepository.save(article);
+        } catch (DataIntegrityViolationException e) {
+            // Another request stored the same paper at the same time
+            log.debug("Concurrent insert for DOI {}: {}", article.getDoi(), e.getMessage());
+        }
     }
 
     private ScientificArticle getScientificArticleFromCache(String doi) {
         Cache cache = cacheManager.getCache(SCIENCE_ART_METADATA_CACHE);
-        if (cache == null) {
-            return null;
-        }
-        return cache.get(doi, ScientificArticle.class);
+        return cache == null ? null : cache.get(doi, ScientificArticle.class);
     }
 
     private void putScientificArticleInCache(String doi, ScientificArticle article) {
@@ -177,57 +437,4 @@ public class ScienceArtService {
             cache.put(doi, article);
         }
     }
-
-    private ScientificArticle fetchScientificArticleFromApi(String doi) throws IllegalArgumentCustomException {
-        String doiUrl = buildDoiUrl(doi);
-        ResponseEntity<String> response = restTemplate.getForEntity(doiUrl, String.class);
-
-        if (!response.getStatusCode().is2xxSuccessful() || response.getBody() == null) {
-            throw new IllegalArgumentCustomException("Failed to fetch metadata for DOI: " + doi);
-        }
-
-        return parseScientificArticle(doi, doiUrl, response.getBody());
-    }
-
-    private ScientificArticle parseScientificArticle(String doi, String doiUrl, String htmlResponse) {
-        Document doc = Jsoup.parse(htmlResponse);
-        String title = doc.select("meta[name=citation_title]").attr("content");
-        String abstractText = Jsoup.parse(doc.select("meta[name=citation_abstract]").attr("content")).text();
-        List<String> authors = doc.select("meta[name=citation_author]").eachAttr("content");
-        List<ScientificArticle> references = parseReferences(doc);
-
-        return new ScientificArticle()
-            .setDoi(doi)
-            .setTitle(title)
-            .setDescription(abstractText)
-            .setAuthors(authors)
-            .setUrl(doiUrl)
-            .setReferences(references);
-    }
-
-    /**
-     * Parses citation_reference meta tags from the document and resolves already-known
-     * scientific articles by DOI from the local database. For unknown DOIs, returns a
-     * stub article with only the DOI set so the graph traversal can fetch full details later.
-     * DOIs are extracted from the {@code https://doi.org/} URL pattern present in reference content.
-     */
-    private List<ScientificArticle> parseReferences(Document doc) {
-        final String DOI_URL_PREFIX = "https://doi.org/";
-        return doc.select("meta[name=citation_reference]").stream()
-            .map(el -> el.attr("content"))
-            .filter(ref -> ref.contains(DOI_URL_PREFIX))
-            .map(ref -> {
-                String doi = ref.substring(ref.indexOf(DOI_URL_PREFIX) + DOI_URL_PREFIX.length()).trim().split("[\\s\"'<>]")[0].trim();
-                ScientificArticle fromDb = getScientificArticleFromDatabase(doi);
-                return fromDb != null ? fromDb : new ScientificArticle().setDoi(doi);
-            })
-            .filter(article -> article.getDoi() != null && !article.getDoi().isBlank())
-            .toList();
-    }
-
-    private String buildDoiUrl(String doi) {
-        return apiUrl + "/" + doi;
-    }
-
-
 }

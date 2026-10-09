@@ -1,6 +1,8 @@
 package org.compedia.security.authentication.services;
 
 import lombok.RequiredArgsConstructor;
+import org.compedia.security.authentication.exceptions.AuthenticationFailedException;
+import org.compedia.security.authentication.exceptions.UserAlreadyExistsException;
 import org.compedia.users.entities.Role;
 import org.compedia.users.entities.User;
 import org.compedia.security.authentication.jwt.dto.TokenResponse;
@@ -28,7 +30,7 @@ public class AuthenticationService implements UserDetailsService {
     
     public TokenResponse register (String email, String password, String name) {
         if (userRepository.findByEmail(email).isPresent()) {
-            throw new IllegalArgumentException("User with email " + email + " already exists");
+            throw new UserAlreadyExistsException("An account with this email already exists");
         }
         
         var user = userRepository.save(
@@ -46,35 +48,38 @@ public class AuthenticationService implements UserDetailsService {
     
     public TokenResponse login (String email, String password) {
         User user = userRepository.findByEmail(email)
-          .orElseThrow(() -> new IllegalArgumentException("User with email " + email + " not found"));
+          .orElseThrow(() -> new AuthenticationFailedException("Invalid email or password"));
         
         if (!passwordEncoder.matches(password, user.getPassword())) {
-            throw new IllegalArgumentException("Invalid password");
+            throw new AuthenticationFailedException("Invalid email or password");
         }
-        
-        
         
         return this.generateTokensForUser(user.getId());
     }
     
     public TokenResponse refreshAccessToken (String refreshToken) {
         if (!jwtService.validateToken(refreshToken, TokenType.REFRESH)) {
-            throw new IllegalArgumentException("Invalid refresh token");
+            throw new AuthenticationFailedException("Invalid refresh token");
         }
         
         String uuid = jwtService.getAllClaimsFromToken(refreshToken).getSubject();
         
         deactivateRefreshToken(refreshToken);
         
-        if (uuid == null || uuid.isBlank()) {
-            throw new IllegalArgumentException("Invalid refresh token");
-        }
-        
-        if (userRepository.findFirstById(uuid).isEmpty()) {
-            throw new IllegalArgumentException("User not found");
+        if (uuid == null || uuid.isBlank() || userRepository.findFirstById(uuid).isEmpty()) {
+            throw new AuthenticationFailedException("Invalid refresh token");
         }
         
         return this.generateTokensForUser(uuid);
+    }
+    
+    /**
+     * Revokes a refresh token. Unknown or already revoked tokens are ignored, so logout is idempotent.
+     */
+    public void logout (String refreshToken) {
+        if (refreshToken != null && !refreshToken.isBlank()) {
+            deactivateRefreshToken(refreshToken);
+        }
     }
     
     private TokenResponse generateTokensForUser (String uuid) {

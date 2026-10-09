@@ -58,12 +58,13 @@ class ResetPasswordFlowTest {
         actionRepository = mock(UserActionRequestRepository.class);
 
         // REAL email service, but wrapped in a spy
-        emailService = spy(new EmailService(sender));
+        emailService = spy(new EmailService(sender, "noreply@compedia.pl"));
 
         usersService = new UsersService(
             userRepository,
             actionRepository,
-            emailService
+            emailService,
+            new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder()
         );
 
         setField(usersService, "requestTTL", 60000);
@@ -95,8 +96,11 @@ class ResetPasswordFlowTest {
             .setPassword(OLD_PASSWORD)
             .setName(USER_NAME);
 
-        when(userRepository.findByEmail(USER_EMAIL))
+        when(userRepository.findById(USER_ID))
             .thenReturn(Optional.of(user));
+
+        var authentication = mock(org.springframework.security.core.Authentication.class);
+        when(authentication.getName()).thenReturn(USER_ID);
 
         // Capture saved request
         ArgumentCaptor<UserActionRequest> requestCaptor =
@@ -106,7 +110,7 @@ class ResetPasswordFlowTest {
             .thenAnswer(invocation -> invocation.getArgument(0));
 
         // WHEN — user requests password reset
-        usersService.requestUsersPasswordChange(USER_EMAIL);
+        usersService.requestUsersPasswordChange(authentication);
 
         // THEN — verify request saved
         verify(actionRepository).save(requestCaptor.capture());
@@ -142,7 +146,8 @@ class ResetPasswordFlowTest {
         User updated = usersService.changeUsersPassword(NEW_PASSWORD, savedRequest.getId());
 
         // THEN — user updated
-        assertEquals(NEW_PASSWORD, updated.getPassword());
+        assertTrue(new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder()
+            .matches(NEW_PASSWORD, updated.getPassword()));
 
         // AND — request deleted
         verify(actionRepository).delete(savedRequest);

@@ -3,6 +3,8 @@ package org.compedia.common.exceptions.handlers;
 import jakarta.servlet.http.HttpServletRequest;
 import org.compedia.common.exceptions.assets.AssetNotFoundException;
 import org.compedia.common.exceptions.custom.CustomException;
+import org.compedia.security.authentication.exceptions.AuthenticationFailedException;
+import org.compedia.security.authentication.exceptions.UserAlreadyExistsException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -20,6 +22,22 @@ public class ExceptionController {
         HttpServletRequest request
     ) {
         return buildErrorResponse(ex.getMessage(), ex.getHttpStatusCode(), request);
+    }
+
+    @ExceptionHandler(AuthenticationFailedException.class)
+    public ResponseEntity<Map<String, Object>> handleAuthenticationFailed(
+        AuthenticationFailedException ex,
+        HttpServletRequest request
+    ) {
+        return buildErrorResponse(ex.getMessage(), HttpStatus.UNAUTHORIZED.value(), request);
+    }
+
+    @ExceptionHandler(UserAlreadyExistsException.class)
+    public ResponseEntity<Map<String, Object>> handleUserAlreadyExists(
+        UserAlreadyExistsException ex,
+        HttpServletRequest request
+    ) {
+        return buildErrorResponse(ex.getMessage(), HttpStatus.CONFLICT.value(), request);
     }
 
     @ExceptionHandler(IllegalArgumentException.class)

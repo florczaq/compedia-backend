@@ -11,29 +11,22 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
-import java.time.Duration;
 
 @Component
 public class RateLimiterREST extends OncePerRequestFilter {
     
-    private final Bucket getBucket;
-    private final Bucket postBucket;
+    private static final String GRAPHQL_PATH = "/graphql";
+    
+    private final ClientBuckets getBuckets;
+    private final ClientBuckets postBuckets;
     
     public RateLimiterREST (
       @Value("${ratelimiter.requests.get.limit:100}") int getLimit,
       @Value("${ratelimiter.requests.post.limit:50}") int postLimit,
       @Value("${ratelimiter.timewindow:60000}") long timeWindowMs
     ) {
-        
-        this.getBucket = Bucket
-          .builder()
-          .addLimit(limit -> limit.capacity(getLimit).refillGreedy(getLimit, Duration.ofMillis(timeWindowMs)))
-          .build();
-        
-        this.postBucket = Bucket
-          .builder()
-          .addLimit(limit -> limit.capacity(postLimit).refillGreedy(postLimit, Duration.ofMillis(timeWindowMs)))
-          .build();
+        this.getBuckets = new ClientBuckets(getLimit, timeWindowMs);
+        this.postBuckets = new ClientBuckets(postLimit, timeWindowMs);
     }
     
     @Override
@@ -42,11 +35,15 @@ public class RateLimiterREST extends OncePerRequestFilter {
       @NonNull HttpServletResponse response,
       @NonNull FilterChain filterChain
     ) throws ServletException, IOException {
+        // GraphQL has its own, separate limiter (RateLimiterGraphQL)
+        if (GRAPHQL_PATH.equals(request.getRequestURI())) {
+            filterChain.doFilter(request, response);
+            return;
+        }
+        
         String method = request.getMethod();
-        
-        
-        Bucket bucket = method.equals("POST") ? postBucket : getBucket;
-        
+        ClientBuckets buckets = "POST".equals(method) ? postBuckets : getBuckets;
+        Bucket bucket = buckets.forClient(request.getRemoteAddr());
         
         if (bucket.tryConsume(1)) {
             filterChain.doFilter(request, response);

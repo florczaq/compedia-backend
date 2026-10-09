@@ -1,6 +1,7 @@
 package org.compedia.articles.controllers;
 
 import org.compedia.assets.services.AssetsService;
+import org.compedia.common.exceptions.custom.PayloadTooLargeException;
 import org.compedia.assets.controllers.AssetsController;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -53,7 +54,8 @@ class AssetsControllerTest {
         when(file.getSize()).thenReturn(overLimitSize);
 
         //when
-        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () -> assetsController.uploadAsset(file));
+        PayloadTooLargeException exception = assertThrows(PayloadTooLargeException.class, () -> assetsController.uploadAsset(file));
+        assertEquals(413, exception.getHttpStatusCode());
 
         //then
         assertEquals("File size exceeds the maximum allowed size of 10MB", exception.getMessage());

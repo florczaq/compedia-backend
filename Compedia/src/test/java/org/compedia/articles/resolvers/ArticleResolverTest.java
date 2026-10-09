@@ -132,7 +132,7 @@ class ArticleResolverTest {
 
     @DisplayName("addArticle mutation should delegate to service")
     @Test
-    void addArticleDelegatesToArticleService() {
+    void addArticleDelegatesToArticleService() throws Exception {
         // given
         String title = "Test Title";
         String content = "Test Content";
