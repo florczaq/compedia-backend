@@ -14,6 +14,7 @@ import org.springframework.graphql.data.method.annotation.MutationMapping;
 import org.springframework.graphql.data.method.annotation.QueryMapping;
 import org.springframework.graphql.data.method.annotation.SchemaMapping;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 
@@ -67,6 +68,19 @@ public class CommentResolver {
     ) throws EntityNotFoundException {
         var userId = authentication.getName();
         return service.rateComment(commentId, userId, positive);
+    }
+
+    @MutationMapping
+    @PreAuthorize("isAuthenticated()")
+    public int unrateComment(@Argument int commentId, Authentication authentication)
+        throws EntityNotFoundException {
+        return service.unrateComment(commentId, authentication.getName());
+    }
+
+    @SchemaMapping(typeName = "Comment", field = "myVote")
+    public Boolean getMyVote(Comment comment, Authentication authentication) {
+        if (authentication == null || authentication instanceof AnonymousAuthenticationToken) return null;
+        return service.getMyVote(comment.getId(), authentication.getName());
     }
 
     @MutationMapping

@@ -11,9 +11,6 @@ import org.compedia.assets.entities.AssetMetadata;
 import org.compedia.comments.entities.Comment;
 import org.compedia.scienceArticles.entities.ScientificArticle;
 import org.compedia.users.entities.User;
-import org.springframework.data.elasticsearch.annotations.Document;
-import org.springframework.data.elasticsearch.annotations.Field;
-import org.springframework.data.elasticsearch.annotations.FieldType;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -23,7 +20,6 @@ import java.util.List;
 @Setter
 @Entity
 @Table(name = "articles", schema = "articles_schema")
-@Document(indexName = "articles")
 @NoArgsConstructor
 @AllArgsConstructor
 @Accessors(chain = true)
@@ -33,11 +29,9 @@ public class Article {
     @Setter
     private String id;
 
-    @Field(type = FieldType.Text)
     @Column(name = "title", length = 200, nullable = false)
     private String title;
 
-    @Field(type = FieldType.Text)
     @Column(name = "content", nullable = false, columnDefinition = "text")
     private String content;
 
@@ -53,7 +47,6 @@ public class Article {
     private ArticleComplexity complexity;
 
 
-    @Field(type = FieldType.Text)
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(
         name = "article_tags",

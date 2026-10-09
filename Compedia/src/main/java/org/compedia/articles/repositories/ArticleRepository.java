@@ -3,12 +3,35 @@ package org.compedia.articles.repositories;
 import org.compedia.articles.entities.Article;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.util.List;
 
 public interface ArticleRepository extends JpaRepository<Article, String> {
     boolean existsArticleById(String id);
 
+    @Override
+    @EntityGraph(attributePaths = "author")
+    List<Article> findAll();
+
     @Query("SELECT a FROM Article a")
     Page<Article> findAllArticles(Pageable pageable);
+
+    /**
+     * Case-insensitive substring search over title, content and tags, newest first.
+     *
+     * @param pattern a LIKE pattern in which '\\' is the escape character
+     */
+    @EntityGraph(attributePaths = "author")
+    @Query("""
+        SELECT DISTINCT a FROM Article a
+        WHERE LOWER(a.title) LIKE :pattern ESCAPE '\\'
+           OR LOWER(a.content) LIKE :pattern ESCAPE '\\'
+           OR EXISTS (SELECT t FROM a.tags t WHERE LOWER(t) LIKE :pattern ESCAPE '\\')
+        ORDER BY a.datePosted DESC
+        """)
+    List<Article> searchByText(@Param("pattern") String pattern);
 }

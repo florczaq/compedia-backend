@@ -48,9 +48,6 @@ class ArticleServiceTest {
     private ArticleCacheService articleCacheService;
 
     @Mock
-    private ArticleSearchService articleSearchService;
-
-    @Mock
     private AuthenticationService authenticationService;
 
     @Mock
@@ -68,7 +65,7 @@ class ArticleServiceTest {
     @BeforeEach
     void setUp() {
         this.articleService = new ArticleService(
-            articleRepository, ratingRepository, articleCacheService, articleSearchService, authenticationService, scienceArtService
+            articleRepository, ratingRepository, articleCacheService, authenticationService, scienceArtService
         );
         this.commentService = new CommentService(
             commentRepository, commentRatingRepository, articleService, userRepository, mock(CacheManager.class)
@@ -113,21 +110,21 @@ class ArticleServiceTest {
         verify(ratingRepository, times(1)).countByArticleIdAndPositive(articleId, false);
     }
 
-    @DisplayName("Should use Elasticsearch when search term is provided")
+    @DisplayName("Should query the repository with an escaped LIKE pattern when search term is provided")
     @Test
-    void getAllArticles_withSearchTerm_delegatesToElasticsearch() throws IllegalArgumentCustomException {
+    void getAllArticles_withSearchTerm_delegatesToRepository() throws IllegalArgumentCustomException {
         //given
         var article = new Article();
-        article.setId("es-1");
+        article.setId("s-1");
         article.setComplexity(ArticleComplexity.SIMPLE);
-        when(articleSearchService.searchByText("java")).thenReturn(List.of(article));
+        when(articleRepository.searchByText("%java%")).thenReturn(List.of(article));
 
         //when
         PagedArticlesDTO result = articleService.getAllArticles("java", 0, 10, null, null, null);
 
         //then
         assertEquals(1, result.totalElements());
-        verify(articleSearchService).searchByText("java");
+        verify(articleRepository).searchByText("%java%");
         verifyNoInteractions(articleCacheService);
     }
 
@@ -145,7 +142,7 @@ class ArticleServiceTest {
         //then
         assertEquals(1, result.totalElements());
         verify(articleCacheService).getAllArticles();
-        verifyNoInteractions(articleSearchService);
+        verify(articleRepository, never()).searchByText(any());
     }
 
     @DisplayName("Should filter by complexity when valid filter is provided")
@@ -185,28 +182,9 @@ class ArticleServiceTest {
         assertEquals(2, result.totalElements());
     }
 
-    @DisplayName("Should index article in Elasticsearch after adding")
+    @DisplayName("Should delete article from repository and evict list cache")
     @Test
-    void addArticle_indexesArticleInElasticsearch() {
-        //given
-        var user = new org.compedia.users.entities.User();
-        user.setId("user1");
-        var savedArticle = new Article();
-        savedArticle.setId("new1");
-        when(authenticationService.getUserByUuid("user1")).thenReturn(user);
-        when(articleRepository.existsArticleById(any())).thenReturn(false);
-        when(articleRepository.save(any())).thenReturn(savedArticle);
-
-        //when
-        articleService.addArticle("Title", "Content", "user1", "SIMPLE", List.of());
-
-        //then
-        verify(articleSearchService).index(savedArticle);
-    }
-
-    @DisplayName("Should remove article from Elasticsearch after deleting")
-    @Test
-    void deleteArticle_removesArticleFromElasticsearch() throws Exception {
+    void deleteArticle_deletesAndEvictsCache() throws Exception {
         //given
         var user = new org.compedia.users.entities.User();
         user.setId("owner1");
@@ -219,29 +197,8 @@ class ArticleServiceTest {
         articleService.deleteArticle("del1", "owner1");
 
         //then
-        verify(articleSearchService).remove("del1");
-    }
-
-    @DisplayName("Should reindex article in Elasticsearch after editing")
-    @Test
-    void editArticle_reindexesArticleInElasticsearch() throws Exception {
-        //given
-        var user = new org.compedia.users.entities.User();
-        user.setId("owner1");
-        var article = new Article();
-        article.setId("edit1");
-        article.setComplexity(ArticleComplexity.SIMPLE);
-        article.setAuthor(user);
-        var savedArticle = new Article();
-        savedArticle.setId("edit1");
-        when(articleRepository.findById("edit1")).thenReturn(java.util.Optional.of(article));
-        when(articleRepository.save(any())).thenReturn(savedArticle);
-
-        //when
-        articleService.editArticle("edit1", "New Title", null, null, "owner1", List.of());
-
-        //then
-        verify(articleSearchService).index(savedArticle);
+        verify(articleRepository).deleteById("del1");
+        verify(articleCacheService).evictAllArticles();
     }
 
     @DisplayName("Should return comments for existing article id")

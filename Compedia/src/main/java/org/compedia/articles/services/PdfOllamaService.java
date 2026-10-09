@@ -77,7 +77,12 @@ public class PdfOllamaService {
         try (PDDocument document = Loader.loadPDF(pdfBytes)) {
             Map<Integer, List<ImageAsset>> imagesByPage = extractEmbeddedImages(document);
             String markdown = convertPagesToMarkdown(document, imagesByPage);
-            Article article = articleService.addArticle(title, markdown, authorId, complexity.toUpperCase(), List.of());
+            Article article;
+            try {
+                article = articleService.addArticle(title, markdown, authorId, complexity.toUpperCase(), List.of());
+            } catch (org.compedia.common.exceptions.article.IllegalArgumentCustomException e) {
+                throw new IOException(e.getMessage(), e);
+            }
             imagesByPage.values().stream().flatMap(List::stream).forEach(img -> {
                 try {
                     assetsService.uploadAssetMetadata(img.id(), img.name(), article.getId());

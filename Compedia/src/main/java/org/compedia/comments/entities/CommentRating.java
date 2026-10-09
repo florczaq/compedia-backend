@@ -3,10 +3,14 @@ package org.compedia.comments.entities;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 import org.compedia.users.entities.User;
 
 @Entity
-@Table(name = "comments_ratings", schema = "articles_schema")
+@Table(
+    name = "comments_ratings", schema = "articles_schema",
+    uniqueConstraints = @UniqueConstraint(columnNames = {"user_id", "comment_id"})
+)
 @Getter
 @NoArgsConstructor
 public class CommentRating {
@@ -19,6 +23,7 @@ public class CommentRating {
     @JoinColumn(name = "user_id", referencedColumnName = "id", nullable = false)
     private User user;
     
+    @Setter
     @Column(name = "positive", nullable = false)
     private boolean positive;
     

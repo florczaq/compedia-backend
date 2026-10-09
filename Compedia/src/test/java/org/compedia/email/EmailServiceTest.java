@@ -3,6 +3,7 @@ package org.compedia.email;
 import io.github.cdimascio.dotenv.Dotenv;
 import org.compedia.email.services.EmailService;
 import org.compedia.email.utils.utils.MailMessages;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.mail.javamail.JavaMailSenderImpl;
 import org.springframework.test.context.ActiveProfiles;
@@ -14,6 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 class EmailServiceTest {
 
     @Test
+    @Disabled("This test sends a real email. Enable it only for manual testing.")
     void shouldSendRealEmail() {
         Dotenv dotenv = Dotenv.load();
 
@@ -23,7 +25,7 @@ class EmailServiceTest {
         sender.setUsername("noreply@compedia.pl");
         sender.setPassword(dotenv.get("EMAIL_PASSWORD"));
 
-        EmailService emailService = new EmailService(sender);
+        EmailService emailService = new EmailService(sender, "noreply@compedia.pl");
 
         assertDoesNotThrow(() ->
             emailService.sendEmail(

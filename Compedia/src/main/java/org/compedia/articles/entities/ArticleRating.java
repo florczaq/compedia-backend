@@ -4,11 +4,15 @@ import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 import org.compedia.users.entities.User;
 
 @Getter
 @Entity
-@Table(name = "articles_ratings", schema = "articles_schema")
+@Table(
+    name = "articles_ratings", schema = "articles_schema",
+    uniqueConstraints = @UniqueConstraint(columnNames = {"user_id", "article_id"})
+)
 @AllArgsConstructor
 @NoArgsConstructor
 public class ArticleRating {
@@ -21,6 +25,7 @@ public class ArticleRating {
     @JoinColumn(name = "user_id", referencedColumnName = "id", nullable = false)
     private User user;
     
+    @Setter
     @Column(name = "positive", nullable = false)
     private boolean positive;
     
