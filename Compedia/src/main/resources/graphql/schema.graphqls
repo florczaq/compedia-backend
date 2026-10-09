@@ -129,9 +129,9 @@ type Article {
     author: User
     complexity: ArticleComplexity!
     rating: Rating!
-    comments(page: Int!, size: Int!, sortBy: String, ascending: Boolean): PagedComments!
     "The signed-in user's vote: true = up, false = down, null = none or anonymous"
     myVote: Boolean
+    comments(page: Int!, size: Int!, sortBy: String, ascending: Boolean): PagedComments!
     tags: [String!]!
     references: [ScienceArtMetadata]
 }
@@ -148,9 +148,9 @@ type Comment {
     datePosted: String!
     editedAt: String
     rating: Rating!
-    parentComment: Comment
     "The signed-in user's vote: true = up, false = down, null = none or anonymous"
     myVote: Boolean
+    parentComment: Comment
 }
 
 #=== PAGINATION ===
