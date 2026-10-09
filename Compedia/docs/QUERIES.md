@@ -2,6 +2,9 @@
 
 All examples target `http://localhost:8080/graphql` (POST, `Content-Type: application/json`).
 
+`myVote` fields are `null` for anonymous requests. `email` on `User` is only returned for the signed-in user and for
+admins, and is `null` for everyone else.
+
 Endpoints marked **🔒 Auth required** need a valid JWT access token in the `Authorization: Bearer <token>` header.
 
 ---
@@ -16,7 +19,7 @@ Arguments:
 |--------------|-----------|----------|------------------------------------------------------------|
 | `page`       | `Int`     | ✅        | Zero-based page index                                      |
 | `size`       | `Int`     | ✅        | Number of articles per page                                |
-| `search`     | `String`  | ❌        | Full-text search term                                      |
+| `search`     | `String`  | ❌        | Search term (SQL based full-text search)                   |
 | `complexity` | `String`  | ❌        | Filter by complexity (`SIMPLE`, `INTERMEDIATE`, `COMPLEX`) |
 | `sortBy`     | `String`  | ❌        | Field to sort by (e.g. `"datePosted"`, `"title"`)          |
 | `ascending`  | `Boolean` | ❌        | Sort direction; defaults to `true` when `sortBy` is set    |
@@ -44,6 +47,7 @@ query GetArticles($page: Int!, $size: Int!, $search: String, $complexity: String
         positive
         negative
       }
+      myVote
       tags
       references {
         doi
@@ -85,6 +89,7 @@ query GetArticles($page: Int!, $size: Int!, $search: String, $complexity: String
           "complexity": "SIMPLE",
           "author": { "id": "user-uuid", "name": "Jane Doe", "email": "jane@example.com", "role": "PROFESSOR" },
           "rating": { "positive": 12, "negative": 2 },
+          "myVote": true,
           "tags": ["calculus", "basics"],
           "references": [
             {
@@ -130,6 +135,7 @@ query GetArticle($id: String!) {
       positive
       negative
     }
+    myVote
     tags
     references {
       doi
@@ -155,6 +161,10 @@ query GetArticle($id: String!) {
         rating {
           positive
           negative
+        }
+        myVote
+        parentComment {
+          id
         }
       }
     }
@@ -221,6 +231,10 @@ query GetComments($articleId: String!, $page: Int!, $size: Int!, $sortBy: String
         positive
         negative
       }
+      myVote
+      parentComment {
+        id
+      }
     }
   }
 }
@@ -246,7 +260,7 @@ Arguments:
 | Argument | Type     | Required | Description                                    |
 |----------|----------|----------|------------------------------------------------|
 | `doi`    | `String` | ✅        | DOI of the root paper                          |
-| `level`  | `Int`    | ✅        | Depth of the reference graph to traverse       |
+| `level`  | `Int`    | ✅        | Depth of the reference graph to traverse (resolved iteratively via Crossref/DataCite) |
 
 ```graphql
 query GetScienceArticleGraph($doi: String!, $level: Int!) {
@@ -290,6 +304,8 @@ query GetScienceArticleGraph($doi: String!, $level: Int!) {
 ---
 
 ### `scienceArticleMetadata` — DOI metadata for a scientific article
+
+Metadata is looked up via Crossref, falling back to DataCite.
 
 Arguments:
 

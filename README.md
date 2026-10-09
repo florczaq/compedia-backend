@@ -9,7 +9,13 @@ expertise.
 
 ## Features
 
-<i>...to be added...</i>
+- Articles with complexity levels, tags, up/down votes and threaded comments
+- Full-text article search (SQL based)
+- Scientific references: DOI metadata (Crossref / DataCite) and citation graphs
+- PDF import: turns a PDF into an article using its text layer, with an Ollama vision model as a fallback for scans
+- Image assets attached to articles
+- Real-time chat over STOMP/WebSocket
+- JWT authentication (access + refresh tokens) and per-client rate limiting
 
 ## Installation
 
@@ -21,25 +27,52 @@ To install Compedia, follow these steps:
   git clone https://github.com/florczaq/compedia-backend
 ```
 
-2. Navigate to the project directory:
+2. Navigate to the application directory:
 
 ```bash 
-  cd compedia-backend
+  cd compedia-backend/Compedia
 ```
 
-3. Run docker-compose to start the application:
+3. Create a `.env` file in that directory:
+
+```
+POSTGRES_USER=
+POSTGRES_PASSWORD=
+POSTGRES_DB=
+PGADMIN_EMAIL=
+PGADMIN_PASSWORD=
+JWT_SECRET_KEY=
+EMAIL_PASSWORD=
+```
+
+4. Start the application (PostgreSQL, pgAdmin, Ollama and the server):
 
 ```bash
-  docker-compose up -d
+  docker compose up -d
 ```
 
-4. The application will be available at `http://localhost:8080`.
-5. To stop the application, run:
+   On first start Ollama pulls the `llava:7b-v1.6-mistral-q4_0` model used by PDF import, which takes a while and
+   needs roughly 4-6 GB of RAM.
+
+5. The application will be available at `http://localhost:8080` (pgAdmin at `http://localhost:15432`).
+6. To stop the application, run:
 
     <i>Add `-v` flag to remove volumes and start with an empty database</i> 
 ```bash
-  docker-compose down
+  docker compose down
 ```
+## Authentication
+
+| Method | Endpoint         | Description                                                     |
+|--------|------------------|-----------------------------------------------------------------|
+| `POST` | `/auth/register` | Create an account (`email`, `password`, `name`); returns tokens |
+| `POST` | `/auth/login`    | Sign in (`email`, `password`); returns tokens                   |
+| `POST` | `/auth/refresh`  | Exchange a `refreshToken` (JSON body) for new tokens            |
+| `POST` | `/auth/logout`   | Invalidate a `refreshToken` (JSON body)                         |
+
+Send the access token as `Authorization: Bearer <token>`. `GET /auth/refresh?t=...` is deprecated because the token
+ends up in access logs.
+
 ## REST API
 
 | Method | Endpoint                              | Auth | Description                                         |
@@ -163,7 +196,9 @@ query {
 | `editComment`         | `commentId`, `newContent`                                       | `Comment!`       | Edit an existing comment             |
 | `deleteComment`       | `commentId: Int!`                                               | `Boolean!`       | Delete a comment                     |
 | `rateArticle`         | `articleId`, `positive`                                         | `String!`        | Rate an article                      |
+| `unrateArticle`       | `articleId: ID!`                                                | `String!`        | Remove your vote from an article     |
 | `rateComment`         | `commentId`, `positive`                                         | `Int!`           | Rate a comment                       |
+| `unrateComment`       | `commentId: Int!`                                               | `Int!`           | Remove your vote from a comment      |
 | `uploadAssetMetadata` | `id`, `name`, `articleId`                                       | `String`         | Link an uploaded asset to an article |
 | `editAssetMetadata`   | `id`, `name`                                                    | `AssetMetadata!` | Rename an asset                      |
 | `changeUsersName`     | `name`                                                          | `User`           | Change the authenticated user's name |
@@ -183,6 +218,7 @@ query {
 | `author`     | `User`                  | Author of the article                                              |
 | `complexity` | `ArticleComplexity!`    | Complexity level                                                   |
 | `rating`     | `Rating!`               | Aggregate rating                                                   |
+| `myVote`     | `Boolean`               | Your vote: `true` up, `false` down, `null` none or anonymous       |
 | `tags`       | `[String!]!`            | Article tags                                                       |
 | `references` | `[ScienceArtMetadata]`  | Linked scientific references                                       |
 | `comments`   | `PagedComments!`        | Paginated comments (args: `page`, `size`, `sortBy?`, `ascending?`) |
@@ -193,7 +229,7 @@ query {
 |---------|-----------|-------------------|
 | `id`    | `ID!`     | Unique identifier |
 | `name`  | `String!` | Display name      |
-| `email` | `String!` | Email address     |
+| `email` | `String`  | Email address; `null` unless it is you or you are an admin |
 | `role`  | `Role!`   | User role         |
 
 #### `Comment`
@@ -206,6 +242,8 @@ query {
 | `datePosted` | `String!` | Date the comment was posted                 |
 | `editedAt`   | `String`  | Date the comment was last edited (nullable) |
 | `rating`     | `Rating!` | Aggregate rating                            |
+| `myVote`     | `Boolean` | Your vote: `true` up, `false` down, `null` none or anonymous |
+| `parentComment` | `Comment` | Comment this one replies to (nullable)   |
 
 #### `Rating`
 
@@ -265,172 +303,6 @@ query {
 |------------|-----------|---------------------------------------------------|
 | `actionId` | `String!` | Unique action identifier                          |
 | `type`     | `String!` | Action type (`EMAIL_CHANGE`, `PASSWORD_RESET`, …) |
-
-#### `Message`
-
-| Field      | Type      | Description                         |
-|------------|-----------|-------------------------------------|
-| `senderId` | `ID!`     | ID of the message sender            |
-| `content`  | `String!` | Message text                        |
-| `dateSent` | `String!` | Timestamp when the message was sent |
-
-#### `ChatSessionInfo`
-
-| Field              | Type      | Description                   |
-|--------------------|-----------|-------------------------------|
-| `corespondentName` | `String!` | Name of the other participant |
-| `sessionId`        | `String!` | Session identifier            |
-
-#### `AssetMetadata`
-
-| Field       | Type      | Description                  |
-|-------------|-----------|------------------------------|
-| `id`        | `String!` | Asset identifier             |
-| `name`      | `String!` | Asset file name              |
-| `articleId` | `String!` | ID of the associated article |
-
-### Enums
-
-#### ArticleComplexity
-
-`SIMPLE` | `INTERMEDIATE` | `COMPLEX`
-
-#### Role
-
-`STUDENT` | `PROFESSOR` | `ADMIN` | `USER`
-
-### Queries
-
-| Query                        | Arguments                                                         | Returns                    | Description                       |
-|------------------------------|-------------------------------------------------------------------|----------------------------|-----------------------------------|
-| `articles`                   | `page`, `size`, `search?`, `complexity?`, `sortBy?`, `ascending?` | `PagedArticles!`           | Paginated list of articles        |
-| `article`                    | `id: String!`                                                     | `Article!`                 | Get a single article by ID        |
-| `comments`                   | `articleId`, `page`, `size`, `sortBy?`, `ascending?`              | `PagedComments!`           | Paginated comments for an article |
-| `complexities`               | —                                                                 | `[ArticleComplexity]!`     | List all complexity enum values   |
-| `scienceArticleMetadata`     | `doi: String!`                                                    | `ScienceArtMetadata!`      | Resolve DOI metadata for a paper  |
-| `scienceArticleGraph`        | `doi: String!`, `level: Int!`                                     | `ScientificArticlesGraph!` | Reference graph for a paper       |
-| `chatSessions`               | `userId: ID!`                                                     | `[ChatSessionInfo!]!`      | Get chat sessions for a user      |
-| `chatHistory`                | `sessionId: String!`                                              | `[Message!]!`              | Get message history for a session |
-| `allChatSessions`            | —                                                                 | `[String!]!`               | List all session IDs              |
-| `getCurrentUser`             | —                                                                 | `User!`                    | Get the authenticated user        |
-| `getUserById`                | `id: String!`                                                     | `User!`                    | Get a user by ID                  |
-| `getActionDetails`           | `actionId: String!`                                               | `UserActionRequest!`       | Get a pending user action request |
-| `requestUsersEmailChange`    | `email: String!`                                                  | `Boolean`                  | Initiate email change flow        |
-| `requestUsersPasswordChange` | —                                                                 | `Boolean`                  | Initiate password reset flow      |
-
-### Mutations
-
-| Mutation              | Arguments                                                       | Returns          | Description                          |
-|-----------------------|-----------------------------------------------------------------|------------------|--------------------------------------|
-| `addArticle`          | `title`, `content`, `complexity`, `references?`                 | `Article!`       | Create a new article                 |
-| `editArticle`         | `articleId`, `title?`, `content?`, `complexity?`, `references?` | `Article!`       | Edit an existing article             |
-| `deleteArticle`       | `articleId: ID!`                                                | `Boolean!`       | Delete an article                    |
-| `addComment`          | `articleId`, `content`, `parentCommentId?`                      | `Comment!`       | Add a comment to an article          |
-| `editComment`         | `commentId`, `newContent`                                       | `Comment!`       | Edit an existing comment             |
-| `deleteComment`       | `commentId: Int!`                                               | `Boolean!`       | Delete a comment                     |
-| `rateArticle`         | `articleId`, `positive`                                         | `String!`        | Rate an article                      |
-| `rateComment`         | `commentId`, `positive`                                         | `Int!`           | Rate a comment                       |
-| `uploadAssetMetadata` | `id`, `name`, `articleId`                                       | `String`         | Link an uploaded asset to an article |
-| `editAssetMetadata`   | `id`, `name`                                                    | `AssetMetadata!` | Rename an asset                      |
-| `changeUsersName`     | `name`                                                          | `User`           | Change the authenticated user's name |
-| `changeUsersEmail`    | `email`, `actionId`                                             | `User`           | Confirm an email change              |
-| `changeUsersPassword` | `password`, `actionId`                                          | `User`           | Confirm a password reset             |
-
-### Schema Objects
-
-#### `Article`
-
-| Field        | Type                    | Description                                                        |
-|--------------|-------------------------|--------------------------------------------------------------------|
-| `id`         | `ID!`                   | Unique identifier                                                  |
-| `title`      | `String!`               | Article title                                                      |
-| `content`    | `String!`               | Article body content                                               |
-| `datePosted` | `String!`               | Date the article was posted                                        |
-| `author`     | `User`                  | Author of the article                                              |
-| `complexity` | `ArticleComplexity!`    | Complexity level                                                   |
-| `rating`     | `Rating!`               | Aggregate rating                                                   |
-| `tags`       | `[String!]!`            | Article tags                                                       |
-| `references` | `[ScienceArtMetadata]`  | Linked scientific references                                       |
-| `comments`   | `PagedComments!`        | Paginated comments (args: `page`, `size`, `sortBy?`, `ascending?`) |
-
-#### `User`
-
-| Field   | Type      | Description       |
-|---------|-----------|-------------------|
-| `id`    | `ID!`     | Unique identifier |
-| `name`  | `String!` | Display name      |
-| `email` | `String!` | Email address     |
-| `role`  | `Role!`   | User role         |
-
-#### `Comment`
-
-| Field        | Type      | Description                                 |
-|--------------|-----------|---------------------------------------------|
-| `id`         | `ID!`     | Unique identifier                           |
-| `content`    | `String!` | Comment text                                |
-| `user`       | `User!`   | Author of the comment                       |
-| `datePosted` | `String!` | Date the comment was posted                 |
-| `editedAt`   | `String`  | Date the comment was last edited (nullable) |
-| `rating`     | `Rating!` | Aggregate rating                            |
-
-#### `Rating`
-
-| Field      | Type   | Description              |
-|------------|--------|--------------------------|
-| `positive` | `Int!` | Number of positive votes |
-| `negative` | `Int!` | Number of negative votes |
-
-#### `PagedArticles`
-
-| Field           | Type          | Description                   |
-|-----------------|---------------|-------------------------------|
-| `content`       | `[Article!]!` | List of articles on this page |
-| `page`          | `Int!`        | Current page number           |
-| `size`          | `Int!`        | Page size                     |
-| `totalElements` | `Int!`        | Total number of articles      |
-| `totalPages`    | `Int!`        | Total number of pages         |
-
-#### `PagedComments`
-
-| Field           | Type          | Description                   |
-|-----------------|---------------|-------------------------------|
-| `content`       | `[Comment!]!` | List of comments on this page |
-| `page`          | `Int!`        | Current page number           |
-| `size`          | `Int!`        | Page size                     |
-| `totalElements` | `Int!`        | Total number of comments      |
-| `totalPages`    | `Int!`        | Total number of pages         |
-
-#### `ScienceArtMetadata`
-
-| Field         | Type                   | Description                       |
-|---------------|------------------------|-----------------------------------|
-| `doi`         | `String!`              | DOI identifier                    |
-| `title`       | `String!`              | Paper title                       |
-| `authors`     | `[String!]!`           | List of authors                   |
-| `description` | `String`               | Abstract / description (nullable) |
-| `url`         | `String!`              | URL to the paper                  |
-| `references`  | `[ScienceArtMetadata]` | Nested references                 |
-
-#### `ScientificArticlesGraph`
-
-| Field   | Type                     | Description     |
-|---------|--------------------------|-----------------|
-| `nodes` | `[ScienceArtMetadata!]!` | Papers in graph |
-| `edges` | `[Edge!]!`               | Citation edges  |
-
-#### `Edge`
-
-| Field    | Type      | Description              |
-|----------|-----------|--------------------------|
-| `first`  | `String!` | DOI of the source paper  |
-| `second` | `String!` | DOI of the cited paper   |
-
-#### `UserActionRequest`
-
-| Field      | Type      | Description                                        |
-|------------|-----------|----------------------------------------------------|
-| `actionId` | `String!` | Unique action identifier                           |
-| `type`     | `String!` | Action type (`EMAIL_CHANGE`, `PASSWORD_RESET`, …)  |
 
 #### `Message`
 

@@ -49,17 +49,11 @@ Endpoints marked **🔒 Auth required** need a valid JWT access token in the `Au
 
 ---
 
-### `GET /auth/refresh` — refresh the access token
+### `POST /auth/refresh` — refresh the access token
 
-**Query parameter**
-
-| Param | Description           |
-|-------|-----------------------|
-| `t`   | The refresh token     |
-
-**Example**
-```
-GET /auth/refresh?t=<refreshToken>
+**Request body**
+```json
+{ "refreshToken": "eyJ..." }
 ```
 
 **Response**
@@ -68,6 +62,17 @@ GET /auth/refresh?t=<refreshToken>
   "accessToken": "eyJ...",
   "refreshToken": "eyJ..."
 }
+```
+
+> `GET /auth/refresh?t=<refreshToken>` still works but is **deprecated**: the token ends up in access logs.
+
+---
+
+### `POST /auth/logout` — invalidate a refresh token
+
+**Request body**
+```json
+{ "refreshToken": "eyJ..." }
 ```
 
 ---
@@ -103,6 +108,7 @@ mutation AddArticle($title: String!, $content: String!, $complexity: String!, $r
       positive
       negative
     }
+    myVote
     tags
     references {
       doi
@@ -234,6 +240,8 @@ mutation DeleteArticle($articleId: ID!) {
 
 ### `rateArticle` — upvote or downvote an article 🔒 Auth required
 
+Voting again replaces your previous vote.
+
 Arguments:
 
 | Argument    | Type      | Required | Description                         |
@@ -259,6 +267,29 @@ mutation RateArticle($articleId: ID!, $positive: Boolean!) {
 ```json
 { "data": { "rateArticle": "Rating added" } }
 ```
+
+---
+
+### `unrateArticle` — remove your vote from an article 🔒 Auth required
+
+Arguments:
+
+| Argument    | Type | Required |
+|-------------|------|----------|
+| `articleId` | `ID` | ✅        |
+
+```graphql
+mutation UnrateArticle($articleId: ID!) {
+  unrateArticle(articleId: $articleId)
+}
+```
+
+**Variables**
+```json
+{ "articleId": "article-uuid" }
+```
+
+**Response** — returns a status message string
 
 ---
 
@@ -293,6 +324,7 @@ mutation AddComment($articleId: ID!, $content: String!, $parentCommentId: Int) {
       positive
       negative
     }
+    myVote
   }
 }
 ```
@@ -403,6 +435,32 @@ mutation RateComment($commentId: Int!, $positive: Boolean!) {
 
 ---
 
+### `unrateComment` — remove your vote from a comment 🔒 Auth required
+
+Arguments:
+
+| Argument    | Type  | Required |
+|-------------|-------|----------|
+| `commentId` | `Int` | ✅        |
+
+```graphql
+mutation UnrateComment($commentId: Int!) {
+  unrateComment(commentId: $commentId)
+}
+```
+
+**Variables**
+```json
+{ "commentId": 42 }
+```
+
+**Response** — returns the new total positive rating count
+```json
+{ "data": { "unrateComment": 6 } }
+```
+
+---
+
 ## User Management
 
 ### `changeUsersName` — change the authenticated user's display name 🔒 Auth required
@@ -453,11 +511,11 @@ Arguments:
 
 | Argument   | Type     | Required |
 |------------|----------|----------|
-| `email`    | `String` | ✅        | New email address |
+| `email`    | `String` | ❌        | New email address |
 | `actionId` | `String` | ✅        | ID from the verification link |
 
 ```graphql
-mutation ChangeUsersEmail($email: String!, $actionId: String!) {
+mutation ChangeUsersEmail($email: String, $actionId: String!) {
   changeUsersEmail(email: $email, actionId: $actionId) {
     id
     name
@@ -603,7 +661,7 @@ mutation EditAssetMetadata($id: String!, $name: String!) {
 
 ## PDF Import (REST)
 
-Import a PDF as an article using Ollama vision. Processing is asynchronous — submit the job and poll for its status.
+Import a PDF as an article. The text layer is used when present; scanned pages fall back to an Ollama vision model. Processing is asynchronous — submit the job and poll for its status.
 
 ### `POST /api/v1/articles/pdf-import` — submit a PDF import job 🔒 Auth required
 
