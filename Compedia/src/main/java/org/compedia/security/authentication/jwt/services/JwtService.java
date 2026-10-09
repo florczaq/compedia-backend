@@ -48,11 +48,17 @@ public class JwtService {
             String type = claims.get("type", String.class);
             Date expiration = claims.getExpiration();
             
-            return subject != null
+            boolean valid = subject != null
               && !subject.isBlank()
               && expiration != null
               && expiration.after(new Date())
               && expectedType.name().equals(type);
+            
+            // Rotated or revoked refresh tokens are deactivated in the database
+            if (valid && expectedType == TokenType.REFRESH) {
+                return refreshTokenRepository.findFirstByToken(token).map(RefreshToken::isActive).orElse(false);
+            }
+            return valid;
         } catch (JwtException | IllegalArgumentException e) {
             return false;
         }
