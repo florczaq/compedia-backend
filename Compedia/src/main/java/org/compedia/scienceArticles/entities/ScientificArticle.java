@@ -7,6 +7,8 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.Accessors;
 
+import org.hibernate.annotations.BatchSize;
+
 import java.util.List;
 
 @Entity
@@ -27,7 +29,8 @@ public class ScientificArticle {
     @Column(nullable = false, columnDefinition = "text")
     String description;
 
-    @ElementCollection
+    @ElementCollection(fetch = FetchType.EAGER)
+    @BatchSize(size = 50)
     @CollectionTable(name = "science_article_authors", schema = "articles_schema", joinColumns = @JoinColumn(name = "doi"))
     @Column(name = "author")
     List<String> authors;
