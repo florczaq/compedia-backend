@@ -9,6 +9,7 @@ import org.compedia.articles.entities.Article;
 import org.compedia.assets.entities.AssetMetadata;
 import org.compedia.articles.repositories.ArticleRepository;
 import org.compedia.assets.repositories.ArticleAssetRepository;
+import org.compedia.common.exceptions.general.ForbiddenOperationException;
 import org.compedia.common.exceptions.general.MissingArgumentException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cache.CacheManager;
@@ -53,14 +54,15 @@ public class AssetsService {
     @Transactional
     public void uploadAssetMetadata (String assetId,
       String name,
-      @ValidArticle String articleId
+      @ValidArticle String articleId,
+      String requesterUserId
     )
-      throws MissingArgumentException {
+      throws MissingArgumentException, ForbiddenOperationException {
         validateAssetMetadataParameters(assetId, articleId);
-        
+
         validateAssetDoesntAlreadyExists(assetId);
-        
-        saveAssetMetadata(assetId, name, articleId);
+
+        saveAssetMetadata(assetId, name, articleId, requesterUserId);
     }
     
     public String saveAssetFromBytes (byte[] bytes, String extension) throws IOException, MissingArgumentException {
@@ -155,9 +157,21 @@ public class AssetsService {
         }
     }
     
-    private void saveAssetMetadata (String assetId, String name, String articleId) throws MissingArgumentException {
+    private void saveAssetMetadata (String assetId, String name, String articleId, String requesterUserId)
+      throws MissingArgumentException, ForbiddenOperationException {
         Article article = articleRepository.findById(articleId)
           .orElseThrow(() -> new MissingArgumentException("No article found for the given articleId"));
+
+        String authorId = article.getAuthor() != null ? article.getAuthor().getId() : null;
+        if (authorId == null || !authorId.equals(requesterUserId)) {
+            throw new ForbiddenOperationException("Only the article author can add images to this article");
+        }
+
+        // The asset id is the primary key, so saving would move an image that another article already uses
+        var existing = articleAssetRepository.findById(assetId);
+        if (existing.isPresent() && !existing.get().getArticle().getId().equals(articleId)) {
+            throw new ForbiddenOperationException("This image is already used by another article");
+        }
 
         AssetMetadata asset = new AssetMetadata(assetId, name, article);
         articleAssetRepository.save(asset);

@@ -92,7 +92,7 @@ public class PdfOllamaService {
             }
             imagesByPage.values().stream().flatMap(List::stream).forEach(img -> {
                 try {
-                    assetsService.uploadAssetMetadata(img.id(), img.name(), article.getId());
+                    assetsService.uploadAssetMetadata(img.id(), img.name(), article.getId(), authorId);
                 } catch (Exception e) {
                     log.warn("Failed to register asset {} for article {}: {}", img.id(), article.getId(), e.getMessage());
                 }
