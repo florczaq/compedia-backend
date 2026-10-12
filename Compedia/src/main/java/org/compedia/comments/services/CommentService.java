@@ -20,6 +20,7 @@ import org.compedia.users.entities.User;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.InvalidDataAccessApiUsageException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -107,22 +108,32 @@ public class CommentService {
         return savedComment;
     }
     
-    @Transactional
+    // Not @Transactional: a failed insert would mark an outer transaction rollback-only and the retry below would fail too
     public int rateComment (int commentId, String userId, boolean positive) throws EntityNotFoundException {
         validateCommentExists(commentId);
-        
+
         var user = findUserById(userId);
         var comment = findCommentById(commentId);
-        
+
         commentRatingRepository.findByUserIdAndCommentId(userId, commentId).ifPresentOrElse(
-          existing -> {
-              existing.setPositive(positive);
-              commentRatingRepository.save(existing);
-          },
-          () -> commentRatingRepository.save(new CommentRating(user, positive, comment))
+          existing -> updateRating(existing, positive),
+          () -> {
+              try {
+                  commentRatingRepository.save(new CommentRating(user, positive, comment));
+              } catch (DataIntegrityViolationException e) {
+                  // The same user voted at the same moment (unique user/comment constraint): treat it as an update
+                  commentRatingRepository.findByUserIdAndCommentId(userId, commentId)
+                    .ifPresentOrElse(existing -> updateRating(existing, positive), () -> { throw e; });
+              }
+          }
         );
-        
+
         return commentId;
+    }
+
+    private void updateRating (CommentRating existing, boolean positive) {
+        existing.setPositive(positive);
+        commentRatingRepository.save(existing);
     }
     
     @Transactional

@@ -27,6 +27,7 @@ import org.compedia.users.entities.User;
 import org.compedia.security.authentication.services.AuthenticationService;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.InvalidDataAccessApiUsageException;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -180,14 +181,24 @@ public class ArticleService {
         var user = authenticationService.getUserByUuid(userId);
 
         ratingRepository.findByUserIdAndArticleId(userId, articleId).ifPresentOrElse(
-            existing -> {
-                existing.setPositive(positive);
-                ratingRepository.save(existing);
-            },
-            () -> ratingRepository.save(new ArticleRating(user, positive, article))
+            existing -> updateRating(existing, positive),
+            () -> {
+                try {
+                    ratingRepository.save(new ArticleRating(user, positive, article));
+                } catch (DataIntegrityViolationException e) {
+                    // The same user voted at the same moment (unique user/article constraint): treat it as an update
+                    ratingRepository.findByUserIdAndArticleId(userId, articleId)
+                        .ifPresentOrElse(existing -> updateRating(existing, positive), () -> { throw e; });
+                }
+            }
         );
 
         return article.getId();
+    }
+
+    private void updateRating(ArticleRating existing, boolean positive) {
+        existing.setPositive(positive);
+        ratingRepository.save(existing);
     }
 
     @Transactional
