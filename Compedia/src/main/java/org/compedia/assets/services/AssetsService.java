@@ -77,9 +77,15 @@ public class AssetsService {
     }
 
     @Transactional
-    public AssetMetadata renameAsset (String assetId, String newName) throws MissingArgumentException {
+    public AssetMetadata renameAsset (String assetId, String newName, String requesterUserId)
+      throws MissingArgumentException, ForbiddenOperationException {
         AssetMetadata asset = articleAssetRepository.findById(assetId)
           .orElseThrow(() -> new MissingArgumentException("No asset found for the given assetId"));
+
+        var author = asset.getArticle().getAuthor();
+        if (author == null || !author.getId().equals(requesterUserId)) {
+            throw new ForbiddenOperationException("Only the article author can rename this image");
+        }
         AssetMetadata renamed = new AssetMetadata(asset.getId(), newName, asset.getArticle());
         return articleAssetRepository.save(renamed);
     }
