@@ -246,6 +246,10 @@ public class ArticleService {
         if (content != null) {
             if (content.isBlank()) throw new IllegalArgumentCustomException("Content cannot be blank.");
             article.setContent(content);
+            // Images no longer used in the content: drop their rows (orphanRemoval) so the monthly cleanup deletes the files
+            if (article.getAssets() != null) {
+                article.getAssets().removeIf(asset -> !content.contains(asset.getId()));
+            }
         }
 
         if (complexity != null && !complexity.isBlank()) {
