@@ -41,6 +41,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.regex.Pattern;
 
 /**
@@ -55,7 +56,11 @@ public class ScienceArtService {
 
     static final int MAX_GRAPH_LEVEL = 4;
     static final int MAX_GRAPH_NODES = 300;
-    private static final int LOOKUP_THREADS = 8;
+    // Crossref's polite pool allows 10 requests per second and 3 concurrent requests
+    private static final int LOOKUP_THREADS = 3;
+    private static final long MIN_REQUEST_INTERVAL_NANOS = Duration.ofMillis(100).toNanos();
+    private static final int MAX_ATTEMPTS = 4;
+    private static final long INITIAL_BACKOFF_MS = 500;
     private static final Duration NOT_FOUND_TTL = Duration.ofHours(1);
     private static final int MAX_NOT_FOUND_ENTRIES = 5_000;
 
@@ -312,18 +317,59 @@ public class ScienceArtService {
         throw new IllegalArgumentCustomException("DOI not found: " + doi, "DOI_NOT_FOUND");
     }
 
-    /** @return the parsed body, or empty for a 404; other failures throw a RestClientException */
+    /**
+     * Requests are spaced out to stay under the rate limit, and a 429 is retried with exponential backoff.
+     *
+     * @return the parsed body, or empty for a 404; other failures throw a RestClientException
+     */
     private Optional<JsonNode> getJson(String url) {
         HttpHeaders headers = new HttpHeaders();
         headers.set(HttpHeaders.USER_AGENT, userAgent);
         headers.setAccept(List.of(MediaType.APPLICATION_JSON));
+        long backoffMs = INITIAL_BACKOFF_MS;
+        for (int attempt = 1; ; attempt++) {
+            awaitRequestSlot();
+            try {
+                JsonNode body = restTemplate
+                    .exchange(URI.create(url), HttpMethod.GET, new HttpEntity<>(headers), JsonNode.class)
+                    .getBody();
+                return Optional.ofNullable(body);
+            } catch (HttpClientErrorException.NotFound e) {
+                return Optional.empty();
+            } catch (HttpClientErrorException.TooManyRequests e) {
+                if (attempt >= MAX_ATTEMPTS) throw e;
+                log.debug("429 from {}, retrying in {} ms", url, backoffMs);
+                sleep(backoffMs + ThreadLocalRandom.current().nextLong(backoffMs / 2 + 1));
+                backoffMs *= 2;
+            }
+        }
+    }
+
+    private final Object requestSlotLock = new Object();
+    private long nextRequestAtNanos = System.nanoTime();
+
+    /** Blocks until the next request may be sent, so all threads together stay under ~10 requests a second. */
+    private void awaitRequestSlot() {
+        long waitNanos;
+        synchronized (requestSlotLock) {
+            long now = System.nanoTime();
+            long slot = Math.max(now, nextRequestAtNanos);
+            nextRequestAtNanos = slot + MIN_REQUEST_INTERVAL_NANOS;
+            waitNanos = slot - now;
+        }
+        if (waitNanos > 0) sleep(waitNanos / 1_000_000, (int) (waitNanos % 1_000_000));
+    }
+
+    private static void sleep(long millis) {
+        sleep(millis, 0);
+    }
+
+    private static void sleep(long millis, int nanos) {
         try {
-            JsonNode body = restTemplate
-                .exchange(URI.create(url), HttpMethod.GET, new HttpEntity<>(headers), JsonNode.class)
-                .getBody();
-            return Optional.ofNullable(body);
-        } catch (HttpClientErrorException.NotFound e) {
-            return Optional.empty();
+            Thread.sleep(millis, nanos);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new DoiLookupUnavailableException("Interrupted while waiting for the DOI services");
         }
     }
 
