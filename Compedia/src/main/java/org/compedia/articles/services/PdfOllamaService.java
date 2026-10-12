@@ -44,7 +44,7 @@ public class PdfOllamaService {
     @Value("${ollama.model:llava:7b-v1.6-mistral-q4_0}")
     private String ollamaModel;
 
-    @Value("${pdf.import.ollama.max-scanned-pages:3}")
+    @Value("${pdf.import.ollama.max-scanned-pages:0}")
     private int maxScannedPages;
 
     @Value("${pdf.import.ollama.max-images:10}")
@@ -128,7 +128,7 @@ public class PdfOllamaService {
                     if (pngBytes.length < MIN_IMAGE_BYTES) continue; // logos, bullets, rules
                     String assetId = assetsService.saveAssetFromBytes(pngBytes, "png");
                     result.computeIfAbsent(pageIndex, k -> new ArrayList<>())
-                          .add(new ImageAsset(assetId, describeImage(pngBytes, imageCounter)));
+                          .add(new ImageAsset(assetId, "Figure " + imageCounter));
                     imageCounter++;
                 }
             } catch (Exception e) {
@@ -162,7 +162,9 @@ public class PdfOllamaService {
                 .toList());
 
             String pageMarkdown = pageText.length() >= MIN_TEXT_LAYER_CHARS ? pageText : "";
-            if (pageMarkdown.isEmpty() && scannedPagesProcessed < maxScannedPages) {
+            // Pages with extracted images are figure pages, not scans: the model would invent text for them
+            boolean hasImages = !imagesByPage.getOrDefault(i, List.of()).isEmpty();
+            if (pageMarkdown.isEmpty() && !hasImages && scannedPagesProcessed < maxScannedPages) {
                 if (renderer == null) renderer = new PDFRenderer(document);
                 BufferedImage pageImage = renderer.renderImageWithDPI(i, renderDpi);
                 pageMarkdown = cleanModelOutput(callOllama(toBytes(pageImage),
@@ -260,19 +262,6 @@ public class PdfOllamaService {
         if (paragraph.length() == 0) return;
         out.append(paragraph).append("\n\n");
         paragraph.setLength(0);
-    }
-
-    private String describeImage(byte[] imageBytes, int counter) {
-        try {
-            String description = callOllama(imageBytes,
-                "Look at this image carefully. What is the main subject? Reply with 2-4 words only, no punctuation, no explanation.");
-            String trimmed = description.strip().lines().findFirst().orElse("").strip();
-            if (trimmed.length() > 60) trimmed = trimmed.substring(0, 60).strip();
-            return trimmed.isBlank() ? "image_" + counter : trimmed;
-        } catch (Exception e) {
-            log.warn("Failed to get AI name for image {}: {}", counter, e.getMessage());
-            return "image_" + counter;
-        }
     }
 
     private String callOllama(byte[] imageBytes, String prompt) {
