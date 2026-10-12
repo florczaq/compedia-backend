@@ -147,7 +147,7 @@ public class PdfOllamaService {
         for (int i = 0; i < pageCount; i++) {
             stripper.setStartPage(i + 1);
             stripper.setEndPage(i + 1);
-            pageLines.add(stripper.getText(document).strip().lines().map(String::strip).toList());
+            pageLines.add(normalizeLigatures(stripper.getText(document)).strip().lines().map(String::strip).toList());
         }
         Set<String> repeated = findRepeatedLines(pageLines);
 
@@ -159,6 +159,8 @@ public class PdfOllamaService {
             // The text layer is exact, so it is preferred; the vision model only reads pages without one
             String pageText = toParagraphs(pageLines.get(i).stream()
                 .filter(line -> !repeated.contains(normalizeLine(line)) && !isPageNumberLine(line))
+                .map(PdfOllamaService::stripPageMarker)
+                .filter(line -> !line.isBlank())
                 .toList());
 
             String pageMarkdown = pageText.length() >= MIN_TEXT_LAYER_CHARS ? pageText : "";
@@ -219,9 +221,28 @@ public class PdfOllamaService {
         return repeated;
     }
 
-    /** Page numbers differ between pages, so digits are ignored when comparing lines. */
+    /**
+     * Page numbers differ between pages, so digits are ignored when comparing lines. Whitespace is ignored
+     * too, because the same footer is often printed with and without a space on odd and even pages.
+     */
     private static String normalizeLine(String line) {
-        return line.replaceAll("\\d+", "#").strip();
+        return line.replaceAll("\\d+", "#").replaceAll("\\s+", "");
+    }
+
+    private static final Pattern PAGE_MARKER_START = Pattern.compile("(?i)^page\\s*\\d{1,4}\\s*of\\s*\\d{1,4}\\b\\s*");
+    private static final Pattern PAGE_MARKER_END = Pattern.compile("(?i)\\s*\\bpage\\s*\\d{1,4}\\s*of\\s*\\d{1,4}$");
+
+    /** Removes a "Page N of M" marker at the start or end of a line, where it is glued to other text. */
+    static String stripPageMarker(String line) {
+        String stripped = PAGE_MARKER_START.matcher(line).replaceFirst("");
+        return PAGE_MARKER_END.matcher(stripped).replaceFirst("").strip();
+    }
+
+    /** Replaces typographic ligature characters (fi, fl, ...) with plain letters. */
+    static String normalizeLigatures(String text) {
+        return text
+            .replace("ﬀ", "ff").replace("ﬁ", "fi").replace("ﬂ", "fl")
+            .replace("ﬃ", "ffi").replace("ﬄ", "ffl").replace("ﬅ", "st").replace("ﬆ", "st");
     }
 
     private static boolean isPageNumberLine(String line) {
@@ -240,15 +261,63 @@ public class PdfOllamaService {
                 flush(out, paragraph);
                 continue;
             }
-            boolean listItem = line.matches("^([-•*]|\\d+[.)])\\s+.*");
+            boolean listItem = isListItem(line, paragraph);
             if (paragraph.length() > 0 && (listItem || endsParagraph(paragraph))) {
                 flush(out, paragraph);
             }
-            if (paragraph.length() > 0) paragraph.append(' ');
-            paragraph.append(line);
+            if (paragraph.length() > 0) {
+                if (continuesHyphenatedWord(paragraph, line)) {
+                    paragraph.setLength(paragraph.length() - 1);
+                } else {
+                    paragraph.append(' ');
+                }
+            }
+            paragraph.append(listItem ? escapeListItem(line) : escapeMarkdown(line));
         }
         flush(out, paragraph);
         return out.toString().strip();
+    }
+
+    private static final Pattern BULLET_ITEM = Pattern.compile("^([-•*])\\s+(.*)$");
+    private static final Pattern NUMBERED_ITEM = Pattern.compile("^(\\d+[.)])\\s+(.*)$");
+
+    /**
+     * Bullets are always list items. A numbered line is one only where a paragraph could start; otherwise it is
+     * the continuation of a wrapped line ("n = 3. *P&lt;0.05" wrapped after "n =") and must not become a list.
+     */
+    private static boolean isListItem(String line, CharSequence paragraph) {
+        if (BULLET_ITEM.matcher(line).matches()) return true;
+        return NUMBERED_ITEM.matcher(line).matches() && (paragraph.length() == 0 || endsParagraph(paragraph));
+    }
+
+    private static String escapeListItem(String line) {
+        var bullet = BULLET_ITEM.matcher(line);
+        if (bullet.matches()) return bullet.group(1) + " " + escapeInline(bullet.group(2));
+        var numbered = NUMBERED_ITEM.matcher(line);
+        if (numbered.matches()) return numbered.group(1) + " " + escapeInline(numbered.group(2));
+        return escapeInline(line);
+    }
+
+    /** Escapes text that markdown would otherwise read as formatting, headings, quotes or list markers. */
+    static String escapeMarkdown(String line) {
+        String escaped = escapeInline(line);
+        if (escaped.startsWith("#") || escaped.startsWith(">")) {
+            return "\\" + escaped;
+        }
+        return escaped.replaceFirst("^(\\d+)([.)])(\\s)", "$1\\\\$2$3");
+    }
+
+    private static String escapeInline(String text) {
+        return text.replaceAll("([\\\\*_\\[\\]])", "\\\\$1");
+    }
+
+    /** A line ending in "-" after a letter, followed by a line starting in lowercase, is one word split over two lines. */
+    private static boolean continuesHyphenatedWord(CharSequence paragraph, String nextLine) {
+        int length = paragraph.length();
+        return length >= 2
+               && paragraph.charAt(length - 1) == '-'
+               && Character.isLetter(paragraph.charAt(length - 2))
+               && Character.isLowerCase(nextLine.charAt(0));
     }
 
     private static boolean endsParagraph(CharSequence paragraph) {
