@@ -129,7 +129,7 @@ public class ScienceArtService {
         Instant missingSince = notFound.get(doi);
         if (missingSince != null) {
             if (missingSince.plus(NOT_FOUND_TTL).isAfter(Instant.now())) {
-                throw new IllegalArgumentCustomException("DOI not found: " + doi);
+                throw new IllegalArgumentCustomException("DOI not found: " + doi, "DOI_NOT_FOUND");
             }
             notFound.remove(doi);
         }
@@ -236,7 +236,7 @@ public class ScienceArtService {
      * punctuation (keeping a closing bracket that has its opening one).
      */
     public static String normalizeDoi(String raw) throws IllegalArgumentCustomException {
-        if (raw == null) throw new IllegalArgumentCustomException("DOI cannot be empty.");
+        if (raw == null) throw new IllegalArgumentCustomException("DOI cannot be empty.", "DOI_INVALID");
         String doi = raw.trim()
             .replaceFirst("(?i)^(https?://)?(dx\\.)?(freedoi\\.org|doi\\.org)/+", "")
             .replaceFirst("(?i)^doi:\\s*", "")
@@ -257,7 +257,7 @@ public class ScienceArtService {
 
         doi = doi.toLowerCase(Locale.ROOT);
         if (!DOI_PATTERN.matcher(doi).matches()) {
-            throw new IllegalArgumentCustomException("Invalid DOI: " + raw);
+            throw new IllegalArgumentCustomException("Invalid DOI: " + raw, "DOI_INVALID");
         }
         return doi;
     }
@@ -309,7 +309,7 @@ public class ScienceArtService {
         }
         if (notFound.size() >= MAX_NOT_FOUND_ENTRIES) notFound.clear();
         notFound.put(doi, Instant.now());
-        throw new IllegalArgumentCustomException("DOI not found: " + doi);
+        throw new IllegalArgumentCustomException("DOI not found: " + doi, "DOI_NOT_FOUND");
     }
 
     /** @return the parsed body, or empty for a 404; other failures throw a RestClientException */
@@ -334,7 +334,7 @@ public class ScienceArtService {
     private ScientificArticle parseCrossref(String doi, JsonNode message) throws IllegalArgumentCustomException {
         String title = message.path("title").path(0).asText("").trim();
         if (title.isEmpty()) {
-            throw new IllegalArgumentCustomException("DOI has no title in Crossref: " + doi);
+            throw new IllegalArgumentCustomException("DOI has no title in Crossref: " + doi, "DOI_NO_TITLE");
         }
 
         List<String> authors = new ArrayList<>();
@@ -355,7 +355,7 @@ public class ScienceArtService {
     private ScientificArticle parseDatacite(String doi, JsonNode attributes) throws IllegalArgumentCustomException {
         String title = attributes.path("titles").path(0).path("title").asText("").trim();
         if (title.isEmpty()) {
-            throw new IllegalArgumentCustomException("DOI has no title in DataCite: " + doi);
+            throw new IllegalArgumentCustomException("DOI has no title in DataCite: " + doi, "DOI_NO_TITLE");
         }
 
         List<String> authors = new ArrayList<>();

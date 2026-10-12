@@ -134,7 +134,7 @@ public class UsersService {
             }
             var existing = userRepository.findByEmail(newEmail);
             if (existing.isPresent() && !existing.get().getId().equals(user.getId())) {
-                throw new IllegalArgumentCustomException("This email address is already taken.");
+                throw new IllegalArgumentCustomException("This email address is already taken.", "EMAIL_TAKEN");
             }
             user.setEmail(newEmail);
         });

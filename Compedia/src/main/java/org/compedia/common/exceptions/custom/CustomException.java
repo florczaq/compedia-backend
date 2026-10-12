@@ -12,15 +12,22 @@ import org.springframework.graphql.execution.ErrorType;
 public abstract class CustomException extends Exception {
     protected ErrorType errorType = ErrorType.BAD_REQUEST;
     protected int httpStatusCode = 400;
-    
+    /** Stable machine-readable code (e.g. {@code EMAIL_TAKEN}) sent in the GraphQL error extensions; may be null. */
+    protected String errorCode;
+
     protected CustomException (String message) {
         super(message);
     }
-    
+
     protected CustomException (String message, ErrorType errorType, int httpStatusCode) {
         super(message);
         this.errorType = errorType;
         this.httpStatusCode = httpStatusCode;
+    }
+
+    protected CustomException (String message, ErrorType errorType, int httpStatusCode, String errorCode) {
+        this(message, errorType, httpStatusCode);
+        this.errorCode = errorCode;
     }
     
     @SuppressWarnings("unused")
