@@ -191,7 +191,7 @@ class ArticleServiceTest {
         var article = new Article();
         article.setId("del1");
         article.setAuthor(user);
-        when(articleRepository.findById("del1")).thenReturn(java.util.Optional.of(article));
+        when(articleRepository.findWithAuthorAndReferencesById("del1")).thenReturn(java.util.Optional.of(article));
 
         //when
         articleService.deleteArticle("del1", "owner1");

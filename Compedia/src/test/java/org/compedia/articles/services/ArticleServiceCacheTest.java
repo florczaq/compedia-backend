@@ -166,7 +166,7 @@ class ArticleServiceCacheTest {
     void getArticleByIdCachesResultOnFirstCall() throws EntityNotFoundException {
         //given
         Article mockArticle = createTestArticle("abc123");
-        when(articleRepository.findById("abc123")).thenReturn(Optional.of(mockArticle));
+        when(articleRepository.findWithAuthorAndReferencesById("abc123")).thenReturn(Optional.of(mockArticle));
 
         //when
         Article result = articleService.getArticleById("abc123");
@@ -174,7 +174,7 @@ class ArticleServiceCacheTest {
         //then
         assertNotNull(result);
         assertEquals("abc123", result.getId());
-        verify(articleRepository, times(1)).findById("abc123");
+        verify(articleRepository, times(1)).findWithAuthorAndReferencesById("abc123");
     }
 
     @DisplayName("getArticleById returns cached result on subsequent calls")
@@ -182,7 +182,7 @@ class ArticleServiceCacheTest {
     void getArticleByIdReturnsCachedResultOnSubsequentCalls() throws EntityNotFoundException {
         //given
         Article mockArticle = createTestArticle("abc123");
-        when(articleRepository.findById("abc123")).thenReturn(Optional.of(mockArticle));
+        when(articleRepository.findWithAuthorAndReferencesById("abc123")).thenReturn(Optional.of(mockArticle));
 
         //when
         articleService.getArticleById("abc123");
@@ -190,23 +190,23 @@ class ArticleServiceCacheTest {
         articleService.getArticleById("abc123");
 
         //then
-        verify(articleRepository, times(1)).findById("abc123");
+        verify(articleRepository, times(1)).findWithAuthorAndReferencesById("abc123");
     }
 
     @DisplayName("getArticleById creates separate cache entries for different article IDs")
     @Test
     void getArticleByIdCreatesSeparateCacheEntriesForDifferentIds() throws EntityNotFoundException {
         //given
-        when(articleRepository.findById("abc123")).thenReturn(Optional.of(createTestArticle("abc123")));
-        when(articleRepository.findById("def456")).thenReturn(Optional.of(createTestArticle("def456")));
+        when(articleRepository.findWithAuthorAndReferencesById("abc123")).thenReturn(Optional.of(createTestArticle("abc123")));
+        when(articleRepository.findWithAuthorAndReferencesById("def456")).thenReturn(Optional.of(createTestArticle("def456")));
 
         //when
         articleService.getArticleById("abc123");
         articleService.getArticleById("def456");
 
         //then
-        verify(articleRepository, times(1)).findById("abc123");
-        verify(articleRepository, times(1)).findById("def456");
+        verify(articleRepository, times(1)).findWithAuthorAndReferencesById("abc123");
+        verify(articleRepository, times(1)).findWithAuthorAndReferencesById("def456");
     }
 
     @DisplayName("addArticle evicts all_articles cache")
@@ -240,7 +240,7 @@ class ArticleServiceCacheTest {
         throws EntityNotFoundException, IllegalArgumentCustomException, ForbiddenOperationException {
         //given
         Article mockArticle = createTestArticle("abc123");
-        when(articleRepository.findById("abc123")).thenReturn(Optional.of(mockArticle));
+        when(articleRepository.findWithAuthorAndReferencesById("abc123")).thenReturn(Optional.of(mockArticle));
         when(articleRepository.existsArticleById("abc123")).thenReturn(true);
         when(articleRepository.findAll()).thenReturn(List.of(mockArticle));
 
@@ -264,8 +264,8 @@ class ArticleServiceCacheTest {
     @Test
     void deleteArticleDoesNotEvictOtherArticleEntries() throws EntityNotFoundException, ForbiddenOperationException {
         //given
-        when(articleRepository.findById("abc123")).thenReturn(Optional.of(createTestArticle("abc123")));
-        when(articleRepository.findById("def456")).thenReturn(Optional.of(createTestArticle("def456")));
+        when(articleRepository.findWithAuthorAndReferencesById("abc123")).thenReturn(Optional.of(createTestArticle("abc123")));
+        when(articleRepository.findWithAuthorAndReferencesById("def456")).thenReturn(Optional.of(createTestArticle("def456")));
         when(articleRepository.existsArticleById("abc123")).thenReturn(true);
 
         articleService.getArticleById("abc123");
@@ -289,7 +289,7 @@ class ArticleServiceCacheTest {
         throws EntityNotFoundException, IllegalArgumentCustomException, ForbiddenOperationException {
         //given
         Article mockArticle = createTestArticle("abc123");
-        when(articleRepository.findById("abc123")).thenReturn(Optional.of(mockArticle));
+        when(articleRepository.findWithAuthorAndReferencesById("abc123")).thenReturn(Optional.of(mockArticle));
         when(articleRepository.save(any(Article.class))).thenReturn(mockArticle);
         when(articleRepository.findAll()).thenReturn(List.of(mockArticle));
 
@@ -315,8 +315,8 @@ class ArticleServiceCacheTest {
         //given
         Article mockArticle1 = createTestArticle("abc123");
         Article mockArticle2 = createTestArticle("def456");
-        when(articleRepository.findById("abc123")).thenReturn(Optional.of(mockArticle1));
-        when(articleRepository.findById("def456")).thenReturn(Optional.of(mockArticle2));
+        when(articleRepository.findWithAuthorAndReferencesById("abc123")).thenReturn(Optional.of(mockArticle1));
+        when(articleRepository.findWithAuthorAndReferencesById("def456")).thenReturn(Optional.of(mockArticle2));
         when(articleRepository.save(any(Article.class))).thenReturn(mockArticle1);
 
         articleService.getArticleById("abc123");

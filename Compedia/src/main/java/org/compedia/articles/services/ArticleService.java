@@ -207,7 +207,7 @@ public class ArticleService {
 
     private Article findArticleById(String articleId) throws EntityNotFoundException {
         return articleRepository
-            .findById(articleId)
+            .findWithAuthorAndReferencesById(articleId)
             .orElseThrow(() -> new EntityNotFoundException(
                 "[findArticleId] Article with id: [" + articleId + "] does not exist."));
     }
