@@ -12,6 +12,7 @@ import org.springframework.web.client.RestTemplate;
 
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -24,7 +25,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Imports the sample RSC correction notice (src/test/resources/FoodAndFacts.pdf) with the real service.
+ * Imports the sample 30-page RSC Accepted Manuscript (src/test/resources/FoodAndFacts.pdf) with the real service.
  * Needs a running Ollama with the vision model (docker compose up -d ollama ollama-init); the whole class
  * is skipped when it isn't reachable. Repositories are mocked, so no database is needed.
  */
@@ -75,38 +76,49 @@ class PdfOllamaServiceIntegrationTest {
             assertTrue(in != null, "FoodAndFacts.pdf is missing from the test resources");
             pdf = in.readAllBytes();
         }
-        service.importPdfAsArticle(pdf, "Correction", "BEGINNER", "author-1");
+        service.importPdfAsArticle(pdf, "Slp and autophagy", "BEGINNER", "author-1");
 
         ArgumentCaptor<String> content = ArgumentCaptor.forClass(String.class);
-        verify(articleService).addArticle(eq("Correction"), content.capture(), eq("author-1"), any(), eq(List.of()));
+        verify(articleService).addArticle(eq("Slp and autophagy"), content.capture(), eq("author-1"), any(), eq(List.of()));
         return content.getValue();
     }
 
-    @DisplayName("Should import the text of the page")
+    @DisplayName("Should import the text layer of the paper")
     @Test
     void importsText() throws Exception {
         String markdown = importSamplePdf();
-        System.out.println("----- imported markdown -----\n" + markdown + "\n-----------------------------");
 
-        assertTrue(markdown.contains("Correction: From white to beige adipocytes"), markdown);
-        assertTrue(markdown.contains("The correct figure and caption are as follows."), markdown);
-        assertTrue(markdown.contains("Fig. 1 Distribution of three types of adipocytes"), markdown);
+        assertTrue(markdown.contains("Surface-layer protein from Lactobacillus acidophilus NCFM induces autophagic"), markdown);
+        assertTrue(markdown.contains("Abstract"), markdown);
+        assertTrue(markdown.contains("Materials and methods"), markdown);
+        assertTrue(markdown.length() > 30_000, "only " + markdown.length() + " characters imported");
     }
 
-    @DisplayName("Should escape markdown characters, such as the * after an author name")
+    @DisplayName("Should remove the 'Page N of 30 Food & Function' footers from all pages")
+    @Test
+    void removesRunningFooters() throws Exception {
+        String markdown = importSamplePdf();
+
+        assertFalse(Pattern.compile("(?i)page\\s*\\d+\\s*of\\s*\\d+").matcher(markdown).find(), "page footer left in the text");
+        // the cover page prints the journal name once; the footer used to add it about 30 more times
+        assertTrue(Pattern.compile("Food\\s*&\\s*Function").matcher(markdown).results().count() <= 2);
+    }
+
+    @DisplayName("Should escape markdown characters, such as the * before the corresponding author")
     @Test
     void escapesMarkdown() throws Exception {
-        assertTrue(importSamplePdf().contains("Chi-Tang Ho\\*a"));
+        assertTrue(importSamplePdf().contains("\\*Corresponding author"));
     }
 
-    @DisplayName("Should add the figures as 'Figure N' and skip images that are too small")
+    @DisplayName("Should add the figures as 'Figure N' links to stored assets")
     @Test
     void addsFiguresWithGenericNames() throws Exception {
         String markdown = importSamplePdf();
 
-        assertTrue(markdown.contains("![Figure 1](/api/v1/articles/assets/asset-1)"), markdown);
-        assertTrue(markdown.contains("![Figure 2](/api/v1/articles/assets/asset-2)"), markdown);
-        assertFalse(markdown.contains("Figure 3"), markdown);
+        // 7 figures on pages 25-31; the small logo on the cover page is imported as well
+        long figures = Pattern.compile("!\\[Figure \\d+]\\(/api/v1/articles/assets/asset-\\d+\\)").matcher(markdown).results().count();
+        assertTrue(figures >= 7, "found " + figures + " figures");
+        assertTrue(markdown.contains("![Figure 7](/api/v1/articles/assets/asset-7)"), markdown);
     }
 
     @DisplayName("Should not add any text that is not in the PDF")
@@ -114,10 +126,21 @@ class PdfOllamaServiceIntegrationTest {
     void doesNotInventText() throws Exception {
         String markdown = importSamplePdf();
 
-        // everything outside image links must come from the text layer, so a vision-model transcription would add lines
-        String withoutImages = markdown.replaceAll("!\\[[^]]*]\\([^)]*\\)", "").strip();
-        long lines = withoutImages.lines().filter(line -> !line.isBlank()).count();
-        assertTrue(lines < 25, "unexpectedly many lines (" + lines + "):\n" + withoutImages);
+        // the vision model used to invent a table of protein calories for the figure pages
         assertEquals(-1, markdown.indexOf("Whey"));
+        assertEquals(-1, markdown.toLowerCase().indexOf("casein"));
+        assertEquals(-1, markdown.toLowerCase().indexOf("calories"));
+    }
+
+    @DisplayName("Should not send figure pages to the vision model even when scanned-page OCR is enabled")
+    @Test
+    void doesNotOcrFigurePagesWhenOcrIsEnabled() throws Exception {
+        ReflectionTestUtils.setField(service, "maxScannedPages", 3);
+
+        String markdown = importSamplePdf();
+
+        assertEquals(-1, markdown.indexOf("Whey"));
+        assertEquals(-1, markdown.toLowerCase().indexOf("calories"));
+        assertTrue(Pattern.compile("!\\[Figure \\d+]").matcher(markdown).results().count() >= 7);
     }
 }
