@@ -61,7 +61,7 @@ class PdfOllamaServiceIntegrationTest {
         when(articleService.addArticle(any(), any(), any(), any(), any()))
             .thenReturn(new Article().setId("abc123"));
 
-        service = new PdfOllamaService(assetsService, articleService, 120);
+        service = new PdfOllamaService(assetsService, articleService, new OllamaRequestQueue(1, 100, 0, 0), 120);
         ReflectionTestUtils.setField(service, "ollamaBaseUrl", OLLAMA_URL);
         ReflectionTestUtils.setField(service, "ollamaModel", MODEL);
         ReflectionTestUtils.setField(service, "maxScannedPages", 0);

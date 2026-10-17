@@ -62,16 +62,19 @@ public class PdfOllamaService {
 
     private final AssetsService assetsService;
     private final ArticleService articleService;
+    private final OllamaRequestQueue ollamaQueue;
     private final RestTemplate restTemplate;
     private final HttpHeaders jsonHeaders;
 
     public PdfOllamaService(
         AssetsService assetsService,
         ArticleService articleService,
+        OllamaRequestQueue ollamaQueue,
         @Value("${pdf.import.ollama.timeout-seconds:120}") int timeoutSeconds
     ) {
         this.assetsService = assetsService;
         this.articleService = articleService;
+        this.ollamaQueue = ollamaQueue;
         this.restTemplate = new RestTemplateBuilder()
             .connectTimeout(Duration.ofSeconds(10))
             .readTimeout(Duration.ofSeconds(timeoutSeconds))
@@ -342,13 +345,20 @@ public class PdfOllamaService {
             "options", Map.of("num_ctx", ollamaNumCtx)
         );
         try {
-            Map<?, ?> response = restTemplate.postForObject(
-                ollamaBaseUrl + "/api/generate",
-                new HttpEntity<>(body, jsonHeaders),
-                Map.class
-            );
-            if (response == null || response.get("response") == null) return "";
-            return response.get("response").toString();
+            // The queue sends one request at a time (see OllamaRequestQueue) and retries failed ones
+            return ollamaQueue.call(() -> {
+                Map<?, ?> response = restTemplate.postForObject(
+                    ollamaBaseUrl + "/api/generate",
+                    new HttpEntity<>(body, jsonHeaders),
+                    Map.class
+                );
+                if (response == null || response.get("response") == null) return "";
+                return response.get("response").toString();
+            });
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            log.error("Ollama API call interrupted");
+            return "";
         } catch (Exception e) {
             log.error("Ollama API call failed: {}", e.getMessage());
             return "";
