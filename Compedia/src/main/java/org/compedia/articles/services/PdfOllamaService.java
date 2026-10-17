@@ -180,8 +180,9 @@ public class PdfOllamaService {
             }
 
             for (ImageAsset img : imagesByPage.getOrDefault(i, List.of())) {
+                // only the asset id: the frontend turns it into the asset URL
                 markdown.append("![").append(img.name()).append("]")
-                        .append("(/api/v1/articles/assets/").append(img.id()).append(")\n\n");
+                        .append("(").append(img.id()).append(")\n\n");
             }
         }
         return markdown.toString().strip();

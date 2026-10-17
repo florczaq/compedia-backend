@@ -55,7 +55,7 @@ class PdfOllamaServiceSampleOutputTest {
     private static final Path ASSETS = RESOURCES.resolve("assets");
 
     private static final String AUTHOR_ID = "author-1";
-    private static final Pattern IMAGE_LINK = Pattern.compile("!\\[(Figure \\d+)]\\(/api/v1/articles/assets/([0-9a-f-]{36})\\)");
+    private static final Pattern IMAGE_LINK = Pattern.compile("!\\[(Figure \\d+)]\\(([0-9a-f-]{36})\\)");
 
     @BeforeAll
     static void requireOllama() {
@@ -108,6 +108,7 @@ class PdfOllamaServiceSampleOutputTest {
         // every image link points to a stored PNG, and none was skipped (the PDF embeds 15 images)
         List<String[]> links = IMAGE_LINK.matcher(markdown).results().map(m -> new String[]{m.group(1), m.group(2)}).toList();
         assertEquals(15, links.size(), "images in the markdown");
+        assertTrue(!markdown.contains("/api/v1/articles/assets"), "images are referenced by id only, not by URL");
         for (String[] link : links) {
             Path file = ASSETS.resolve(link[1] + ".png");
             assertTrue(Files.isRegularFile(file), "missing asset file " + file);

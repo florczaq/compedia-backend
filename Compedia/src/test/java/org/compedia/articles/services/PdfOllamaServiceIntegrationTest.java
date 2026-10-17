@@ -116,9 +116,11 @@ class PdfOllamaServiceIntegrationTest {
         String markdown = importSamplePdf();
 
         // 7 figures on pages 25-31, plus the 8 small images (logo, bullets, rules) of the cover page: nothing is skipped
-        long figures = Pattern.compile("!\\[Figure \\d+]\\(/api/v1/articles/assets/asset-\\d+\\)").matcher(markdown).results().count();
+        // an image is referenced by its asset id only, not by a URL
+        long figures = Pattern.compile("!\\[Figure \\d+]\\(asset-\\d+\\)").matcher(markdown).results().count();
         assertTrue(figures >= 7, "found " + figures + " figures");
-        assertTrue(markdown.contains("![Figure 7](/api/v1/articles/assets/asset-7)"), markdown);
+        assertTrue(markdown.contains("![Figure 7](asset-7)"), markdown);
+        assertFalse(markdown.contains("/api/v1/articles/assets"), "the markdown must not contain asset URLs");
     }
 
     @DisplayName("Should not add any text that is not in the PDF")
