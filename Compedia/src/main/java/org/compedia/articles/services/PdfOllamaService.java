@@ -31,6 +31,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -63,6 +64,7 @@ public class PdfOllamaService {
     private final AssetsService assetsService;
     private final ArticleService articleService;
     private final OllamaRequestQueue ollamaQueue;
+    private final GrobidClient grobidClient;
     private final RestTemplate restTemplate;
     private final HttpHeaders jsonHeaders;
 
@@ -70,11 +72,13 @@ public class PdfOllamaService {
         AssetsService assetsService,
         ArticleService articleService,
         OllamaRequestQueue ollamaQueue,
+        GrobidClient grobidClient,
         @Value("${pdf.import.ollama.timeout-seconds:120}") int timeoutSeconds
     ) {
         this.assetsService = assetsService;
         this.articleService = articleService;
         this.ollamaQueue = ollamaQueue;
+        this.grobidClient = grobidClient;
         this.restTemplate = new RestTemplateBuilder()
             .connectTimeout(Duration.ofSeconds(10))
             .readTimeout(Duration.ofSeconds(timeoutSeconds))
@@ -85,8 +89,10 @@ public class PdfOllamaService {
 
     public Article importPdfAsArticle(byte[] pdfBytes, String title, String complexity, String authorId) throws IOException {
         try (PDDocument document = Loader.loadPDF(pdfBytes)) {
-            Map<Integer, List<ImageAsset>> imagesByPage = extractEmbeddedImages(document);
-            String markdown = convertPagesToMarkdown(document, imagesByPage);
+            Map<Integer, List<ExtractedImage>> imagesByPage = extractEmbeddedImages(document);
+            // GROBID understands the structure of scientific articles; our own text extraction is the fallback
+            String markdown = convertWithGrobid(document, pdfBytes, imagesByPage)
+                .orElseGet(() -> convertPagesToMarkdownUnchecked(document, imagesByPage));
             Article article;
             try {
                 article = articleService.addArticle(title, markdown, authorId, complexity.toUpperCase(), List.of());
@@ -104,8 +110,70 @@ public class PdfOllamaService {
         }
     }
 
-    private Map<Integer, List<ImageAsset>> extractEmbeddedImages(PDDocument document) {
-        Map<Integer, List<ImageAsset>> result = new HashMap<>();
+    private String convertPagesToMarkdownUnchecked(PDDocument document, Map<Integer, List<ExtractedImage>> imagesByPage) {
+        try {
+            return convertPagesToMarkdown(document, imagesByPage);
+        } catch (IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
+    private static final int MIN_GROBID_MARKDOWN_CHARS = 200;
+
+    private Optional<String> convertWithGrobid(PDDocument document, byte[] pdfBytes, Map<Integer, List<ExtractedImage>> imagesByPage) {
+        return grobidClient.processFullText(pdfBytes).flatMap(tei -> {
+            try {
+                FigureImageMatcher images = new FigureImageMatcher(imagesByPage, TeiMarkdownConverter.figures(tei));
+                String markdown = TeiMarkdownConverter.convert(tei, images::render).markdown();
+                String leftovers = images.renderUnplaced();
+                String result = leftovers.isEmpty() ? markdown : markdown + "\n\n" + leftovers;
+                result = RunningTextRemover.remove(result, runningLines(document));
+                if (markdown.length() < MIN_GROBID_MARKDOWN_CHARS) {
+                    log.warn("GROBID returned only {} characters, using the text layer instead", markdown.length());
+                    return Optional.empty();
+                }
+                return Optional.of(result.strip());
+            } catch (Exception e) {
+                log.warn("Could not convert the GROBID result, using the text layer instead: {}", e.getMessage());
+                return Optional.empty();
+            }
+        });
+    }
+
+    private Set<String> runningLines(PDDocument document) throws IOException {
+        Set<String> originals = new HashSet<>();
+        for (boolean sortByPosition : new boolean[]{false, true}) {
+            List<List<String>> pageLines = extractPageLines(document, sortByPosition).stream()
+                .map(lines -> lines.stream().map(PdfOllamaService::stripPageMarker).filter(line -> !line.isBlank()).toList())
+                .toList();
+            Set<String> repeated = findRepeatedLines(pageLines);
+            for (List<String> lines : pageLines) {
+                for (String line : lines) {
+                    if (repeated.contains(normalizeLine(line))) originals.add(line);
+                }
+            }
+        }
+        return originals;
+    }
+
+    private List<List<String>> extractPageLines(PDDocument document) throws IOException {
+        return extractPageLines(document, false);
+    }
+
+    private List<List<String>> extractPageLines(PDDocument document, boolean sortByPosition) throws IOException {
+        PDFTextStripper stripper = new PDFTextStripper();
+        stripper.setSortByPosition(sortByPosition);
+        List<List<String>> pageLines = new ArrayList<>();
+        for (int i = 0; i < document.getNumberOfPages(); i++) {
+            stripper.setStartPage(i + 1);
+            stripper.setEndPage(i + 1);
+            pageLines.add(normalizeLigatures(stripper.getText(document)).strip().lines().map(String::strip).toList());
+        }
+        return pageLines;
+    }
+
+    private Map<Integer, List<ExtractedImage>> extractEmbeddedImages(PDDocument document) {
+        Map<Integer, List<ExtractedImage>> result = new HashMap<>();
         int imageCounter = 1;
         int pageIndex = 0;
         for (PDPage page : document.getPages()) {
@@ -120,7 +188,7 @@ public class PdfOllamaService {
     }
 
     private int extractPageImages(PDResources resources, int pageIndex, int imageCounter,
-                                   Map<Integer, List<ImageAsset>> result) {
+                                   Map<Integer, List<ExtractedImage>> result) {
         for (COSName name : resources.getXObjectNames()) {
             if (imageCounter > maxImages) break;
             try {
@@ -131,7 +199,7 @@ public class PdfOllamaService {
                     byte[] pngBytes = toBytes(img.getImage());
                     String assetId = assetsService.saveAssetFromBytes(pngBytes, "png");
                     result.computeIfAbsent(pageIndex, k -> new ArrayList<>())
-                          .add(new ImageAsset(assetId, "Figure " + imageCounter));
+                          .add(new ExtractedImage(assetId, "Figure " + imageCounter));
                     imageCounter++;
                 }
             } catch (Exception e) {
@@ -142,16 +210,9 @@ public class PdfOllamaService {
     }
 
     private String convertPagesToMarkdown(PDDocument document,
-                                           Map<Integer, List<ImageAsset>> imagesByPage) throws IOException {
-        PDFTextStripper stripper = new PDFTextStripper();
+                                           Map<Integer, List<ExtractedImage>> imagesByPage) throws IOException {
         int pageCount = document.getNumberOfPages();
-
-        List<List<String>> pageLines = new ArrayList<>();
-        for (int i = 0; i < pageCount; i++) {
-            stripper.setStartPage(i + 1);
-            stripper.setEndPage(i + 1);
-            pageLines.add(normalizeLigatures(stripper.getText(document)).strip().lines().map(String::strip).toList());
-        }
+        List<List<String>> pageLines = extractPageLines(document);
         Set<String> repeated = findRepeatedLines(pageLines);
 
         PDFRenderer renderer = null;
@@ -183,7 +244,7 @@ public class PdfOllamaService {
                 log.info("Page {} skipped: no text layer and no vision result", i + 1);
             }
 
-            for (ImageAsset img : imagesByPage.getOrDefault(i, List.of())) {
+            for (ExtractedImage img : imagesByPage.getOrDefault(i, List.of())) {
                 // only the asset id: the frontend turns it into the asset URL
                 markdown.append("![").append(img.name()).append("]")
                         .append("(").append(img.id()).append(")\n\n");
@@ -372,5 +433,4 @@ public class PdfOllamaService {
         return baos.toByteArray();
     }
 
-    private record ImageAsset(String id, String name) {}
 }

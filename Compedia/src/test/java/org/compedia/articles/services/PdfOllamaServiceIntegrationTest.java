@@ -25,7 +25,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Imports the sample 30-page RSC Accepted Manuscript (src/test/resources/FoodAndFacts.pdf) with the real service.
+ * Imports the sample 30-page RSC Accepted Manuscript (src/test/resources/FoodAndFacts.pdf) with the real service,
+ * with GROBID switched off, so this checks the fallback that reads the PDF's own text layer.
  * Needs a running Ollama with the vision model (docker compose up -d ollama ollama-init); the whole class
  * is skipped when it isn't reachable. Repositories are mocked, so no database is needed.
  */
@@ -61,7 +62,7 @@ class PdfOllamaServiceIntegrationTest {
         when(articleService.addArticle(any(), any(), any(), any(), any()))
             .thenReturn(new Article().setId("abc123"));
 
-        service = new PdfOllamaService(assetsService, articleService, new OllamaRequestQueue(1, 100, 0, 0), 120);
+        service = new PdfOllamaService(assetsService, articleService, new OllamaRequestQueue(1, 100, 0, 0), GrobidClient.disabled(), 120);
         ReflectionTestUtils.setField(service, "ollamaBaseUrl", OLLAMA_URL);
         ReflectionTestUtils.setField(service, "ollamaModel", MODEL);
         ReflectionTestUtils.setField(service, "maxScannedPages", 0);

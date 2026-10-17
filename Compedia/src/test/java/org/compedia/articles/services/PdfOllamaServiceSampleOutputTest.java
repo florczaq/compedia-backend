@@ -48,6 +48,7 @@ class PdfOllamaServiceSampleOutputTest {
 
     private static final String OLLAMA_URL = System.getenv().getOrDefault("OLLAMA_BASE_URL", "http://localhost:11434");
     private static final String MODEL = "llava:7b-v1.6-mistral-q4_0";
+    private static final String GROBID_URL = System.getenv().getOrDefault("GROBID_URL", "http://localhost:8070");
 
     private static final Path RESOURCES = Path.of("src/test/resources");
     private static final Path PDF = RESOURCES.resolve("FoodAndFacts.pdf");
@@ -57,7 +58,7 @@ class PdfOllamaServiceSampleOutputTest {
     private static final String AUTHOR_ID = "author-1";
     /** The PDF embeds 15 images; the 5 smaller than 40x40 px (cover-page bullets and swatches) are not imported. */
     private static final int EXPECTED_IMAGES = 10;
-    private static final Pattern IMAGE_LINK = Pattern.compile("!\\[(Figure \\d+)]\\(([0-9a-f-]{36})\\)");
+    private static final Pattern IMAGE_LINK = Pattern.compile("!\\[((?:Figure|Image) \\d+)]\\(([0-9a-f-]{36})\\)");
 
     @BeforeAll
     static void requireOllama() {
@@ -91,7 +92,8 @@ class PdfOllamaServiceSampleOutputTest {
         ArticleService articleService = mock(ArticleService.class);
         when(articleService.addArticle(any(), any(), any(), any(), any())).thenReturn(article);
 
-        PdfOllamaService service = new PdfOllamaService(assetsService, articleService, new OllamaRequestQueue(1, 100, 2, 2000), 300);
+        PdfOllamaService service = new PdfOllamaService(assetsService, articleService, new OllamaRequestQueue(1, 100, 2, 2000),
+            new GrobidClient(true, GROBID_URL, 180), 300);
         ReflectionTestUtils.setField(service, "ollamaBaseUrl", OLLAMA_URL);
         ReflectionTestUtils.setField(service, "ollamaModel", MODEL);
         // the same values as application.properties
@@ -122,7 +124,9 @@ class PdfOllamaServiceSampleOutputTest {
         // and each image was registered for the article
         ArgumentCaptor<AssetMetadata> metadata = ArgumentCaptor.forClass(AssetMetadata.class);
         verify(assetRepository, times(EXPECTED_IMAGES)).save(metadata.capture());
-        assertEquals(links.stream().map(link -> link[1]).toList(), metadata.getAllValues().stream().map(AssetMetadata::getId).toList());
+        assertEquals(
+            links.stream().map(link -> link[1]).collect(java.util.stream.Collectors.toSet()),
+            metadata.getAllValues().stream().map(AssetMetadata::getId).collect(java.util.stream.Collectors.toSet()));
     }
 
     private static void recreateAssetsDirectory() throws IOException {
