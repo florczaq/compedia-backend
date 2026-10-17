@@ -47,7 +47,7 @@ public class PdfOllamaService {
     @Value("${pdf.import.ollama.max-scanned-pages:0}")
     private int maxScannedPages;
 
-    @Value("${pdf.import.ollama.max-images:10}")
+    @Value("${pdf.import.ollama.max-images:50}")
     private int maxImages;
 
     @Value("${ollama.num-ctx:2048}")
@@ -56,8 +56,6 @@ public class PdfOllamaService {
     @Value("${pdf.import.ollama.dpi:72}")
     private float renderDpi;
 
-    private static final int MIN_IMAGE_SIDE_PX = 100;
-    private static final int MIN_IMAGE_BYTES = 10 * 1024;
     private static final int MIN_TEXT_LAYER_CHARS = 50;
 
     private final AssetsService assetsService;
@@ -126,9 +124,7 @@ public class PdfOllamaService {
             try {
                 PDXObject xObject = resources.getXObject(name);
                 if (xObject instanceof PDImageXObject img) {
-                    if (img.getWidth() < MIN_IMAGE_SIDE_PX || img.getHeight() < MIN_IMAGE_SIDE_PX) continue;
                     byte[] pngBytes = toBytes(img.getImage());
-                    if (pngBytes.length < MIN_IMAGE_BYTES) continue; // logos, bullets, rules
                     String assetId = assetsService.saveAssetFromBytes(pngBytes, "png");
                     result.computeIfAbsent(pageIndex, k -> new ArrayList<>())
                           .add(new ImageAsset(assetId, "Figure " + imageCounter));

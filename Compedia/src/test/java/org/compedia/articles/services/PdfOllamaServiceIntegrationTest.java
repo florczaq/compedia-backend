@@ -65,7 +65,7 @@ class PdfOllamaServiceIntegrationTest {
         ReflectionTestUtils.setField(service, "ollamaBaseUrl", OLLAMA_URL);
         ReflectionTestUtils.setField(service, "ollamaModel", MODEL);
         ReflectionTestUtils.setField(service, "maxScannedPages", 0);
-        ReflectionTestUtils.setField(service, "maxImages", 10);
+        ReflectionTestUtils.setField(service, "maxImages", 50);
         ReflectionTestUtils.setField(service, "ollamaNumCtx", 2048);
         ReflectionTestUtils.setField(service, "renderDpi", 150f);
     }
@@ -115,7 +115,7 @@ class PdfOllamaServiceIntegrationTest {
     void addsFiguresWithGenericNames() throws Exception {
         String markdown = importSamplePdf();
 
-        // 7 figures on pages 25-31; the small logo on the cover page is imported as well
+        // 7 figures on pages 25-31, plus the 8 small images (logo, bullets, rules) of the cover page: nothing is skipped
         long figures = Pattern.compile("!\\[Figure \\d+]\\(/api/v1/articles/assets/asset-\\d+\\)").matcher(markdown).results().count();
         assertTrue(figures >= 7, "found " + figures + " figures");
         assertTrue(markdown.contains("![Figure 7](/api/v1/articles/assets/asset-7)"), markdown);
