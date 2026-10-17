@@ -57,6 +57,8 @@ public class PdfOllamaService {
     private float renderDpi;
 
     private static final int MIN_TEXT_LAYER_CHARS = 50;
+    /** Images smaller than this in both directions are layout decoration and are not imported. */
+    private static final int MIN_IMAGE_SIDE_PX = 40;
 
     private final AssetsService assetsService;
     private final ArticleService articleService;
@@ -124,6 +126,8 @@ public class PdfOllamaService {
             try {
                 PDXObject xObject = resources.getXObject(name);
                 if (xObject instanceof PDImageXObject img) {
+                    // bullets and color swatches of the page layout; they are not figures
+                    if (img.getWidth() < MIN_IMAGE_SIDE_PX && img.getHeight() < MIN_IMAGE_SIDE_PX) continue;
                     byte[] pngBytes = toBytes(img.getImage());
                     String assetId = assetsService.saveAssetFromBytes(pngBytes, "png");
                     result.computeIfAbsent(pageIndex, k -> new ArrayList<>())

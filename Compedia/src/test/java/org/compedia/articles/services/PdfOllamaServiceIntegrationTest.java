@@ -115,7 +115,7 @@ class PdfOllamaServiceIntegrationTest {
     void addsFiguresWithGenericNames() throws Exception {
         String markdown = importSamplePdf();
 
-        // 7 figures on pages 25-31, plus the 8 small images (logo, bullets, rules) of the cover page: nothing is skipped
+        // 7 figures on pages 25-31, plus the logo and two rules of the cover page (images under 40x40 px are skipped)
         // an image is referenced by its asset id only, not by a URL
         long figures = Pattern.compile("!\\[Figure \\d+]\\(asset-\\d+\\)").matcher(markdown).results().count();
         assertTrue(figures >= 7, "found " + figures + " figures");

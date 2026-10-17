@@ -55,6 +55,8 @@ class PdfOllamaServiceSampleOutputTest {
     private static final Path ASSETS = RESOURCES.resolve("assets");
 
     private static final String AUTHOR_ID = "author-1";
+    /** The PDF embeds 15 images; the 5 smaller than 40x40 px (cover-page bullets and swatches) are not imported. */
+    private static final int EXPECTED_IMAGES = 10;
     private static final Pattern IMAGE_LINK = Pattern.compile("!\\[(Figure \\d+)]\\(([0-9a-f-]{36})\\)");
 
     @BeforeAll
@@ -105,9 +107,9 @@ class PdfOllamaServiceSampleOutputTest {
         String markdown = content.getValue();
         Files.writeString(MARKDOWN, markdown);
 
-        // every image link points to a stored PNG, and none was skipped (the PDF embeds 15 images)
+        // every image link points to a stored PNG, and only the tiny decoration images were left out
         List<String[]> links = IMAGE_LINK.matcher(markdown).results().map(m -> new String[]{m.group(1), m.group(2)}).toList();
-        assertEquals(15, links.size(), "images in the markdown");
+        assertEquals(EXPECTED_IMAGES, links.size(), "images in the markdown");
         assertTrue(!markdown.contains("/api/v1/articles/assets"), "images are referenced by id only, not by URL");
         for (String[] link : links) {
             Path file = ASSETS.resolve(link[1] + ".png");
@@ -115,11 +117,11 @@ class PdfOllamaServiceSampleOutputTest {
             byte[] head = Files.readAllBytes(file);
             assertTrue(head.length > 8 && head[1] == 'P' && head[2] == 'N' && head[3] == 'G', file + " is not a PNG");
         }
-        assertEquals(15, countFiles(ASSETS), "files in the assets folder");
+        assertEquals(EXPECTED_IMAGES, countFiles(ASSETS), "files in the assets folder");
 
-        // and each image was registered for the article, named Figure 1..15
+        // and each image was registered for the article
         ArgumentCaptor<AssetMetadata> metadata = ArgumentCaptor.forClass(AssetMetadata.class);
-        verify(assetRepository, times(15)).save(metadata.capture());
+        verify(assetRepository, times(EXPECTED_IMAGES)).save(metadata.capture());
         assertEquals(links.stream().map(link -> link[1]).toList(), metadata.getAllValues().stream().map(AssetMetadata::getId).toList());
     }
 
