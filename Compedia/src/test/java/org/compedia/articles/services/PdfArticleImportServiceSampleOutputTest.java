@@ -8,6 +8,7 @@ import org.compedia.assets.services.AssetsService;
 import org.compedia.users.entities.User;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
@@ -32,6 +33,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+@EnabledIfEnvironmentVariable(named = "RUN_OLLAMA_TESTS", matches = "true")
 @DisplayName("PdfArticleImportService import with the real asset storage")
 class PdfArticleImportServiceSampleOutputTest {
 

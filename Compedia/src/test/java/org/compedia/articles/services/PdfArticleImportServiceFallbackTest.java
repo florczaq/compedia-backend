@@ -5,6 +5,7 @@ import org.compedia.assets.services.AssetsService;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -24,6 +25,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+@EnabledIfEnvironmentVariable(named = "RUN_OLLAMA_TESTS", matches = "true")
 @DisplayName("PdfArticleImportService import of a real PDF")
 class PdfArticleImportServiceFallbackTest {
 
