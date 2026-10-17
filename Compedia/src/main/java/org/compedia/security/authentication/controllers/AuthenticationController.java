@@ -19,7 +19,8 @@ public class AuthenticationController {
         return authenticationService.register(
           registerBody.email(),
           registerBody.password(),
-          registerBody.name()
+          registerBody.name(),
+          Boolean.TRUE.equals(registerBody.termsAccepted())
         );
     }
     

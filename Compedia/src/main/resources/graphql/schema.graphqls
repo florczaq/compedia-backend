@@ -122,6 +122,9 @@ type User {
     "Only visible to the user themself and admins, null for everyone else"
     email: String
     role: Role!
+    "Accounts created before this field existed got the date the column was added"
+    dateCreated: String
+    termsAccepted: Boolean!
 }
 
 type Article {

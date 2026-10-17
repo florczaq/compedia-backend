@@ -1,5 +1,6 @@
 package org.compedia.security.authentication.services;
 
+import java.time.LocalDateTime;
 import lombok.RequiredArgsConstructor;
 import org.compedia.security.authentication.exceptions.AuthenticationFailedException;
 import org.compedia.security.authentication.exceptions.UserAlreadyExistsException;
@@ -28,7 +29,7 @@ public class AuthenticationService implements UserDetailsService {
     private final JwtService jwtService;
     private final PasswordEncoder passwordEncoder;
     
-    public TokenResponse register (String email, String password, String name) {
+    public TokenResponse register (String email, String password, String name, boolean termsAccepted) {
         if (userRepository.findByEmail(email).isPresent()) {
             throw new UserAlreadyExistsException("An account with this email already exists");
         }
@@ -39,7 +40,9 @@ public class AuthenticationService implements UserDetailsService {
             name,
             email,
             passwordEncoder.encode(password),
-            Role.USER
+            Role.USER,
+            LocalDateTime.now(),
+            termsAccepted
           )
         );
         

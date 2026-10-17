@@ -306,7 +306,7 @@ class CommentServiceCachingTest {
     }
     
     private User createMockUser () {
-        return new User(TEST_USER_ID, "Test User", "test@test.com", "pass", null);
+        return new User(TEST_USER_ID, "Test User", "test@test.com", "pass", null, null, false);
     }
     
     private Comment createMockComment () {

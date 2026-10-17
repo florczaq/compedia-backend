@@ -8,6 +8,8 @@ import lombok.Setter;
 import lombok.experimental.Accessors;
 import org.compedia.users.dto.UserDTO;
 
+import java.time.LocalDateTime;
+
 @Entity
 @Table(name = "users", schema = "articles_schema")
 @Getter
@@ -34,9 +36,22 @@ public class User {
     @Column(name = "role", length = 200, nullable = false)
     private Role role;
 
+    @Column(name = "date_created", columnDefinition = "timestamp(6) default now()")
+    private LocalDateTime dateCreated;
+
+    @Column(name = "terms_accepted", nullable = false, columnDefinition = "boolean not null default false")
+    private boolean termsAccepted;
+
+    @PrePersist
+    void fillDateCreated() {
+        if (dateCreated == null) {
+            dateCreated = LocalDateTime.now();
+        }
+    }
+
     @Transient
     public UserDTO toDTO() {
-        return new UserDTO(id, name, email, role.name());
+        return new UserDTO(id, name, email, role.name(), dateCreated, termsAccepted);
     }
 
 }

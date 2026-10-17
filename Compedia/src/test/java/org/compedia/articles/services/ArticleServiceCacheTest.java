@@ -356,7 +356,7 @@ class ArticleServiceCacheTest {
         article.setContent("Test Content " + id);
         article.setDatePosted(LocalDateTime.now());
         article.setComplexity(ArticleComplexity.SIMPLE);
-        User author = new User(REQUESTER_USER_ID, "Test Author", "author@test.com", "pass", null);
+        User author = new User(REQUESTER_USER_ID, "Test Author", "author@test.com", "pass", null, null, false);
         article.setAuthor(author);
         return article;
     }
