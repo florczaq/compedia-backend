@@ -54,6 +54,8 @@ public class ScienceArtService {
     private static final String SCIENCE_ART_METADATA_CACHE = "scienceArtMetadataCache";
     private static final Pattern DOI_PATTERN = Pattern.compile("^10\\.\\d{4,9}/\\S+$");
 
+    private static final String SCIENCE_ART_GRAPH_CACHE = "scienceArtGraphCache";
+
     static final int MAX_GRAPH_LEVEL = 4;
     static final int MAX_GRAPH_NODES = 300;
     private static final int LOOKUP_THREADS = 3;
@@ -160,6 +162,11 @@ public class ScienceArtService {
         int cappedLevel = Math.max(0, Math.min(level, MAX_GRAPH_LEVEL));
         String key = doi + "|" + cappedLevel;
 
+        ScientificArticlesGraph cachedGraph = getGraphFromCache(key);
+        if (cachedGraph != null) {
+            return cachedGraph;
+        }
+
         CompletableFuture<ScientificArticlesGraph> mine = new CompletableFuture<>();
         CompletableFuture<ScientificArticlesGraph> running = graphsInFlight.putIfAbsent(key, mine);
         if (running != null) {
@@ -167,6 +174,7 @@ public class ScienceArtService {
         }
         try {
             ScientificArticlesGraph graph = buildGraph(doi, cappedLevel);
+            putGraphInCache(key, graph);
             mine.complete(graph);
             return graph;
         } catch (RuntimeException e) {
@@ -462,6 +470,18 @@ public class ScienceArtService {
         } catch (DataIntegrityViolationException e) {
             // Another request stored the same paper at the same time
             log.debug("Concurrent insert for DOI {}: {}", article.getDoi(), e.getMessage());
+        }
+    }
+
+    private ScientificArticlesGraph getGraphFromCache(String key) {
+        Cache cache = cacheManager.getCache(SCIENCE_ART_GRAPH_CACHE);
+        return cache == null ? null : cache.get(key, ScientificArticlesGraph.class);
+    }
+
+    private void putGraphInCache(String key, ScientificArticlesGraph graph) {
+        Cache cache = cacheManager.getCache(SCIENCE_ART_GRAPH_CACHE);
+        if (cache != null) {
+            cache.put(key, graph);
         }
     }
 
