@@ -122,6 +122,8 @@ class TagNormalizerTest {
         assertTrue(TagNormalizer.withinOneEdit("nutriton", "nutrition"));
         assertTrue(TagNormalizer.withinOneEdit("cancer", "cancor"));
         assertTrue(TagNormalizer.withinOneEdit("cancer", "cancer"));
+        assertTrue(TagNormalizer.withinOneEdit("cancre", "cancer"));
+        assertFalse(TagNormalizer.withinOneEdit("cancrx", "cancer"));
         assertFalse(TagNormalizer.withinOneEdit("cancer", "cancel2"));
         assertFalse(TagNormalizer.withinOneEdit("genetics", "genomics"));
         assertFalse(TagNormalizer.withinOneEdit("abc", "abcde"));

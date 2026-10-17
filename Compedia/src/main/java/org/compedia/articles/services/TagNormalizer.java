@@ -91,7 +91,9 @@ final class TagNormalizer {
         if (lengthA == lengthB) {
             int suffix = 0;
             while (suffix < shortest - prefix && a.charAt(lengthA - 1 - suffix) == b.charAt(lengthB - 1 - suffix)) suffix++;
-            return prefix + suffix >= lengthA - 1;
+            if (prefix + suffix >= lengthA - 1) return true;
+            int middle = lengthA - prefix - suffix;
+            return middle == 2 && a.charAt(prefix) == b.charAt(prefix + 1) && a.charAt(prefix + 1) == b.charAt(prefix);
         }
         String longer = lengthA > lengthB ? a : b;
         String shorter = lengthA > lengthB ? b : a;

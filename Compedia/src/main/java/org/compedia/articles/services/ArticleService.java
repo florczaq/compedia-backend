@@ -38,8 +38,10 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 @Slf4j
 @Service
@@ -107,7 +109,18 @@ public class ArticleService {
     private List<Article> searchArticles(String search) {
         String escaped = search.trim().toLowerCase()
             .replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
-        return articleRepository.searchByText("%" + escaped + "%");
+        List<Article> found = articleRepository.searchByText("%" + escaped + "%");
+
+        Set<String> similarTags = TagSearchMatcher.matchingTags(search, articleRepository.findDistinctTags());
+        if (similarTags.isEmpty()) return found;
+
+        Map<String, Article> merged = new LinkedHashMap<>();
+        found.forEach(article -> merged.put(article.getId(), article));
+        articleRepository.findByAnyTag(similarTags).forEach(article -> merged.putIfAbsent(article.getId(), article));
+        if (merged.size() == found.size()) return found;
+        return merged.values().stream()
+            .sorted(Comparator.comparing(Article::getDatePosted, Comparator.nullsLast(Comparator.reverseOrder())))
+            .toList();
     }
 
     private List<Article> filterByComplexity(List<Article> articles, String complexityFilter) {

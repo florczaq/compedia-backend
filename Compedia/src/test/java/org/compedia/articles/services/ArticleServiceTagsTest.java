@@ -84,6 +84,46 @@ class ArticleServiceTagsTest {
         assertEquals(2, articleService.getAllArticles(null, 0, 10, null, null, null).content().size());
     }
 
+    @DisplayName("Should find articles by a tag even when the search word is misspelled, and list them with the plain matches, newest first")
+    @Test
+    void searchFindsMisspelledTags() throws Exception {
+        Article plain = article("aaaaaa").setDatePosted(java.time.LocalDateTime.of(2026, 1, 1, 0, 0));
+        Article tagged = article("bbbbbb", "oncology").setDatePosted(java.time.LocalDateTime.of(2026, 5, 1, 0, 0));
+        when(articleRepository.searchByText("%onkology%")).thenReturn(List.of(plain));
+        when(articleRepository.findDistinctTags()).thenReturn(List.of("oncology", "medicine"));
+        when(articleRepository.findByAnyTag(java.util.Set.of("oncology"))).thenReturn(List.of(tagged));
+
+        var result = articleService.getAllArticles("onkology", 0, 10, null, null, null);
+
+        assertEquals(List.of("bbbbbb", "aaaaaa"), result.content().stream().map(Article::getId).toList());
+    }
+
+    @DisplayName("Should not list an article twice when the text search and the tag search both find it")
+    @Test
+    void searchDoesNotRepeatArticles() throws Exception {
+        Article both = article("aaaaaa", "oncology").setDatePosted(java.time.LocalDateTime.of(2026, 1, 1, 0, 0));
+        when(articleRepository.searchByText("%oncology%")).thenReturn(List.of(both));
+        when(articleRepository.findDistinctTags()).thenReturn(List.of("oncology"));
+        when(articleRepository.findByAnyTag(java.util.Set.of("oncology"))).thenReturn(List.of(both));
+
+        var result = articleService.getAllArticles("oncology", 0, 10, null, null, null);
+
+        assertEquals(1, result.content().size());
+    }
+
+    @DisplayName("Should only run the plain text search when no tag looks like the search word")
+    @Test
+    void searchWithoutSimilarTags() throws Exception {
+        Article plain = article("aaaaaa");
+        when(articleRepository.searchByText("%java%")).thenReturn(List.of(plain));
+        when(articleRepository.findDistinctTags()).thenReturn(List.of("oncology"));
+
+        var result = articleService.getAllArticles("java", 0, 10, null, null, null);
+
+        assertEquals(1, result.content().size());
+        verify(articleRepository, never()).findByAnyTag(any());
+    }
+
     @DisplayName("Should list the tags with their article counts, most used first, and use a default limit")
     @Test
     void returnsTagCounts() {

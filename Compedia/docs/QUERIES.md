@@ -19,7 +19,7 @@ Arguments:
 |--------------|-----------|----------|------------------------------------------------------------|
 | `page`       | `Int`     | ✅        | Zero-based page index                                      |
 | `size`       | `Int`     | ✅        | Number of articles per page                                |
-| `search`     | `String`  | ❌        | Search term (SQL based full-text search)                   |
+| `search`     | `String`  | ❌        | Search term: matches title, content and tags; a tag is also found when the word is misspelled by one letter (wrong, missing, extra or swapped), in another case or in the plural (words of 5+ letters) |
 | `complexity` | `String`  | ❌        | Filter by complexity (`SIMPLE`, `INTERMEDIATE`, `COMPLEX`) |
 | `sortBy`     | `String`  | ❌        | Field to sort by (e.g. `"datePosted"`, `"title"`)          |
 | `ascending`  | `Boolean` | ❌        | Sort direction; defaults to `true` when `sortBy` is set    |
