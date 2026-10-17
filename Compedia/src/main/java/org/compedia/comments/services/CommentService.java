@@ -108,7 +108,6 @@ public class CommentService {
         return savedComment;
     }
     
-    // Not @Transactional: a failed insert would mark an outer transaction rollback-only and the retry below would fail too
     public int rateComment (int commentId, String userId, boolean positive) throws EntityNotFoundException {
         validateCommentExists(commentId);
 
@@ -121,7 +120,6 @@ public class CommentService {
               try {
                   commentRatingRepository.save(new CommentRating(user, positive, comment));
               } catch (DataIntegrityViolationException e) {
-                  // The same user voted at the same moment (unique user/comment constraint): treat it as an update
                   commentRatingRepository.findByUserIdAndCommentId(userId, commentId)
                     .ifPresentOrElse(existing -> updateRating(existing, positive), () -> { throw e; });
               }

@@ -10,18 +10,6 @@ import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * Decides which extracted images belong to which figure of an article. In many PDFs the caption of a figure and its
- * picture are on different pages, so images are matched by figure number and not by page:
- * <ol>
- *   <li>The figures found on a page (with or without caption text) share the images of that page, under their
- *       figure numbers.</li>
- *   <li>A figure with a caption shows the images assigned to its number, right before the caption.</li>
- *   <li>Captions that still have no image take the last of the images that are left, in order (pictures come after
- *       the text and decoration such as logos comes before it).</li>
- *   <li>What remains is appended at the end of the article.</li>
- * </ol>
- */
 final class FigureImageMatcher {
     private static final Pattern NUMBER = Pattern.compile("(\\d+)");
     private static final Pattern CAPTION_NUMBER = Pattern.compile("^[*\\s]*(?:Fig(?:ure)?s?\\.?|Scheme)\\s*(\\d+)", Pattern.CASE_INSENSITIVE);
@@ -116,7 +104,6 @@ final class FigureImageMatcher {
         }
     }
 
-    /** The markdown to show for a figure at its place in the text ("" if its images are shown elsewhere). */
     String render(TeiMarkdownConverter.Figure figure) {
         if (figure.table()) return "";
         String key = key(figure);
@@ -127,7 +114,6 @@ final class FigureImageMatcher {
         return links(images, number(figure));
     }
 
-    /** Images no figure claimed, in the order they appear in the PDF. */
     String renderUnplaced() {
         List<ExtractedImage> rest = new ArrayList<>();
         byFigure.values().forEach(rest::addAll);

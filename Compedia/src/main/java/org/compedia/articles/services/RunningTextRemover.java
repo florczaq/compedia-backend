@@ -6,12 +6,6 @@ import java.util.List;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
-/**
- * Removes running headers, footers, watermarks and page markers ("Page 3 of 30") from converted markdown. The texts to
- * remove are the lines that repeat on most pages of the PDF; they are not content, but converters that look at the
- * page layout often keep them, even in the middle of a sentence. Numbers in a line (page numbers, dates) match any
- * number, and a token without letters may be missing, because converters sometimes lose them.
- */
 final class RunningTextRemover {
     private static final int MIN_LENGTH = 4;
     private static final int LONG_LINE = 15;
@@ -39,7 +33,6 @@ final class RunningTextRemover {
         return withoutMarkers.replaceAll("[ \\t]{2,}", " ").replaceAll(" +([.,;:])", "$1").replaceAll("^(#+) +$", "").strip();
     }
 
-    /** One pattern for all lines (longest first); digits match any number and spaces any amount of whitespace. */
     private static Pattern combined(Collection<String> lines) {
         List<String> sorted = lines.stream()
             .map(String::strip)

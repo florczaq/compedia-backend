@@ -23,7 +23,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class OllamaRequestQueueTest {
 
-    /** Runs {@code count} callers at the same time and records how many requests ran at once. */
     private static int maxConcurrentRequests(OllamaRequestQueue queue, int count) throws Exception {
         AtomicInteger running = new AtomicInteger();
         AtomicInteger maxRunning = new AtomicInteger();
@@ -128,7 +127,6 @@ class OllamaRequestQueueTest {
         CountDownLatch release = new CountDownLatch(1);
         ExecutorService callers = Executors.newFixedThreadPool(2);
         try {
-            // one request occupies the worker, a second one waits in the queue
             CompletableFuture<String> running = CompletableFuture.supplyAsync(() -> callBlocking(queue, workerBusy, release), callers);
             assertTrue(workerBusy.await(10, TimeUnit.SECONDS));
             CompletableFuture<String> waiting = CompletableFuture.supplyAsync(() -> callBlocking(queue, null, release), callers);

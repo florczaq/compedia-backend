@@ -186,7 +186,6 @@ public class ArticleService {
                 try {
                     ratingRepository.save(new ArticleRating(user, positive, article));
                 } catch (DataIntegrityViolationException e) {
-                    // The same user voted at the same moment (unique user/article constraint): treat it as an update
                     ratingRepository.findByUserIdAndArticleId(userId, articleId)
                         .ifPresentOrElse(existing -> updateRating(existing, positive), () -> { throw e; });
                 }
@@ -246,7 +245,6 @@ public class ArticleService {
         if (content != null) {
             if (content.isBlank()) throw new IllegalArgumentCustomException("Content cannot be blank.");
             article.setContent(content);
-            // Images no longer used in the content: drop their rows (orphanRemoval) so the monthly cleanup deletes the files
             if (article.getAssets() != null) {
                 article.getAssets().removeIf(asset -> !content.contains(asset.getId()));
             }

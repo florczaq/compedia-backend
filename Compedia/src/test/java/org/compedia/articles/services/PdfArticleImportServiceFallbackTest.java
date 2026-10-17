@@ -24,12 +24,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/**
- * Imports the sample 30-page RSC Accepted Manuscript (src/test/resources/FoodAndFacts.pdf) with the real service,
- * with GROBID switched off, so this checks the fallback that reads the PDF's own text layer.
- * Needs a running Ollama with the vision model (docker compose up -d ollama ollama-init); the whole class
- * is skipped when it isn't reachable. Repositories are mocked, so no database is needed.
- */
 @DisplayName("PdfArticleImportService import of a real PDF")
 class PdfArticleImportServiceFallbackTest {
 
@@ -101,7 +95,6 @@ class PdfArticleImportServiceFallbackTest {
         String markdown = importSamplePdf();
 
         assertFalse(Pattern.compile("(?i)page\\s*\\d+\\s*of\\s*\\d+").matcher(markdown).find(), "page footer left in the text");
-        // the cover page prints the journal name once; the footer used to add it about 30 more times
         assertTrue(Pattern.compile("Food\\s*&\\s*Function").matcher(markdown).results().count() <= 2);
     }
 
@@ -116,8 +109,6 @@ class PdfArticleImportServiceFallbackTest {
     void addsFiguresWithGenericNames() throws Exception {
         String markdown = importSamplePdf();
 
-        // 7 figures on pages 25-31, plus the logo and two rules of the cover page (images under 40x40 px are skipped)
-        // an image is referenced by its asset id only, not by a URL
         long figures = Pattern.compile("!\\[Figure \\d+]\\(asset-\\d+\\)").matcher(markdown).results().count();
         assertTrue(figures >= 7, "found " + figures + " figures");
         assertTrue(markdown.contains("![Figure 7](asset-7)"), markdown);
@@ -129,7 +120,6 @@ class PdfArticleImportServiceFallbackTest {
     void doesNotInventText() throws Exception {
         String markdown = importSamplePdf();
 
-        // the vision model used to invent a table of protein calories for the figure pages
         assertEquals(-1, markdown.indexOf("Whey"));
         assertEquals(-1, markdown.toLowerCase().indexOf("casein"));
         assertEquals(-1, markdown.toLowerCase().indexOf("calories"));

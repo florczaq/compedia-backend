@@ -32,17 +32,6 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/**
- * Imports src/test/resources/FoodAndFacts.pdf the way the application does and keeps the result next to the PDF so
- * it can be inspected:
- * <ul>
- *   <li>src/test/resources/FoodAndFacts.md: the markdown that would be stored as the article content</li>
- *   <li>src/test/resources/assets/&lt;uuid&gt;.png: the images, saved by the real {@link AssetsService} under generated
- *       ids, exactly like the assets folder of the running backend</li>
- * </ul>
- * Only the database is mocked. Both outputs are recreated on every run (and are git-ignored).
- * Skipped unless Ollama with the vision model is reachable (docker compose up -d ollama ollama-init).
- */
 @DisplayName("PdfArticleImportService import with the real asset storage")
 class PdfArticleImportServiceSampleOutputTest {
 
@@ -56,7 +45,6 @@ class PdfArticleImportServiceSampleOutputTest {
     private static final Path ASSETS = RESOURCES.resolve("assets");
 
     private static final String AUTHOR_ID = "author-1";
-    /** The PDF embeds 15 images; the 5 smaller than 40x40 px (cover-page bullets and swatches) are not imported. */
     private static final int EXPECTED_IMAGES = 10;
     private static final Pattern IMAGE_LINK = Pattern.compile("!\\[((?:Figure|Image) \\d+)]\\(([0-9a-f-]{36})\\)");
 
@@ -77,7 +65,6 @@ class PdfArticleImportServiceSampleOutputTest {
     void importsSamplePdfAndKeepsTheOutput() throws Exception {
         recreateAssetsDirectory();
 
-        // Real asset storage: files go to src/test/resources/assets with generated UUIDs; only the database is mocked
         ArticleRepository articleRepository = mock(ArticleRepository.class);
         ArticleAssetRepository assetRepository = mock(ArticleAssetRepository.class);
         Article article = new Article().setId("abc123").setAuthor(new User().setId(AUTHOR_ID));
@@ -96,7 +83,6 @@ class PdfArticleImportServiceSampleOutputTest {
             new GrobidClient(true, GROBID_URL, 180), 300);
         ReflectionTestUtils.setField(service, "ollamaBaseUrl", OLLAMA_URL);
         ReflectionTestUtils.setField(service, "ollamaModel", MODEL);
-        // the same values as application.properties
         ReflectionTestUtils.setField(service, "maxScannedPages", 0);
         ReflectionTestUtils.setField(service, "maxImages", 50);
         ReflectionTestUtils.setField(service, "ollamaNumCtx", 2048);
@@ -109,7 +95,6 @@ class PdfArticleImportServiceSampleOutputTest {
         String markdown = content.getValue();
         Files.writeString(MARKDOWN, markdown);
 
-        // every image link points to a stored PNG, and only the tiny decoration images were left out
         List<String[]> links = IMAGE_LINK.matcher(markdown).results().map(m -> new String[]{m.group(1), m.group(2)}).toList();
         assertEquals(EXPECTED_IMAGES, links.size(), "images in the markdown");
         assertTrue(!markdown.contains("/api/v1/articles/assets"), "images are referenced by id only, not by URL");
@@ -121,7 +106,6 @@ class PdfArticleImportServiceSampleOutputTest {
         }
         assertEquals(EXPECTED_IMAGES, countFiles(ASSETS), "files in the assets folder");
 
-        // and each image was registered for the article
         ArgumentCaptor<AssetMetadata> metadata = ArgumentCaptor.forClass(AssetMetadata.class);
         verify(assetRepository, times(EXPECTED_IMAGES)).save(metadata.capture());
         assertEquals(

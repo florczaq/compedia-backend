@@ -13,18 +13,10 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * Turns the TEI XML that GROBID produces for a scientific article into markdown: the abstract, the sections with
- * headings of the right level, paragraphs, figures and tables, the back matter and the reference list.
- * Everything is optional (an article may have no abstract, no numbered sections or no references), and heading
- * levels come from the section numbering when there is one and from the nesting depth otherwise.
- */
 final class TeiMarkdownConverter {
 
-    /** A figure or table found in the text. {@code page} is 1-based, or 0 if GROBID gave no position. */
     record Figure(String label, String caption, int page, boolean table) {}
 
-    /** Decides what is shown in the place of a figure (usually the image links); returns "" if nothing. */
     interface FigureRenderer {
         String render(Figure figure);
     }
@@ -59,13 +51,10 @@ final class TeiMarkdownConverter {
         return new Result(title, String.join("\n\n", converter.blocks).strip());
     }
 
-    /** All figures and tables of the document in reading order. */
     static List<Figure> figures(String tei) {
         Document document = Jsoup.parse(tei, "", Parser.xmlParser());
         return document.select("figure").stream().map(TeiMarkdownConverter::figureOf).toList();
     }
-
-    // ---- sections -----------------------------------------------------------------------------
 
     private void addAbstract(Element abstractElement) {
         if (abstractElement == null) return;
@@ -79,7 +68,6 @@ final class TeiMarkdownConverter {
         blocks.addAll(paragraphs);
     }
 
-    /** Renders the children of a body or section element in document order. */
     private void addChildren(Element parent, int depth) {
         for (Element child : parent.children()) {
             switch (child.normalName()) {
@@ -90,7 +78,7 @@ final class TeiMarkdownConverter {
                 case "formula" -> addParagraph(child);
                 case "note" -> addParagraph(child);
                 case "list" -> addList(child);
-                default -> { /* anchors, empty markers and the like */ }
+                default -> { }
             }
         }
     }
@@ -117,10 +105,6 @@ final class TeiMarkdownConverter {
         blocks.add("#".repeat(level) + " " + text);
     }
 
-    /**
-     * "2" -> level 2, "2.1" -> level 3, and so on (level 1 is the article title, which is not part of the content).
-     * Without a section number the nesting depth is used.
-     */
     static int headingLevel(String number, int depth) {
         int level;
         String n = number == null ? "" : number.strip();
@@ -144,8 +128,6 @@ final class TeiMarkdownConverter {
         };
     }
 
-    // ---- paragraphs, lists ----------------------------------------------------------------------
-
     private void addParagraph(Element p) {
         String text = inline(p);
         if (!text.isBlank()) blocks.add(blockStart(text));
@@ -160,14 +142,8 @@ final class TeiMarkdownConverter {
         if (!items.isEmpty()) blocks.add(String.join("\n", items));
     }
 
-    // ---- figures and tables -----------------------------------------------------------------------
-
     private static final Pattern CAPTION_START = Pattern.compile("^(Fig(ure)?s?\\.?|Table|Scheme)\\s*[A-Za-z]?\\d+", Pattern.CASE_INSENSITIVE);
 
-    /**
-     * The caption is the description, preceded by the head ("Fig. 1.") unless the description already starts with it.
-     * A figure without a description (only a graphic that GROBID located on a page) has no caption.
-     */
     private static Figure figureOf(Element figure) {
         boolean table = "table".equals(figure.attr("type"));
         String head = figure.selectFirst("head") == null ? "" : inline(figure.selectFirst("head"));
@@ -192,7 +168,6 @@ final class TeiMarkdownConverter {
         if (!figure.caption().isBlank()) blocks.add(figure.caption());
     }
 
-    /** GROBID writes the position as "page,x,y,width,height" (several boxes are separated by ';'). */
     static int page(String coords) {
         if (coords == null) return 0;
         Matcher matcher = FIRST_NUMBER.matcher(coords);
@@ -220,8 +195,6 @@ final class TeiMarkdownConverter {
         }
         return out.toString().strip();
     }
-
-    // ---- references -------------------------------------------------------------------------------
 
     private void addReferences(Element section) {
         List<String> entries = new ArrayList<>();
@@ -279,9 +252,6 @@ final class TeiMarkdownConverter {
         return entry;
     }
 
-    // ---- inline text ------------------------------------------------------------------------------
-
-    /** The text of an element with markdown characters escaped and citations, emphasis and indices formatted. */
     private static String inline(Element element) {
         StringBuilder out = new StringBuilder();
         appendInline(element, out);
@@ -296,7 +266,7 @@ final class TeiMarkdownConverter {
                 switch (element.normalName()) {
                     case "ref" -> out.append(reference(element));
                     case "hi" -> out.append(highlighted(element));
-                    case "note" -> { /* footnotes are added as paragraphs of their own */ }
+                    case "note" -> { }
                     case "lb" -> out.append(' ');
                     default -> appendInline(element, out);
                 }
@@ -341,7 +311,6 @@ final class TeiMarkdownConverter {
         return text.replaceAll("([\\\\*_\\[\\]])", "\\\\$1");
     }
 
-    /** Protects a paragraph that starts like a heading, quote or list item. */
     static String blockStart(String text) {
         if (text.startsWith("#") || text.startsWith(">") || text.startsWith("- ") || text.startsWith("+ ")) {
             return "\\" + text;
@@ -357,7 +326,6 @@ final class TeiMarkdownConverter {
         return WHITESPACE.matcher(text).replaceAll(" ").strip();
     }
 
-    /** Unicode superscript and subscript forms, for text that has all its characters in them. */
     static final class Scripts {
         private static final Map<Character, Character> SUPER = Map.ofEntries(
             Map.entry('0', '⁰'), Map.entry('1', '¹'), Map.entry('2', '²'), Map.entry('3', '³'),
@@ -380,7 +348,6 @@ final class TeiMarkdownConverter {
             Map.entry('o', 'ₒ'), Map.entry('p', 'ₚ'), Map.entry('r', 'ᵣ'), Map.entry('s', 'ₛ'),
             Map.entry('t', 'ₜ'), Map.entry('u', 'ᵤ'), Map.entry('v', 'ᵥ'), Map.entry('x', 'ₓ'));
 
-        /** The superscript form of the text, or null if some character has none. */
         static String superscript(String text) {
             return map(text, SUPER);
         }
@@ -394,7 +361,7 @@ final class TeiMarkdownConverter {
             if (trimmed.isEmpty()) return null;
             StringBuilder out = new StringBuilder();
             for (char c : trimmed.toCharArray()) {
-                if (c == ',' || c == ' ' || c == '–') {   // separators of citation lists stay as they are
+                if (c == ',' || c == ' ' || c == '–') {
                     out.append(c);
                     continue;
                 }

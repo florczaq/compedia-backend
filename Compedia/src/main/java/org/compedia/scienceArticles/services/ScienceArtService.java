@@ -56,7 +56,6 @@ public class ScienceArtService {
 
     static final int MAX_GRAPH_LEVEL = 4;
     static final int MAX_GRAPH_NODES = 300;
-    // Crossref's polite pool allows 10 requests per second and 3 concurrent requests
     private static final int LOOKUP_THREADS = 3;
     private static final long MIN_REQUEST_INTERVAL_NANOS = Duration.ofMillis(100).toNanos();
     private static final int MAX_ATTEMPTS = 4;
@@ -317,11 +316,6 @@ public class ScienceArtService {
         throw new IllegalArgumentCustomException("DOI not found: " + doi, "DOI_NOT_FOUND");
     }
 
-    /**
-     * Requests are spaced out to stay under the rate limit, and a 429 is retried with exponential backoff.
-     *
-     * @return the parsed body, or empty for a 404; other failures throw a RestClientException
-     */
     private Optional<JsonNode> getJson(String url) {
         HttpHeaders headers = new HttpHeaders();
         headers.set(HttpHeaders.USER_AGENT, userAgent);
@@ -348,7 +342,6 @@ public class ScienceArtService {
     private final Object requestSlotLock = new Object();
     private long nextRequestAtNanos = System.nanoTime();
 
-    /** Blocks until the next request may be sent, so all threads together stay under ~10 requests a second. */
     private void awaitRequestSlot() {
         long waitNanos;
         synchronized (requestSlotLock) {

@@ -24,7 +24,6 @@ public class RateLimiterREST extends OncePerRequestFilter {
     private final ClientBuckets getBuckets;
     private final ClientBuckets postBuckets;
     
-    /** Used to key the bucket on the signed-in user; null = always key on the client IP. */
     private final JwtService jwtService;
 
     public RateLimiterREST (int getLimit, int postLimit, long timeWindowMs) {
@@ -43,10 +42,6 @@ public class RateLimiterREST extends OncePerRequestFilter {
         this.jwtService = jwtService;
     }
 
-    /**
-     * Requests with a valid access token are limited per user, so users behind one address (for example the
-     * Next.js server) don't share a limit. Everything else is limited per client IP.
-     */
     private String clientKey (HttpServletRequest request) {
         String header = request.getHeader(HttpHeaders.AUTHORIZATION);
         if (jwtService != null && header != null && header.startsWith("Bearer ")) {
@@ -56,7 +51,6 @@ public class RateLimiterREST extends OncePerRequestFilter {
                     return "user:" + jwtService.getSubjectFromToken(token);
                 }
             } catch (RuntimeException ignored) {
-                // malformed token: fall back to the IP
             }
         }
         return request.getRemoteAddr();

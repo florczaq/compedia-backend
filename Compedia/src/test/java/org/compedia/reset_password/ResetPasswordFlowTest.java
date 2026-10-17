@@ -44,7 +44,6 @@ class ResetPasswordFlowTest {
     private EmailService emailService;
     private UsersService usersService;
 
-    /** Address that receives the test emails, from TEST_EMAIL in .env */
     private String userEmail;
 
     @BeforeEach

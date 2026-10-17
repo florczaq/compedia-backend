@@ -14,11 +14,6 @@ import java.util.Optional;
 public interface ArticleRepository extends JpaRepository<Article, String> {
     boolean existsArticleById(String id);
 
-    /**
-     * Loads an article with its author and references, so the result can be cached and read outside a session
-     * (the GraphQL fields {@code author} and {@code references} would otherwise hit uninitialized lazy proxies).
-     * LOAD keeps the other attributes (tags) at their mapped fetch type.
-     */
     @EntityGraph(attributePaths = {"author", "references"}, type = EntityGraph.EntityGraphType.LOAD)
     Optional<Article> findWithAuthorAndReferencesById(String id);
 

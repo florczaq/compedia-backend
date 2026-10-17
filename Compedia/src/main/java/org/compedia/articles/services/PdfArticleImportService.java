@@ -58,7 +58,6 @@ public class PdfArticleImportService {
     private float renderDpi;
 
     private static final int MIN_TEXT_LAYER_CHARS = 50;
-    /** Images smaller than this in both directions are layout decoration and are not imported. */
     private static final int MIN_IMAGE_SIDE_PX = 40;
 
     private final AssetsService assetsService;
@@ -90,7 +89,6 @@ public class PdfArticleImportService {
     public Article importPdfAsArticle(byte[] pdfBytes, String title, String complexity, String authorId) throws IOException {
         try (PDDocument document = Loader.loadPDF(pdfBytes)) {
             Map<Integer, List<ExtractedImage>> imagesByPage = extractEmbeddedImages(document);
-            // GROBID understands the structure of scientific articles; our own text extraction is the fallback
             String markdown = convertWithGrobid(document, pdfBytes, imagesByPage)
                 .orElseGet(() -> convertPagesToMarkdownUnchecked(document, imagesByPage));
             Article article;
@@ -194,7 +192,6 @@ public class PdfArticleImportService {
             try {
                 PDXObject xObject = resources.getXObject(name);
                 if (xObject instanceof PDImageXObject img) {
-                    // bullets and color swatches of the page layout; they are not figures
                     if (img.getWidth() < MIN_IMAGE_SIDE_PX && img.getHeight() < MIN_IMAGE_SIDE_PX) continue;
                     byte[] pngBytes = toBytes(img.getImage());
                     String assetId = assetsService.saveAssetFromBytes(pngBytes, "png");
@@ -220,7 +217,6 @@ public class PdfArticleImportService {
         int scannedPagesProcessed = 0;
 
         for (int i = 0; i < pageCount; i++) {
-            // The text layer is exact, so it is preferred; the vision model only reads pages without one
             String pageText = toParagraphs(pageLines.get(i).stream()
                 .filter(line -> !repeated.contains(normalizeLine(line)) && !isPageNumberLine(line))
                 .map(PdfArticleImportService::stripPageMarker)
@@ -228,7 +224,6 @@ public class PdfArticleImportService {
                 .toList());
 
             String pageMarkdown = pageText.length() >= MIN_TEXT_LAYER_CHARS ? pageText : "";
-            // Pages with extracted images are figure pages, not scans: the model would invent text for them
             boolean hasImages = !imagesByPage.getOrDefault(i, List.of()).isEmpty();
             if (pageMarkdown.isEmpty() && !hasImages && scannedPagesProcessed < maxScannedPages) {
                 if (renderer == null) renderer = new PDFRenderer(document);
@@ -245,7 +240,6 @@ public class PdfArticleImportService {
             }
 
             for (ExtractedImage img : imagesByPage.getOrDefault(i, List.of())) {
-                // only the asset id: the frontend turns it into the asset URL
                 markdown.append("![").append(img.name()).append("]")
                         .append("(").append(img.id()).append(")\n\n");
             }
@@ -258,7 +252,6 @@ public class PdfArticleImportService {
     private static final Pattern PAGE_NUMBER_LINE = Pattern.compile(
         "(?i)^(page\\s+)?\\d{1,4}(\\s*(of|/)\\s*\\d{1,4})?$");
 
-    /** Removes "Sure, here is the page in markdown:" style introductions and code fences added by the model. */
     static String cleanModelOutput(String output) {
         if (output == null) return "";
         String text = output.strip();
@@ -270,7 +263,6 @@ public class PdfArticleImportService {
         return text.strip();
     }
 
-    /** Lines that appear on more than half of the pages (running headers and footers, watermarks). */
     static Set<String> findRepeatedLines(List<List<String>> pageLines) {
         Set<String> repeated = new HashSet<>();
         if (pageLines.size() < 3) return repeated;
@@ -286,10 +278,6 @@ public class PdfArticleImportService {
         return repeated;
     }
 
-    /**
-     * Page numbers differ between pages, so digits are ignored when comparing lines. Whitespace is ignored
-     * too, because the same footer is often printed with and without a space on odd and even pages.
-     */
     private static String normalizeLine(String line) {
         return line.replaceAll("\\d+", "#").replaceAll("\\s+", "");
     }
@@ -297,13 +285,11 @@ public class PdfArticleImportService {
     private static final Pattern PAGE_MARKER_START = Pattern.compile("(?i)^page\\s*\\d{1,4}\\s*of\\s*\\d{1,4}\\b\\s*");
     private static final Pattern PAGE_MARKER_END = Pattern.compile("(?i)\\s*\\bpage\\s*\\d{1,4}\\s*of\\s*\\d{1,4}$");
 
-    /** Removes a "Page N of M" marker at the start or end of a line, where it is glued to other text. */
     static String stripPageMarker(String line) {
         String stripped = PAGE_MARKER_START.matcher(line).replaceFirst("");
         return PAGE_MARKER_END.matcher(stripped).replaceFirst("").strip();
     }
 
-    /** Replaces typographic ligature characters (fi, fl, ...) with plain letters. */
     static String normalizeLigatures(String text) {
         return text
             .replace("ﬀ", "ff").replace("ﬁ", "fi").replace("ﬂ", "fl")
@@ -314,10 +300,6 @@ public class PdfArticleImportService {
         return PAGE_NUMBER_LINE.matcher(line).matches();
     }
 
-    /**
-     * Joins the wrapped lines of the text layer into paragraphs. A paragraph ends at a blank line,
-     * after a line that ends a sentence, or before a list item; short lines (headings) stand alone.
-     */
     static String toParagraphs(List<String> lines) {
         StringBuilder out = new StringBuilder();
         StringBuilder paragraph = new StringBuilder();
@@ -346,10 +328,6 @@ public class PdfArticleImportService {
     private static final Pattern BULLET_ITEM = Pattern.compile("^([-•*])\\s+(.*)$");
     private static final Pattern NUMBERED_ITEM = Pattern.compile("^(\\d+[.)])\\s+(.*)$");
 
-    /**
-     * Bullets are always list items. A numbered line is one only where a paragraph could start; otherwise it is
-     * the continuation of a wrapped line ("n = 3. *P&lt;0.05" wrapped after "n =") and must not become a list.
-     */
     private static boolean isListItem(String line, CharSequence paragraph) {
         if (BULLET_ITEM.matcher(line).matches()) return true;
         return NUMBERED_ITEM.matcher(line).matches() && (paragraph.length() == 0 || endsParagraph(paragraph));
@@ -363,7 +341,6 @@ public class PdfArticleImportService {
         return escapeInline(line);
     }
 
-    /** Escapes text that markdown would otherwise read as formatting, headings, quotes or list markers. */
     static String escapeMarkdown(String line) {
         String escaped = escapeInline(line);
         if (escaped.startsWith("#") || escaped.startsWith(">")) {
@@ -376,7 +353,6 @@ public class PdfArticleImportService {
         return text.replaceAll("([\\\\*_\\[\\]])", "\\\\$1");
     }
 
-    /** A line ending in "-" after a letter, followed by a line starting in lowercase, is one word split over two lines. */
     private static boolean continuesHyphenatedWord(CharSequence paragraph, String nextLine) {
         int length = paragraph.length();
         return length >= 2
@@ -407,7 +383,6 @@ public class PdfArticleImportService {
             "options", Map.of("num_ctx", ollamaNumCtx)
         );
         try {
-            // The queue sends one request at a time (see OllamaRequestQueue) and retries failed ones
             return ollamaQueue.call(() -> {
                 Map<?, ?> response = restTemplate.postForObject(
                     ollamaBaseUrl + "/api/generate",

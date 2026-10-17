@@ -13,7 +13,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TeiMarkdownConverterTest {
 
-    /** Numbered sections, abstract, figure with position, table, back matter and references. */
     private static final String NUMBERED = """
         <?xml version="1.0" encoding="UTF-8"?>
         <TEI xmlns="http://www.tei-c.org/ns/1.0">
@@ -52,7 +51,6 @@ class TeiMarkdownConverterTest {
         </TEI>
         """;
 
-    /** No abstract, no section numbers, author-year citations, no references. */
     private static final String UNNUMBERED = """
         <TEI xmlns="http://www.tei-c.org/ns/1.0">
           <teiHeader><fileDesc><titleStmt><title>Plain paper</title></titleStmt></fileDesc></teiHeader>

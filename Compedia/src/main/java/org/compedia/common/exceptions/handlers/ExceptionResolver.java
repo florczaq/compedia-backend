@@ -62,7 +62,6 @@ public class ExceptionResolver implements DataFetcherExceptionResolver {
         }
 
         if (exception instanceof DataIntegrityViolationException) {
-            // The message contains SQL and constraint names; don't expose it
             return error(ErrorType.BAD_REQUEST, 400, "The request conflicts with existing data", environment);
         }
 
@@ -70,7 +69,6 @@ public class ExceptionResolver implements DataFetcherExceptionResolver {
         return error(ErrorType.INTERNAL_ERROR, 500, exception.getMessage(), environment);
     }
 
-    /** Error classifications that Spring's {@link ErrorType} doesn't have. */
     private enum ServiceErrorType implements ErrorClassification {
         SERVICE_UNAVAILABLE
     }

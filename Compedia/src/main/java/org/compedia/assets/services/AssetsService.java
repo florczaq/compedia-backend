@@ -173,7 +173,6 @@ public class AssetsService {
             throw new ForbiddenOperationException("Only the article author can add images to this article");
         }
 
-        // The asset id is the primary key, so saving would move an image that another article already uses
         var existing = articleAssetRepository.findById(assetId);
         if (existing.isPresent() && !existing.get().getArticle().getId().equals(articleId)) {
             throw new ForbiddenOperationException("This image is already used by another article");

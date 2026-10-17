@@ -14,12 +14,6 @@ import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
-/**
- * Runs the calls to Ollama on a small fixed pool, in the order they arrive. Ollama normally answers one
- * request at a time, so with the default of one worker concurrent callers (for example several PDF imports)
- * wait here instead of overloading it and timing out. A call that fails is retried with a growing delay.
- * Only a bounded number of calls may wait; beyond that a call is rejected right away.
- */
 @Slf4j
 @Component
 public class OllamaRequestQueue {
@@ -45,12 +39,6 @@ public class OllamaRequestQueue {
             });
     }
 
-    /**
-     * Waits for a free worker, runs the request, and returns its result.
-     *
-     * @throws IllegalStateException if the queue is full
-     * @throws Exception             the failure of the last attempt, once the retries are used up
-     */
     public <T> T call(Callable<T> request) throws Exception {
         Future<T> future;
         try {
@@ -69,7 +57,6 @@ public class OllamaRequestQueue {
         }
     }
 
-    /** Requests waiting for a worker (not counting the ones running). */
     public int waiting() {
         return executor.getQueue().size();
     }
@@ -87,7 +74,6 @@ public class OllamaRequestQueue {
         }
     }
 
-    /** A bad request (4xx) won't get better by repeating it; timeouts, 5xx and 429 may. */
     private static boolean isRetryable(Exception e) {
         if (e instanceof HttpClientErrorException client) {
             return client.getStatusCode().value() == 429;
