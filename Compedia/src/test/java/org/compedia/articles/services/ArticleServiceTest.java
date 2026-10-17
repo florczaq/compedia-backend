@@ -11,7 +11,7 @@ import org.compedia.comments.repositories.CommentRatingRepository;
 import org.compedia.comments.repositories.CommentRepository;
 import org.compedia.comments.services.CommentService;
 import org.compedia.common.dto.RatingDTO;
-import org.compedia.common.exceptions.article.IllegalArgumentCustomException;
+import org.compedia.common.exceptions.IllegalArgumentCustomException;
 import org.compedia.scienceArticles.services.ScienceArtService;
 import org.compedia.security.authentication.services.AuthenticationService;
 import org.compedia.users.repositories.UserRepository;

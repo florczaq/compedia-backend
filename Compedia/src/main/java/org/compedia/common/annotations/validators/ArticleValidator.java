@@ -7,7 +7,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.SneakyThrows;
 import org.compedia.common.annotations.ValidArticle;
 import org.compedia.articles.repositories.ArticleRepository;
-import org.compedia.common.exceptions.general.EntityNotFoundException;
+import org.compedia.common.exceptions.EntityNotFoundException;
 import org.springframework.stereotype.Component;
 
 import java.util.regex.Pattern;

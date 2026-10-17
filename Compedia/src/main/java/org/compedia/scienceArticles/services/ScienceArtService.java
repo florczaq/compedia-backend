@@ -3,7 +3,7 @@ package org.compedia.scienceArticles.services;
 import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.annotation.PreDestroy;
 import lombok.extern.slf4j.Slf4j;
-import org.compedia.common.exceptions.article.IllegalArgumentCustomException;
+import org.compedia.common.exceptions.IllegalArgumentCustomException;
 import org.compedia.scienceArticles.dto.Edge;
 import org.compedia.scienceArticles.dto.ScientificArticlesGraph;
 import org.compedia.scienceArticles.entities.ScientificArticle;

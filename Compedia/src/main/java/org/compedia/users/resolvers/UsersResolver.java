@@ -1,8 +1,8 @@
 package org.compedia.users.resolvers;
 
 import lombok.RequiredArgsConstructor;
-import org.compedia.common.exceptions.custom.IllegalArgumentCustomException;
-import org.compedia.common.exceptions.custom.UnsuccessfulOperationException;
+import org.compedia.common.exceptions.IllegalArgumentCustomException;
+import org.compedia.common.exceptions.UnsuccessfulOperationException;
 import org.compedia.users.dto.UserActionRequestDTO;
 import org.compedia.users.dto.UserDTO;
 import org.compedia.users.services.UsersService;

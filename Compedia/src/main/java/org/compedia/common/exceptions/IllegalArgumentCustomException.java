@@ -1,6 +1,5 @@
-package org.compedia.common.exceptions.article;
+package org.compedia.common.exceptions;
 
-import org.compedia.common.exceptions.custom.CustomException;
 import org.springframework.graphql.execution.ErrorType;
 
 public class IllegalArgumentCustomException extends CustomException {

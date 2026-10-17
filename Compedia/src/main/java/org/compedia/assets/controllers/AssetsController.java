@@ -2,9 +2,9 @@ package org.compedia.assets.controllers;
 
 import lombok.RequiredArgsConstructor;
 import org.compedia.assets.services.AssetsService;
-import org.compedia.common.exceptions.assets.AssetNotFoundException;
-import org.compedia.common.exceptions.general.MissingArgumentException;
-import org.compedia.common.exceptions.custom.PayloadTooLargeException;
+import org.compedia.common.exceptions.AssetNotFoundException;
+import org.compedia.common.exceptions.MissingArgumentException;
+import org.compedia.common.exceptions.PayloadTooLargeException;
 import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;

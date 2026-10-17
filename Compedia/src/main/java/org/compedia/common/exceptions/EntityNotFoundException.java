@@ -1,4 +1,4 @@
-package org.compedia.common.exceptions.custom;
+package org.compedia.common.exceptions;
 
 import org.springframework.graphql.execution.ErrorType;
 

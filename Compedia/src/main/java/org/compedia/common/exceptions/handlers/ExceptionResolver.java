@@ -6,7 +6,7 @@ import graphql.GraphqlErrorBuilder;
 import graphql.schema.DataFetchingEnvironment;
 import lombok.NonNull;
 import jakarta.validation.ConstraintViolationException;
-import org.compedia.common.exceptions.custom.CustomException;
+import org.compedia.common.exceptions.CustomException;
 import org.compedia.scienceArticles.services.DoiLookupUnavailableException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.access.AccessDeniedException;

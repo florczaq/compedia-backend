@@ -3,7 +3,7 @@ package org.compedia.articles.validators;
 import jakarta.validation.ConstraintValidatorContext;
 import org.compedia.common.annotations.validators.ArticleValidator;
 import org.compedia.articles.repositories.ArticleRepository;
-import org.compedia.common.exceptions.general.EntityNotFoundException;
+import org.compedia.common.exceptions.EntityNotFoundException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

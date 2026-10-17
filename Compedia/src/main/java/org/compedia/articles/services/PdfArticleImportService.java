@@ -94,7 +94,7 @@ public class PdfArticleImportService {
             Article article;
             try {
                 article = articleService.addArticle(title, markdown, authorId, complexity.toUpperCase(), List.of());
-            } catch (org.compedia.common.exceptions.article.IllegalArgumentCustomException e) {
+            } catch (org.compedia.common.exceptions.IllegalArgumentCustomException e) {
                 throw new IOException(e.getMessage(), e);
             }
             imagesByPage.values().stream().flatMap(List::stream).forEach(img -> {

@@ -8,7 +8,7 @@ import org.compedia.articles.entities.Article;
 import org.compedia.articles.enums.ArticleComplexity;
 import org.compedia.articles.services.ArticleService;
 import org.compedia.comments.services.CommentService;
-import org.compedia.common.exceptions.article.IllegalArgumentCustomException;
+import org.compedia.common.exceptions.IllegalArgumentCustomException;
 import org.compedia.users.entities.User;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
