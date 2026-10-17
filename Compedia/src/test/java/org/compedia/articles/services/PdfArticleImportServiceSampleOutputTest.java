@@ -43,8 +43,8 @@ import static org.mockito.Mockito.when;
  * Only the database is mocked. Both outputs are recreated on every run (and are git-ignored).
  * Skipped unless Ollama with the vision model is reachable (docker compose up -d ollama ollama-init).
  */
-@DisplayName("PdfOllamaService import with the real asset storage")
-class PdfOllamaServiceSampleOutputTest {
+@DisplayName("PdfArticleImportService import with the real asset storage")
+class PdfArticleImportServiceSampleOutputTest {
 
     private static final String OLLAMA_URL = System.getenv().getOrDefault("OLLAMA_BASE_URL", "http://localhost:11434");
     private static final String MODEL = "llava:7b-v1.6-mistral-q4_0";
@@ -92,7 +92,7 @@ class PdfOllamaServiceSampleOutputTest {
         ArticleService articleService = mock(ArticleService.class);
         when(articleService.addArticle(any(), any(), any(), any(), any())).thenReturn(article);
 
-        PdfOllamaService service = new PdfOllamaService(assetsService, articleService, new OllamaRequestQueue(1, 100, 2, 2000),
+        PdfArticleImportService service = new PdfArticleImportService(assetsService, articleService, new OllamaRequestQueue(1, 100, 2, 2000),
             new GrobidClient(true, GROBID_URL, 180), 300);
         ReflectionTestUtils.setField(service, "ollamaBaseUrl", OLLAMA_URL);
         ReflectionTestUtils.setField(service, "ollamaModel", MODEL);

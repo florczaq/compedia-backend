@@ -2,7 +2,7 @@ package org.compedia.articles.async;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.compedia.articles.services.PdfOllamaService;
+import org.compedia.articles.services.PdfArticleImportService;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
@@ -11,14 +11,14 @@ import org.springframework.stereotype.Service;
 @Slf4j
 public class PdfImportProcessor {
 
-    private final PdfOllamaService pdfOllamaService;
+    private final PdfArticleImportService pdfArticleImportService;
 
     @Async("pdfImportExecutor")
     public void process(PdfImportJob job, byte[] pdfBytes,
                         String title, String complexity, String authorId) {
         job.transitionTo(PdfImportJobStatus.PROCESSING);
         try {
-            var article = pdfOllamaService.importPdfAsArticle(pdfBytes, title, complexity, authorId);
+            var article = pdfArticleImportService.importPdfAsArticle(pdfBytes, title, complexity, authorId);
             job.complete(article.getId());
             log.info("PDF import job {} completed, article {}", job.getJobId(), article.getId());
         } catch (Exception e) {

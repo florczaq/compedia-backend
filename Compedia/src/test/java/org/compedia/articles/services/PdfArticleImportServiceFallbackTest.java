@@ -30,15 +30,15 @@ import static org.mockito.Mockito.when;
  * Needs a running Ollama with the vision model (docker compose up -d ollama ollama-init); the whole class
  * is skipped when it isn't reachable. Repositories are mocked, so no database is needed.
  */
-@DisplayName("PdfOllamaService import of a real PDF")
-class PdfOllamaServiceIntegrationTest {
+@DisplayName("PdfArticleImportService import of a real PDF")
+class PdfArticleImportServiceFallbackTest {
 
     private static final String OLLAMA_URL = System.getenv().getOrDefault("OLLAMA_BASE_URL", "http://localhost:11434");
     private static final String MODEL = "llava:7b-v1.6-mistral-q4_0";
 
     private AssetsService assetsService;
     private ArticleService articleService;
-    private PdfOllamaService service;
+    private PdfArticleImportService service;
 
     @BeforeAll
     static void requireOllama() {
@@ -62,7 +62,7 @@ class PdfOllamaServiceIntegrationTest {
         when(articleService.addArticle(any(), any(), any(), any(), any()))
             .thenReturn(new Article().setId("abc123"));
 
-        service = new PdfOllamaService(assetsService, articleService, new OllamaRequestQueue(1, 100, 0, 0), GrobidClient.disabled(), 120);
+        service = new PdfArticleImportService(assetsService, articleService, new OllamaRequestQueue(1, 100, 0, 0), GrobidClient.disabled(), 120);
         ReflectionTestUtils.setField(service, "ollamaBaseUrl", OLLAMA_URL);
         ReflectionTestUtils.setField(service, "ollamaModel", MODEL);
         ReflectionTestUtils.setField(service, "maxScannedPages", 0);

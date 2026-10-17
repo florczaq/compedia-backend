@@ -37,7 +37,7 @@ import java.util.regex.Pattern;
 
 @Service
 @Slf4j
-public class PdfOllamaService {
+public class PdfArticleImportService {
 
     @Value("${ollama.base-url}")
     private String ollamaBaseUrl;
@@ -68,7 +68,7 @@ public class PdfOllamaService {
     private final RestTemplate restTemplate;
     private final HttpHeaders jsonHeaders;
 
-    public PdfOllamaService(
+    public PdfArticleImportService(
         AssetsService assetsService,
         ArticleService articleService,
         OllamaRequestQueue ollamaQueue,
@@ -144,7 +144,7 @@ public class PdfOllamaService {
         Set<String> originals = new HashSet<>();
         for (boolean sortByPosition : new boolean[]{false, true}) {
             List<List<String>> pageLines = extractPageLines(document, sortByPosition).stream()
-                .map(lines -> lines.stream().map(PdfOllamaService::stripPageMarker).filter(line -> !line.isBlank()).toList())
+                .map(lines -> lines.stream().map(PdfArticleImportService::stripPageMarker).filter(line -> !line.isBlank()).toList())
                 .toList();
             Set<String> repeated = findRepeatedLines(pageLines);
             for (List<String> lines : pageLines) {
@@ -223,7 +223,7 @@ public class PdfOllamaService {
             // The text layer is exact, so it is preferred; the vision model only reads pages without one
             String pageText = toParagraphs(pageLines.get(i).stream()
                 .filter(line -> !repeated.contains(normalizeLine(line)) && !isPageNumberLine(line))
-                .map(PdfOllamaService::stripPageMarker)
+                .map(PdfArticleImportService::stripPageMarker)
                 .filter(line -> !line.isBlank())
                 .toList());
 
@@ -276,7 +276,7 @@ public class PdfOllamaService {
         if (pageLines.size() < 3) return repeated;
         Map<String, Integer> pagesPerLine = new HashMap<>();
         for (List<String> lines : pageLines) {
-            for (String line : new HashSet<>(lines.stream().map(PdfOllamaService::normalizeLine).toList())) {
+            for (String line : new HashSet<>(lines.stream().map(PdfArticleImportService::normalizeLine).toList())) {
                 if (!line.isEmpty()) pagesPerLine.merge(line, 1, Integer::sum);
             }
         }
