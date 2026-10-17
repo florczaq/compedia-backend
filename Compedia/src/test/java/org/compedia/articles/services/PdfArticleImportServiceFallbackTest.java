@@ -56,12 +56,10 @@ class PdfArticleImportServiceFallbackTest {
         when(articleService.addArticle(any(), any(), any(), any(), any()))
             .thenReturn(new Article().setId("abc123"));
 
-        service = new PdfArticleImportService(assetsService, articleService, new OllamaRequestQueue(1, 100, 0, 0), GrobidClient.disabled(), 120);
-        ReflectionTestUtils.setField(service, "ollamaBaseUrl", OLLAMA_URL);
-        ReflectionTestUtils.setField(service, "ollamaModel", MODEL);
+        OllamaClient ollamaClient = new OllamaClient(new OllamaRequestQueue(1, 100, 0, 0), OLLAMA_URL, MODEL, 2048, 120);
+        service = new PdfArticleImportService(assetsService, articleService, ollamaClient, GrobidClient.disabled());
         ReflectionTestUtils.setField(service, "maxScannedPages", 0);
         ReflectionTestUtils.setField(service, "maxImages", 50);
-        ReflectionTestUtils.setField(service, "ollamaNumCtx", 2048);
         ReflectionTestUtils.setField(service, "renderDpi", 150f);
     }
 

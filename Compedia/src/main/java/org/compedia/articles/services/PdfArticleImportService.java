@@ -13,20 +13,13 @@ import org.apache.pdfbox.text.PDFTextStripper;
 import org.compedia.articles.entities.Article;
 import org.compedia.assets.services.AssetsService;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.web.client.RestTemplateBuilder;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestTemplate;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.time.Duration;
 import java.util.ArrayList;
-import java.util.Base64;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -39,20 +32,11 @@ import java.util.regex.Pattern;
 @Slf4j
 public class PdfArticleImportService {
 
-    @Value("${ollama.base-url}")
-    private String ollamaBaseUrl;
-
-    @Value("${ollama.model:llava:7b-v1.6-mistral-q4_0}")
-    private String ollamaModel;
-
     @Value("${pdf.import.ollama.max-scanned-pages:0}")
     private int maxScannedPages;
 
     @Value("${pdf.import.ollama.max-images:50}")
     private int maxImages;
-
-    @Value("${ollama.num-ctx:2048}")
-    private int ollamaNumCtx;
 
     @Value("${pdf.import.ollama.dpi:72}")
     private float renderDpi;
@@ -62,28 +46,19 @@ public class PdfArticleImportService {
 
     private final AssetsService assetsService;
     private final ArticleService articleService;
-    private final OllamaRequestQueue ollamaQueue;
+    private final OllamaClient ollamaClient;
     private final GrobidClient grobidClient;
-    private final RestTemplate restTemplate;
-    private final HttpHeaders jsonHeaders;
 
     public PdfArticleImportService(
         AssetsService assetsService,
         ArticleService articleService,
-        OllamaRequestQueue ollamaQueue,
-        GrobidClient grobidClient,
-        @Value("${pdf.import.ollama.timeout-seconds:120}") int timeoutSeconds
+        OllamaClient ollamaClient,
+        GrobidClient grobidClient
     ) {
         this.assetsService = assetsService;
         this.articleService = articleService;
-        this.ollamaQueue = ollamaQueue;
+        this.ollamaClient = ollamaClient;
         this.grobidClient = grobidClient;
-        this.restTemplate = new RestTemplateBuilder()
-            .connectTimeout(Duration.ofSeconds(10))
-            .readTimeout(Duration.ofSeconds(timeoutSeconds))
-            .build();
-        this.jsonHeaders = new HttpHeaders();
-        this.jsonHeaders.setContentType(MediaType.APPLICATION_JSON);
     }
 
     public Article importPdfAsArticle(byte[] pdfBytes, String title, String complexity, String authorId) throws IOException {
@@ -375,31 +350,7 @@ public class PdfArticleImportService {
     }
 
     private String callOllama(byte[] imageBytes, String prompt) {
-        Map<String, Object> body = Map.of(
-            "model", ollamaModel,
-            "prompt", prompt,
-            "images", List.of(Base64.getEncoder().encodeToString(imageBytes)),
-            "stream", false,
-            "options", Map.of("num_ctx", ollamaNumCtx)
-        );
-        try {
-            return ollamaQueue.call(() -> {
-                Map<?, ?> response = restTemplate.postForObject(
-                    ollamaBaseUrl + "/api/generate",
-                    new HttpEntity<>(body, jsonHeaders),
-                    Map.class
-                );
-                if (response == null || response.get("response") == null) return "";
-                return response.get("response").toString();
-            });
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            log.error("Ollama API call interrupted");
-            return "";
-        } catch (Exception e) {
-            log.error("Ollama API call failed: {}", e.getMessage());
-            return "";
-        }
+        return ollamaClient.generate(prompt, List.of(imageBytes)).orElse("");
     }
 
     private byte[] toBytes(BufferedImage image) throws IOException {

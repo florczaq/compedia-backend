@@ -79,13 +79,11 @@ class PdfArticleImportServiceSampleOutputTest {
         ArticleService articleService = mock(ArticleService.class);
         when(articleService.addArticle(any(), any(), any(), any(), any())).thenReturn(article);
 
-        PdfArticleImportService service = new PdfArticleImportService(assetsService, articleService, new OllamaRequestQueue(1, 100, 2, 2000),
-            new GrobidClient(true, GROBID_URL, 180), 300);
-        ReflectionTestUtils.setField(service, "ollamaBaseUrl", OLLAMA_URL);
-        ReflectionTestUtils.setField(service, "ollamaModel", MODEL);
+        OllamaClient ollamaClient = new OllamaClient(new OllamaRequestQueue(1, 100, 2, 2000), OLLAMA_URL, MODEL, 2048, 300);
+        PdfArticleImportService service = new PdfArticleImportService(
+            assetsService, articleService, ollamaClient, new GrobidClient(true, GROBID_URL, 180));
         ReflectionTestUtils.setField(service, "maxScannedPages", 0);
         ReflectionTestUtils.setField(service, "maxImages", 50);
-        ReflectionTestUtils.setField(service, "ollamaNumCtx", 2048);
         ReflectionTestUtils.setField(service, "renderDpi", 150f);
 
         service.importPdfAsArticle(Files.readAllBytes(PDF), "FoodAndFacts", "BEGINNER", AUTHOR_ID);
