@@ -214,7 +214,7 @@ mutation EditArticle($articleId: ID!, $title: String, $content: String, $complex
 
 ### `generateArticleTags` — generate the tags of an article with Ollama 🔒 Auth required
 
-Author only. Reads the title and the beginning of the article and asks Ollama for 2 to 4 general tags. The tags that other articles already have are sent along, and the model is told to use them whenever they fit, so the set of tags stays small. At most one tag that no other article has is added. Calling it again replaces the current tags with new ones generated from the current content. If Ollama is unavailable, or returns nothing usable, the current tags stay as they are and the call fails with `extensions.code` `TAGS_UNAVAILABLE`.
+Author only. Reads the title and the beginning of the article and asks Ollama for 3 to 4 general tags: the field of study first (for example `medicine`, `mathematics`), then one or two subfields or main topics (`oncology`, `calculus`), so that the tags alone show what the article is about. Tags are always in English, lower case, whatever the language of the article; the frontend translates them. The tags that other articles already have are sent along, and the model is told to reuse them whenever they fit, so the set of tags stays small. At most two tags that no other article has are added (for example a missing field and a missing topic). Calling it again replaces the current tags with new ones generated from the current content. If Ollama is unavailable, or returns nothing usable, the current tags stay as they are and the call fails with `extensions.code` `TAGS_UNAVAILABLE`.
 
 The call waits for Ollama, so it can take from a few seconds to a minute or more.
 

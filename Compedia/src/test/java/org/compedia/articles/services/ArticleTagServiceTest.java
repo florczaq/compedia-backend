@@ -45,7 +45,7 @@ class ArticleTagServiceTest {
 
     @BeforeEach
     void setUp() throws Exception {
-        service = new ArticleTagService(articleService, articleRepository, ollamaClient, 4, 1, 80, 1500);
+        service = new ArticleTagService(articleService, articleRepository, ollamaClient, 4, 2, 80, 1500);
         article = new Article().setId("abc123").setTitle("Probiotics and cancer cells")
             .setContent("# Intro\n\nLactobacillus strains reduce the growth of colon cancer cells. ![fig](asset-1) See [the study](https://example.org).")
             .setAuthor(new User().setId("author-1")).setTags(new ArrayList<>(List.of("old")));
@@ -66,7 +66,7 @@ class ArticleTagServiceTest {
         assertSame(updated, result);
         ArgumentCaptor<String> prompt = ArgumentCaptor.forClass(String.class);
         verify(ollamaClient).generate(prompt.capture(), eq(List.of()));
-        assertTrue(prompt.getValue().contains("Existing tags: probiotics, cancer, nutrition."), prompt.getValue());
+        assertTrue(prompt.getValue().contains("Existing tags, most used first: probiotics, cancer, nutrition."), prompt.getValue());
         assertTrue(prompt.getValue().contains("Title: Probiotics and cancer cells"), prompt.getValue());
         assertTrue(prompt.getValue().contains("Lactobacillus strains reduce the growth"), prompt.getValue());
         assertFalse(prompt.getValue().contains("asset-1"), "image links must not be sent");
@@ -95,8 +95,40 @@ class ArticleTagServiceTest {
 
         ArgumentCaptor<String> prompt = ArgumentCaptor.forClass(String.class);
         verify(ollamaClient).generate(prompt.capture(), any());
-        assertTrue(prompt.getValue().contains("Existing tags: none yet."), prompt.getValue());
-        verify(articleService).updateTags("abc123", "author-1", List.of("medicine"));
+        assertTrue(prompt.getValue().contains("Existing tags, most used first: none yet."), prompt.getValue());
+        verify(articleService).updateTags("abc123", "author-1", List.of("medicine", "health"));
+    }
+
+    @DisplayName("Should ask for the field of study first, then subfields, with the rules and examples")
+    @Test
+    void promptAsksForFieldOfStudyFirst() throws Exception {
+        when(ollamaClient.generate(any(), any())).thenReturn(Optional.of("medicine, cancer"));
+        when(articleService.updateTags(any(), any(), any())).thenReturn(article);
+
+        service.generateTags("abc123", "author-1");
+
+        ArgumentCaptor<String> captor = ArgumentCaptor.forClass(String.class);
+        verify(ollamaClient).generate(captor.capture(), any());
+        String prompt = captor.getValue();
+        assertTrue(prompt.contains("The field of study the article belongs to"), prompt);
+        assertTrue(prompt.contains("Then one or two subfields or main topics"), prompt);
+        assertTrue(prompt.contains("Give 3 to 4 tags"), prompt);
+        assertTrue(prompt.contains("Add at most 2 new tags"), prompt);
+        assertTrue(prompt.contains("Never use names of specific things"), prompt);
+        assertTrue(prompt.contains("Write every tag in English and in lower case, even when the article is written in another language"), prompt);
+        assertTrue(prompt.contains("Tags: mathematics, calculus, integrals"), prompt);
+        assertTrue(prompt.endsWith("Tags:"), prompt);
+    }
+
+    @DisplayName("Should keep the field of study first and add a missing field and a missing topic")
+    @Test
+    void keepsTheFieldOfStudyFirst() throws Exception {
+        when(ollamaClient.generate(any(), any())).thenReturn(Optional.of("Medicine, Cancer, Oncology, Microbiology"));
+        when(articleService.updateTags(any(), any(), any())).thenReturn(article);
+
+        service.generateTags("abc123", "author-1");
+
+        verify(articleService).updateTags("abc123", "author-1", List.of("medicine", "cancer", "oncology"));
     }
 
     @DisplayName("Should not call Ollama for someone who is not the author")

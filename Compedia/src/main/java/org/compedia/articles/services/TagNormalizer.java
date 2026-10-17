@@ -17,7 +17,7 @@ final class TagNormalizer {
     private static final Pattern LEADING_MARKS = Pattern.compile("^[\\s\\-*\\u2022#\\d.)(\\[\\]]+");
     private static final Pattern QUOTES = Pattern.compile("[\"'`\\u201C\\u201D\\u2018\\u2019]");
     private static final Pattern TRAILING_PUNCTUATION = Pattern.compile("[.:;!?]+$");
-    private static final Pattern ALLOWED = Pattern.compile("^[\\p{L}\\p{N}][\\p{L}\\p{N} &+-]*$");
+    private static final Pattern ALLOWED = Pattern.compile("^[a-z0-9][a-z0-9 &+-]*$");
     private static final Pattern NOT_ALPHANUMERIC = Pattern.compile("[^\\p{L}\\p{N}]");
 
     private TagNormalizer() {}

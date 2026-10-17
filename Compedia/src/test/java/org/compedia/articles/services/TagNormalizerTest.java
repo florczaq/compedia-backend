@@ -95,6 +95,12 @@ class TagNormalizerTest {
         assertTrue(normalize("This article is about the effect of bacteria on cells and cancer").isEmpty());
     }
 
+    @DisplayName("Should drop tags written with letters that are not English, such as Polish ones")
+    @Test
+    void dropsNonEnglishLetters() {
+        assertEquals(List.of("mathematics"), TagNormalizer.normalize("mathematics, całki, zażółć", List.of(), 4, 3));
+    }
+
     @DisplayName("Should return nothing for an empty answer")
     @Test
     void handlesEmptyAnswer() {

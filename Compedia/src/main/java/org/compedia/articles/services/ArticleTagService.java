@@ -36,7 +36,7 @@ public class ArticleTagService {
         ArticleRepository articleRepository,
         OllamaClient ollamaClient,
         @Value("${article.tags.max:4}") int maxTags,
-        @Value("${article.tags.max-new:1}") int maxNewTags,
+        @Value("${article.tags.max-new:2}") int maxNewTags,
         @Value("${article.tags.vocabulary-size:80}") int vocabularySize,
         @Value("${article.tags.excerpt-chars:1500}") int excerptChars
     ) {
@@ -81,19 +81,37 @@ public class ArticleTagService {
     static String buildPrompt(String title, String content, List<String> vocabulary, int maxTags, int maxNewTags, int excerptChars) {
         String existing = vocabulary.isEmpty() ? "none yet" : String.join(", ", vocabulary);
         return """
-            You label the articles of a knowledge base with tags, so that readers can browse them by topic.
-            Existing tags: %s.
-            Choose 2 to %d tags for the article below.
+            You classify the articles of a knowledge base with tags. A reader who sees only the tags must know which field the article belongs to and what it is about.
+
+            Existing tags, most used first: %s.
+
+            Give 3 to %d tags for the article below, in this order:
+            1. The field of study the article belongs to: one broad discipline, for example medicine, biology, chemistry, physics, mathematics, computer science, economics, law, history, literature, linguistics, psychology, engineering.
+            2. Then one or two subfields or main topics inside that field, for example oncology, algebra, integrals, algorithms, macroeconomics.
+
             Rules:
-            - Use existing tags whenever they fit the article.
-            - Add a new tag only if no existing tag fits. Add at most %d new tag(s), and make each one a broad topic of one or two words, never a specific name, method or detail.
-            - Write the tags in lower case, in the language of the existing tags (or of the article if there are none).
+            - Reuse an existing tag whenever it describes the article correctly. Prefer a broader existing tag to a new, narrower one.
+            - Do not stretch an existing tag to fit: if the article belongs to a different field, add that field as a new tag.
+            - Add a new tag only when the field of study or a main topic has no existing tag. Add at most %d new tags.
+            - Every tag is a general category of one or two words, like a section in a library catalogue. Never use names of specific things: genes, proteins, chemicals, cell lines, people, places, products, foods, dishes, tools or methods.
+            - Do not use words like article, study, research, analysis or introduction as tags.
+            - Write every tag in English and in lower case, even when the article is written in another language.
             - Answer with the tags separated by commas and nothing else.
 
-            Title: %s
+            Examples:
+            Title: Całki oznaczone i ich zastosowania
+            Tags: mathematics, calculus, integrals
 
+            Title: Surface-layer protein of Lactobacillus induces autophagic death in colon cancer cells
+            Tags: medicine, oncology, microbiology
+
+            Title: Introduction to binary search trees
+            Tags: computer science, algorithms, data structures
+
+            Now the article.
+            Title: %s
             Text: %s
-            """.formatted(existing, maxTags, maxNewTags, title == null ? "" : title.strip(), excerpt(content, excerptChars));
+            Tags:""".formatted(existing, maxTags, maxNewTags, title == null ? "" : title.strip(), excerpt(content, excerptChars));
     }
 
     static String excerpt(String markdown, int maxChars) {
