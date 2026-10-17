@@ -27,7 +27,6 @@ class ResetPasswordFlowTest {
     // Constants for repeated values
     // -----------------------------
     private static final String USER_ID = "USER123";
-    private static final String USER_EMAIL = "mikiflor24@gmail.com";
     private static final String USER_NAME = "Mikołaj";
     private static final String OLD_PASSWORD = "oldPass";
     private static final String NEW_PASSWORD = "newPass123";
@@ -45,9 +44,13 @@ class ResetPasswordFlowTest {
     private EmailService emailService;
     private UsersService usersService;
 
+    /** Address that receives the test emails, from TEST_EMAIL in .env */
+    private String userEmail;
+
     @BeforeEach
     void setup() {
         Dotenv dotenv = Dotenv.load();
+        userEmail = dotenv.get("TEST_EMAIL");
         JavaMailSenderImpl sender = new JavaMailSenderImpl();
         sender.setHost("ssl0.ovh.net");
         sender.setPort(587);
@@ -92,7 +95,7 @@ class ResetPasswordFlowTest {
         // GIVEN — existing user
         User user = new User()
             .setId(USER_ID)
-            .setEmail(USER_EMAIL)
+            .setEmail(userEmail)
             .setPassword(OLD_PASSWORD)
             .setName(USER_NAME);
 
@@ -124,7 +127,7 @@ class ResetPasswordFlowTest {
         ArgumentCaptor<String> emailBodyCaptor = ArgumentCaptor.forClass(String.class);
 
         verify(emailService).sendEmail(
-            eq(USER_EMAIL),
+            eq(userEmail),
             eq(SUBJECT_PASSWORD),
             emailBodyCaptor.capture()
         );
