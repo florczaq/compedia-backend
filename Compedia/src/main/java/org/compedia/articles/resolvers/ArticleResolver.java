@@ -2,6 +2,9 @@ package org.compedia.articles.resolvers;
 
 import lombok.RequiredArgsConstructor;
 import org.compedia.articles.dto.PagedArticlesDTO;
+import org.compedia.articles.dto.TagCountDTO;
+import org.compedia.articles.services.ArticleTagService;
+import org.compedia.common.exceptions.UnsuccessfulOperationException;
 import org.compedia.comments.dto.PagedCommentsDTO;
 import org.compedia.common.dto.RatingDTO;
 import org.compedia.articles.entities.Article;
@@ -26,6 +29,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class ArticleResolver {
     private final ArticleService service;
+    private final ArticleTagService tagService;
     private final CommentService commentService;
 
     /**
@@ -47,12 +51,25 @@ public class ArticleResolver {
         @Argument int page,
         @Argument int size,
         @Argument String sortBy, // Optional, defaults to unsorted
-        @Argument Boolean ascending // Optional, defaults to true if sortBy is provided, otherwise ignored
+        @Argument Boolean ascending, // Optional, defaults to true if sortBy is provided, otherwise ignored
+        @Argument String tag
     ) throws IllegalArgumentCustomException {
         if (complexity != null) { // If complexity is provided, convert it to uppercase to match enum values
             complexity = complexity.toUpperCase();
         }
-        return service.getAllArticles(search, page, size, sortBy, ascending, complexity);
+        return service.getAllArticles(search, page, size, sortBy, ascending, complexity, tag);
+    }
+
+    @QueryMapping
+    public List<TagCountDTO> tags(@Argument Integer limit) {
+        return service.getTagCounts(limit);
+    }
+
+    @MutationMapping
+    @PreAuthorize("isAuthenticated()")
+    public Article generateArticleTags(@Argument String articleId, Authentication authentication)
+        throws EntityNotFoundException, ForbiddenOperationException, UnsuccessfulOperationException {
+        return tagService.generateTags(articleId, authentication.getName());
     }
 
     /**

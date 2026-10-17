@@ -23,10 +23,11 @@ Arguments:
 | `complexity` | `String`  | ❌        | Filter by complexity (`SIMPLE`, `INTERMEDIATE`, `COMPLEX`) |
 | `sortBy`     | `String`  | ❌        | Field to sort by (e.g. `"datePosted"`, `"title"`)          |
 | `ascending`  | `Boolean` | ❌        | Sort direction; defaults to `true` when `sortBy` is set    |
+| `tag`        | `String`  | ❌        | Only articles that have this tag (case-insensitive)        |
 
 ```graphql
-query GetArticles($page: Int!, $size: Int!, $search: String, $complexity: String, $sortBy: String, $ascending: Boolean) {
-  articles(page: $page, size: $size, search: $search, complexity: $complexity, sortBy: $sortBy, ascending: $ascending) {
+query GetArticles($page: Int!, $size: Int!, $search: String, $complexity: String, $sortBy: String, $ascending: Boolean, $tag: String) {
+  articles(page: $page, size: $size, search: $search, complexity: $complexity, sortBy: $sortBy, ascending: $ascending, tag: $tag) {
     page
     size
     totalElements
@@ -175,6 +176,32 @@ query GetArticle($id: String!) {
 **Variables**
 ```json
 { "id": "article-uuid" }
+```
+
+---
+
+### `tags` — all tags with the number of articles that have them
+
+Most used first. Use it to build a tag list for browsing, then pass a tag to `articles(tag: ...)`.
+
+Arguments:
+
+| Argument | Type  | Required | Description                                  |
+|----------|-------|----------|----------------------------------------------|
+| `limit`  | `Int` | ❌        | Number of tags to return (default 100, max 500) |
+
+```graphql
+query GetTags($limit: Int) {
+  tags(limit: $limit) {
+    tag
+    count
+  }
+}
+```
+
+**Response**
+```json
+{ "data": { "tags": [ { "tag": "cancer", "count": 3 }, { "tag": "nutrition", "count": 1 } ] } }
 ```
 
 ---

@@ -6,6 +6,7 @@ import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.compedia.articles.dto.PagedArticlesDTO;
+import org.compedia.articles.dto.TagCountDTO;
 import org.compedia.common.dto.RatingDTO;
 import org.compedia.common.annotations.ValidArticle;
 import org.compedia.common.annotations.ValidArticleIdFormat;
@@ -29,6 +30,7 @@ import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.InvalidDataAccessApiUsageException;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
@@ -44,6 +46,9 @@ import java.util.Map;
 @Validated
 @RequiredArgsConstructor
 public class ArticleService {
+    private static final int DEFAULT_TAG_LIMIT = 100;
+    private static final int MAX_TAG_LIMIT = 500;
+
     private final ArticleRepository articleRepository;
     private final ArticleRatingRepository ratingRepository;
     private final ArticleCacheService articleCacheService;
@@ -59,14 +64,44 @@ public class ArticleService {
         @ValidComplexity(allowNull = true, allowBlank = true)
         String complexityFilter
     ) throws IllegalArgumentCustomException {
+        return getAllArticles(search, page, size, sortBy, ascending, complexityFilter, null);
+    }
+
+    public PagedArticlesDTO getAllArticles(
+        String search,
+        int page,
+        int size,
+        String sortBy,
+        Boolean ascending,
+        @ValidComplexity(allowNull = true, allowBlank = true)
+        String complexityFilter,
+        String tag
+    ) throws IllegalArgumentCustomException {
         List<Article> articles = (search != null && !search.isBlank())
             ? searchArticles(search)
             : articleCacheService.getAllArticles();
 
         articles = filterByComplexity(articles, complexityFilter);
+        articles = filterByTag(articles, tag);
         articles = sortArticles(articles, sortBy, ascending);
 
         return ArticlesMapper.toPagedArticlesDTO(ArticlesMapper.toPage(articles, page, size));
+    }
+
+    public List<TagCountDTO> getTagCounts(Integer limit) {
+        int size = limit == null || limit <= 0 ? DEFAULT_TAG_LIMIT : Math.min(limit, MAX_TAG_LIMIT);
+        return articleRepository.findTagUsage(PageRequest.of(0, size)).stream()
+            .map(row -> new TagCountDTO((String) row[0], ((Number) row[1]).intValue()))
+            .toList();
+    }
+
+    private List<Article> filterByTag(List<Article> articles, String tag) {
+        if (tag == null || tag.isBlank()) return articles;
+        String wanted = tag.strip();
+        return articles.stream()
+            .filter(article -> article.getTags() != null
+                               && article.getTags().stream().anyMatch(existing -> existing.equalsIgnoreCase(wanted)))
+            .toList();
     }
 
     private List<Article> searchArticles(String search) {
@@ -165,6 +200,26 @@ public class ArticleService {
         }
 
         updateArticleFields(article, title, content, complexity, references);
+
+        var savedArticle = articleRepository.save(article);
+        articleCacheService.evictAllArticles();
+        return savedArticle;
+    }
+
+    @Transactional
+    @CacheEvict(value = "article", key = "#articleId")
+    public Article updateTags(
+        @NonNull @ValidArticleIdFormat String articleId,
+        @NonNull String requesterUserId,
+        @NonNull List<String> tags
+    ) throws EntityNotFoundException, ForbiddenOperationException {
+        var article = findArticleById(articleId);
+        String authorId = article.getAuthor() != null ? article.getAuthor().getId() : null;
+        if (authorId == null || !authorId.equals(requesterUserId)) {
+            throw new ForbiddenOperationException("Only the article author can change the tags of this article");
+        }
+
+        article.setTags(new ArrayList<>(tags));
 
         var savedArticle = articleRepository.save(article);
         articleCacheService.evictAllArticles();

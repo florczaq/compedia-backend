@@ -17,6 +17,19 @@ public interface ArticleRepository extends JpaRepository<Article, String> {
     @EntityGraph(attributePaths = {"author", "references"}, type = EntityGraph.EntityGraphType.LOAD)
     Optional<Article> findWithAuthorAndReferencesById(String id);
 
+    @Query("""
+        SELECT t, COUNT(a) FROM Article a JOIN a.tags t
+        GROUP BY t ORDER BY COUNT(a) DESC, t
+        """)
+    List<Object[]> findTagUsage(Pageable pageable);
+
+    @Query("""
+        SELECT t, COUNT(a) FROM Article a JOIN a.tags t
+        WHERE a.id <> :excludedArticleId
+        GROUP BY t ORDER BY COUNT(a) DESC, t
+        """)
+    List<Object[]> findTagUsageExcluding(@Param("excludedArticleId") String excludedArticleId, Pageable pageable);
+
     @Override
     @EntityGraph(attributePaths = "author")
     List<Article> findAll();

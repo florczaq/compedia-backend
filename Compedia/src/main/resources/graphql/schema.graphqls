@@ -8,9 +8,11 @@ type Query {
         page: Int!,
         size: Int!,
         sortBy: String,
-        ascending: Boolean
+        ascending: Boolean,
+        tag: String
     ): PagedArticles!
     article(id: String!): Article!
+    tags(limit: Int): [TagCount!]!
     complexities: [ArticleComplexity]!
     comments(
         articleId: String!,
@@ -46,6 +48,7 @@ type Mutation {
         complexity: String!
         references: [String!]
     ): Article!
+    generateArticleTags(articleId: ID!): Article!
     deleteArticle(articleId: ID!): Boolean!
     editArticle(
         articleId: ID!
@@ -139,6 +142,11 @@ type Article {
 type Rating {
     positive: Int!
     negative: Int!
+}
+
+type TagCount {
+    tag: String!
+    count: Int!
 }
 
 type Comment {

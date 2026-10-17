@@ -212,6 +212,34 @@ mutation EditArticle($articleId: ID!, $title: String, $content: String, $complex
 
 ---
 
+### `generateArticleTags` — generate the tags of an article with Ollama 🔒 Auth required
+
+Author only. Reads the title and the beginning of the article and asks Ollama for 2 to 4 general tags. The tags that other articles already have are sent along, and the model is told to use them whenever they fit, so the set of tags stays small. At most one tag that no other article has is added. Calling it again replaces the current tags with new ones generated from the current content. If Ollama is unavailable, or returns nothing usable, the current tags stay as they are and the call fails with `extensions.code` `TAGS_UNAVAILABLE`.
+
+The call waits for Ollama, so it can take from a few seconds to a minute or more.
+
+Arguments:
+
+| Argument    | Type | Required |
+|-------------|------|----------|
+| `articleId` | `ID` | ✅        |
+
+```graphql
+mutation GenerateArticleTags($articleId: ID!) {
+  generateArticleTags(articleId: $articleId) {
+    id
+    tags
+  }
+}
+```
+
+**Response**
+```json
+{ "data": { "generateArticleTags": { "id": "article-id", "tags": ["cancer", "probiotics"] } } }
+```
+
+---
+
 ### `deleteArticle` — delete an article 🔒 Auth required
 
 Arguments:

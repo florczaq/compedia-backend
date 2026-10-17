@@ -2,6 +2,8 @@ package org.compedia.articles.resolvers;
 
 import lombok.extern.slf4j.Slf4j;
 import org.compedia.articles.dto.PagedArticlesDTO;
+import org.compedia.articles.dto.TagCountDTO;
+import org.compedia.articles.services.ArticleTagService;
 import org.compedia.comments.dto.PagedCommentsDTO;
 import org.compedia.common.dto.RatingDTO;
 import org.compedia.articles.entities.Article;
@@ -32,6 +34,9 @@ class ArticleResolverTest {
     private ArticleService service;
 
     @Mock
+    private ArticleTagService tagService;
+
+    @Mock
     private CommentService commentService;
 
     @InjectMocks
@@ -43,18 +48,47 @@ class ArticleResolverTest {
         // given
         PagedArticlesDTO mockArticlesDTO = new PagedArticlesDTO(
             List.of(new Article(), new Article()), 0, 10, 2, 1);
-        when(service.getAllArticles(null, 0, 10, "id", true, null)).thenReturn(mockArticlesDTO);
+        when(service.getAllArticles(null, 0, 10, "id", true, null, null)).thenReturn(mockArticlesDTO);
 
         // when
-        PagedArticlesDTO result = resolver.articles(null, null, 0, 10, "id", true);
+        PagedArticlesDTO result = resolver.articles(null, null, 0, 10, "id", true, null);
 
         // then
         assertEquals(mockArticlesDTO, result);
         assertEquals(2, result.content().size());
         assertEquals(0, result.page());
         assertEquals(10, result.size());
-        verify(service, times(1)).getAllArticles(null, 0, 10, "id", true, null);
+        verify(service, times(1)).getAllArticles(null, 0, 10, "id", true, null, null);
         verifyNoMoreInteractions(service);
+    }
+
+    @DisplayName("Should pass the tag filter to the service")
+    @Test
+    void articlesPassesTheTagFilter() throws IllegalArgumentCustomException {
+        PagedArticlesDTO page = new PagedArticlesDTO(List.of(new Article()), 0, 10, 1, 1);
+        when(service.getAllArticles(null, 0, 10, null, null, null, "cancer")).thenReturn(page);
+
+        assertEquals(page, resolver.articles(null, null, 0, 10, null, null, "cancer"));
+    }
+
+    @DisplayName("Should return the tags with their article counts")
+    @Test
+    void tagsReturnsCounts() {
+        List<TagCountDTO> counts = List.of(new TagCountDTO("cancer", 3), new TagCountDTO("nutrition", 1));
+        when(service.getTagCounts(20)).thenReturn(counts);
+
+        assertEquals(counts, resolver.tags(20));
+    }
+
+    @DisplayName("Should generate the tags for the signed-in user")
+    @Test
+    void generateArticleTagsUsesTheSignedInUser() throws Exception {
+        Article article = new Article().setId("abc123");
+        Authentication authentication = mock(Authentication.class);
+        when(authentication.getName()).thenReturn("user-1");
+        when(tagService.generateTags("abc123", "user-1")).thenReturn(article);
+
+        assertSame(article, resolver.generateArticleTags("abc123", authentication));
     }
 
     @DisplayName("Should return single article by id")
@@ -229,16 +263,16 @@ class ArticleResolverTest {
     @Test
     void handlesServiceExceptions() throws IllegalArgumentCustomException {
         //given
-        when(service.getAllArticles(null, 0, 10, "id", true, null))
+        when(service.getAllArticles(null, 0, 10, "id", true, null, null))
             .thenThrow(new IllegalArgumentCustomException("Invalid arguments"));
 
         //when
         assertThrows(
             IllegalArgumentCustomException.class,
-            () -> resolver.articles(null, null, 0, 10, "id", true)
+            () -> resolver.articles(null, null, 0, 10, "id", true, null)
         );
 
         //then
-        verify(service, times(1)).getAllArticles(null, 0, 10, "id", true, null);
+        verify(service, times(1)).getAllArticles(null, 0, 10, "id", true, null, null);
     }
 }
