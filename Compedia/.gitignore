@@ -4,6 +4,10 @@ target/
 !**/src/test/**/target/
 .env
 
+# Output of PdfOllamaServiceSampleOutputTest, recreated on every run
+src/test/resources/FoodAndFacts.md
+src/test/resources/assets/
+
 ### STS ###
 .apt_generated
 .classpath
