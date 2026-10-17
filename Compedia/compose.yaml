@@ -81,6 +81,29 @@ services:
         condition: service_healthy
     restart: "no"
 
+  # Turns scientific-article PDFs into structured text (sections, headings, paragraphs, references)
+  grobid:
+    image: grobid/grobid:0.8.2-crf
+    container_name: compedia_grobid
+    init: true
+    environment:
+      JAVA_TOOL_OPTIONS: "-XX:-UseContainerSupport -Xmx2g"
+    ulimits:
+      core: 0
+    ports:
+      - "8070:8070"
+    deploy:
+      resources:
+        limits:
+          memory: 4g
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8070/api/isalive || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    restart: unless-stopped
+
   server:
     build:
       context: .
@@ -97,6 +120,7 @@ services:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       OLLAMA_BASE_URL: http://ollama:11434
+      GROBID_URL: http://grobid:8070
     ports:
       - "8080:8080"
     volumes:
