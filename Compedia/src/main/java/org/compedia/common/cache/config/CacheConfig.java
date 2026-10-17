@@ -18,7 +18,7 @@ public class CacheConfig {
 
     @Bean
     public CacheManager cacheManager() {
-        LRUCacheManager cacheManager = new LRUCacheManager(5);
+        LRUCacheManager cacheManager = new LRUCacheManager(6);
 
         cacheManager.newCache("all_articles", LinkedList.class, 1);
         cacheManager.newCache("article", Article.class, 20);
