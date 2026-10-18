@@ -8,6 +8,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
+import java.time.LocalDateTime;
+
 public interface NotificationRepository extends JpaRepository<Notification, Integer> {
     @EntityGraph(attributePaths = {"article", "article.author", "author"})
     Page<Notification> findByRecipientIdOrderByDateCreatedDescIdDesc(String recipientId, Pageable pageable);
@@ -17,4 +19,8 @@ public interface NotificationRepository extends JpaRepository<Notification, Inte
     @Modifying
     @Query("update Notification n set n.read = true where n.recipient.id = :recipientId and n.read = false")
     int markAllRead(String recipientId);
+
+    @Modifying
+    @Query("delete from Notification n where n.dateCreated < :cutoff")
+    int deleteByDateCreatedBefore(LocalDateTime cutoff);
 }

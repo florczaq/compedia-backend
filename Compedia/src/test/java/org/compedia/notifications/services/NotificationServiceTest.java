@@ -1,5 +1,6 @@
 package org.compedia.notifications.services;
 
+import org.compedia.CompediaApplication;
 import org.compedia.articles.entities.Article;
 import org.compedia.articles.repositories.ArticleRepository;
 import org.compedia.common.exceptions.ForbiddenOperationException;
@@ -16,6 +17,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -87,6 +89,23 @@ class NotificationServiceTest {
         //when / then
         assertEquals(0, notificationService.notifyFollowersOfNewArticle("gone00"));
         verifyNoInteractions(followRepository);
+    }
+
+    @DisplayName("Should delete notifications older than the given number of days")
+    @Test
+    void deletesOldNotifications() {
+        //given
+        when(notificationRepository.deleteByDateCreatedBefore(any())).thenReturn(4);
+
+        //when
+        int deleted = notificationService.deleteOlderThanDays(30);
+
+        //then
+        assertEquals(4, deleted);
+        ArgumentCaptor<LocalDateTime> cutoff = ArgumentCaptor.forClass(LocalDateTime.class);
+        verify(notificationRepository).deleteByDateCreatedBefore(cutoff.capture());
+        assertTrue(cutoff.getValue().isBefore(LocalDateTime.now(CompediaApplication.ZONE_ID).minusDays(29)));
+        assertTrue(cutoff.getValue().isAfter(LocalDateTime.now(CompediaApplication.ZONE_ID).minusDays(31)));
     }
 
     @DisplayName("Should mark a notification read for its recipient")
