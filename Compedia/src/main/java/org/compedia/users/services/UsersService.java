@@ -1,5 +1,6 @@
 package org.compedia.users.services;
 
+import org.compedia.CompediaApplication;
 import jakarta.mail.MessagingException;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.validation.constraints.Email;
@@ -146,7 +147,7 @@ public class UsersService {
             .setId(IdGenerator.generateId(25, CHARACTERS.LOWERCASE_AND_UPPERCASE))
             .setUser(user)
             .setType(type)
-            .setExpirationDate(LocalDateTime.now().plus(requestTTL, ChronoUnit.MILLIS));
+            .setExpirationDate(LocalDateTime.now(CompediaApplication.ZONE_ID).plus(requestTTL, ChronoUnit.MILLIS));
 
         if ("CHANGE_EMAIL".equals(type)) {
             newRequest.addData("newEmail", email);

@@ -1,5 +1,6 @@
 package org.compedia.chat.controllers;
 
+import org.compedia.CompediaApplication;
 import org.compedia.chat.dto.MessageDTO;
 import org.compedia.chat.entities.ChatMessage;
 import org.compedia.chat.repositories.ChatMessageRepository;
@@ -80,15 +81,15 @@ class MessageControllerTest {
     @DisplayName("Should send message with current timestamp when dateSent is null")
     void sendMessageWithNullDateSent() {
         //given
-        LocalDateTime beforeTest = LocalDateTime.now().minusSeconds(1);
+        LocalDateTime beforeTest = LocalDateTime.now(CompediaApplication.ZONE_ID).minusSeconds(1);
         MessageDTO inputMessage = new MessageDTO(TEST_SENDER_ID, TEST_CONTENT, null);
         
-        ChatMessage savedMessage = new ChatMessage(TEST_SESSION_ID, TEST_SENDER_ID, TEST_CONTENT, LocalDateTime.now());
+        ChatMessage savedMessage = new ChatMessage(TEST_SESSION_ID, TEST_SENDER_ID, TEST_CONTENT, LocalDateTime.now(CompediaApplication.ZONE_ID));
         when(chatMessageRepository.save(any(ChatMessage.class))).thenReturn(savedMessage);
 
         //when
         MessageDTO result = messageController.send(inputMessage, TEST_SESSION_ID);
-        LocalDateTime afterTest = LocalDateTime.now().plusSeconds(1);
+        LocalDateTime afterTest = LocalDateTime.now(CompediaApplication.ZONE_ID).plusSeconds(1);
 
         //then
         assertNotNull(result);
@@ -109,10 +110,10 @@ class MessageControllerTest {
     @DisplayName("Should save message to repository with correct session ID")
     void saveMessageWithCorrectSessionId() {
         //given
-        MessageDTO inputMessage = new MessageDTO(TEST_SENDER_ID, TEST_CONTENT, LocalDateTime.now());
+        MessageDTO inputMessage = new MessageDTO(TEST_SENDER_ID, TEST_CONTENT, LocalDateTime.now(CompediaApplication.ZONE_ID));
         String customSessionId = "custom-session-789";
         
-        ChatMessage savedMessage = new ChatMessage(customSessionId, TEST_SENDER_ID, TEST_CONTENT, LocalDateTime.now());
+        ChatMessage savedMessage = new ChatMessage(customSessionId, TEST_SENDER_ID, TEST_CONTENT, LocalDateTime.now(CompediaApplication.ZONE_ID));
         when(chatMessageRepository.save(any(ChatMessage.class))).thenReturn(savedMessage);
 
         //when
@@ -130,7 +131,7 @@ class MessageControllerTest {
     @DisplayName("Should send message to correct user queue")
     void sendMessageToCorrectUserQueue() {
         //given
-        LocalDateTime testDate = LocalDateTime.now();
+        LocalDateTime testDate = LocalDateTime.now(CompediaApplication.ZONE_ID);
         MessageDTO inputMessage = new MessageDTO(TEST_SENDER_ID, TEST_CONTENT, testDate);
         
         ChatMessage savedMessage = new ChatMessage(TEST_SESSION_ID, TEST_SENDER_ID, TEST_CONTENT, testDate);
@@ -165,7 +166,7 @@ class MessageControllerTest {
     @DisplayName("Should return MessageDTO matching saved entity")
     void returnMessageDtoMatchingSavedEntity() {
         //given
-        LocalDateTime testDate = LocalDateTime.now();
+        LocalDateTime testDate = LocalDateTime.now(CompediaApplication.ZONE_ID);
         MessageDTO inputMessage = new MessageDTO(TEST_SENDER_ID, TEST_CONTENT, testDate);
         
         ChatMessage savedMessage = new ChatMessage(TEST_SESSION_ID, TEST_SENDER_ID, TEST_CONTENT, testDate);
@@ -184,7 +185,7 @@ class MessageControllerTest {
     @DisplayName("Should handle empty content message")
     void handleEmptyContentMessage() {
         //given
-        LocalDateTime testDate = LocalDateTime.now();
+        LocalDateTime testDate = LocalDateTime.now(CompediaApplication.ZONE_ID);
         MessageDTO inputMessage = new MessageDTO(TEST_SENDER_ID, "", testDate);
         
         ChatMessage savedMessage = new ChatMessage(TEST_SESSION_ID, TEST_SENDER_ID, "", testDate);
@@ -206,7 +207,7 @@ class MessageControllerTest {
     void handleLongContentMessage() {
         //given
         String longContent = "A".repeat(5000); // Max length from entity is 5000
-        LocalDateTime testDate = LocalDateTime.now();
+        LocalDateTime testDate = LocalDateTime.now(CompediaApplication.ZONE_ID);
         MessageDTO inputMessage = new MessageDTO(TEST_SENDER_ID, longContent, testDate);
         
         ChatMessage savedMessage = new ChatMessage(TEST_SESSION_ID, TEST_SENDER_ID, longContent, testDate);
@@ -225,7 +226,7 @@ class MessageControllerTest {
     @DisplayName("Should invoke messaging template with correct header attributes")
     void invokesMessagingTemplateWithCorrectHeaders() {
         //given
-        LocalDateTime testDate = LocalDateTime.now();
+        LocalDateTime testDate = LocalDateTime.now(CompediaApplication.ZONE_ID);
         MessageDTO inputMessage = new MessageDTO(TEST_SENDER_ID, TEST_CONTENT, testDate);
         
         ChatMessage savedMessage = new ChatMessage(TEST_SESSION_ID, TEST_SENDER_ID, TEST_CONTENT, testDate);
@@ -253,7 +254,7 @@ class MessageControllerTest {
     void handleSpecialCharactersInContent() {
         //given
         String specialContent = "Test <>&\"'!@#$%^*()_+-=[]{}|;:,.<>?/~`";
-        LocalDateTime testDate = LocalDateTime.now();
+        LocalDateTime testDate = LocalDateTime.now(CompediaApplication.ZONE_ID);
         MessageDTO inputMessage = new MessageDTO(TEST_SENDER_ID, specialContent, testDate);
         
         ChatMessage savedMessage = new ChatMessage(TEST_SESSION_ID, TEST_SENDER_ID, specialContent, testDate);
@@ -276,7 +277,7 @@ class MessageControllerTest {
     void handleUnicodeCharactersInContent() {
         //given
         String unicodeContent = "Hello 世界 🌍 café Москва";
-        LocalDateTime testDate = LocalDateTime.now();
+        LocalDateTime testDate = LocalDateTime.now(CompediaApplication.ZONE_ID);
         MessageDTO inputMessage = new MessageDTO(TEST_SENDER_ID, unicodeContent, testDate);
         
         ChatMessage savedMessage = new ChatMessage(TEST_SESSION_ID, TEST_SENDER_ID, unicodeContent, testDate);
@@ -294,8 +295,8 @@ class MessageControllerTest {
     @DisplayName("Should verify repository interaction count")
     void verifyRepositoryInteractionCount() {
         //given
-        MessageDTO inputMessage = new MessageDTO(TEST_SENDER_ID, TEST_CONTENT, LocalDateTime.now());
-        ChatMessage savedMessage = new ChatMessage(TEST_SESSION_ID, TEST_SENDER_ID, TEST_CONTENT, LocalDateTime.now());
+        MessageDTO inputMessage = new MessageDTO(TEST_SENDER_ID, TEST_CONTENT, LocalDateTime.now(CompediaApplication.ZONE_ID));
+        ChatMessage savedMessage = new ChatMessage(TEST_SESSION_ID, TEST_SENDER_ID, TEST_CONTENT, LocalDateTime.now(CompediaApplication.ZONE_ID));
         when(chatMessageRepository.save(any(ChatMessage.class))).thenReturn(savedMessage);
 
         //when
@@ -310,8 +311,8 @@ class MessageControllerTest {
     @DisplayName("Should verify messaging template interaction count")
     void verifyMessagingTemplateInteractionCount() {
         //given
-        MessageDTO inputMessage = new MessageDTO(TEST_SENDER_ID, TEST_CONTENT, LocalDateTime.now());
-        ChatMessage savedMessage = new ChatMessage(TEST_SESSION_ID, TEST_SENDER_ID, TEST_CONTENT, LocalDateTime.now());
+        MessageDTO inputMessage = new MessageDTO(TEST_SENDER_ID, TEST_CONTENT, LocalDateTime.now(CompediaApplication.ZONE_ID));
+        ChatMessage savedMessage = new ChatMessage(TEST_SESSION_ID, TEST_SENDER_ID, TEST_CONTENT, LocalDateTime.now(CompediaApplication.ZONE_ID));
         when(chatMessageRepository.save(any(ChatMessage.class))).thenReturn(savedMessage);
 
         //when

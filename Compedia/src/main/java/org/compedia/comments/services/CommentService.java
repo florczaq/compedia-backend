@@ -1,5 +1,6 @@
 package org.compedia.comments.services;
 
+import org.compedia.CompediaApplication;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.compedia.comments.dto.PagedCommentsDTO;
@@ -161,7 +162,7 @@ public class CommentService {
         String articleId = comment.getArticle().getId();
         
         comment.setContent(newContent);
-        comment.setEditedAt(LocalDateTime.now());
+        comment.setEditedAt(LocalDateTime.now(CompediaApplication.ZONE_ID));
         
         Comment savedComment = commentRepository.save(comment);
         evictCommentCacheForArticle(articleId);

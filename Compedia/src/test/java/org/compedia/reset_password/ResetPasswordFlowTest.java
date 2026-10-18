@@ -1,5 +1,6 @@
 package org.compedia.reset_password;
 
+import org.compedia.CompediaApplication;
 import io.github.cdimascio.dotenv.Dotenv;
 import org.compedia.email.services.EmailService;
 import org.compedia.users.entities.User;
@@ -120,7 +121,7 @@ class ResetPasswordFlowTest {
 
         assertEquals("CHANGE_PASSWORD", savedRequest.getType());
         assertEquals(USER_ID, savedRequest.getUser().getId());
-        assertTrue(savedRequest.getExpirationDate().isAfter(LocalDateTime.now()));
+        assertTrue(savedRequest.getExpirationDate().isAfter(LocalDateTime.now(CompediaApplication.ZONE_ID)));
 
         // Verify email sent
         ArgumentCaptor<String> emailBodyCaptor = ArgumentCaptor.forClass(String.class);

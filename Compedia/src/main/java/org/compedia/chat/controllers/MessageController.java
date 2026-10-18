@@ -1,5 +1,6 @@
 package org.compedia.chat.controllers;
 
+import org.compedia.CompediaApplication;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.compedia.chat.dto.MessageDTO;
@@ -27,7 +28,7 @@ public class MessageController {
     public MessageDTO send (MessageDTO message, @Header("SESSION_ID") String sessionId) {
         LocalDateTime dateSent = message.dateSent();
         if (dateSent == null) {
-            dateSent = LocalDateTime.now();
+            dateSent = LocalDateTime.now(CompediaApplication.ZONE_ID);
         }
         
         ChatMessage chatMessage = new ChatMessage(sessionId, message.senderId(), message.content(), dateSent);

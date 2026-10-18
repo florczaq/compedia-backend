@@ -1,5 +1,6 @@
 package org.compedia.security.authentication.services;
 
+import org.compedia.CompediaApplication;
 import java.time.LocalDateTime;
 import lombok.RequiredArgsConstructor;
 import org.compedia.security.authentication.exceptions.AuthenticationFailedException;
@@ -41,7 +42,7 @@ public class AuthenticationService implements UserDetailsService {
             email,
             passwordEncoder.encode(password),
             Role.USER,
-            LocalDateTime.now(),
+            LocalDateTime.now(CompediaApplication.ZONE_ID),
             termsAccepted
           )
         );

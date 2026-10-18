@@ -1,5 +1,6 @@
 package org.compedia.users.entities;
 
+import org.compedia.CompediaApplication;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -45,7 +46,7 @@ public class User {
     @PrePersist
     void fillDateCreated() {
         if (dateCreated == null) {
-            dateCreated = LocalDateTime.now();
+            dateCreated = LocalDateTime.now(CompediaApplication.ZONE_ID);
         }
     }
 

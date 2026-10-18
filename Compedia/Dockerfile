@@ -5,6 +5,7 @@ COPY src ./src
 RUN mvn clean package -DskipTests
 FROM amazoncorretto:21
 WORKDIR /app
+ENV TZ=UTC
 COPY .env* .
 COPY --from=build /app/target/*.jar app.jar
 EXPOSE 8080

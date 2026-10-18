@@ -1,5 +1,6 @@
 package org.compedia.users.cron;
 
+import org.compedia.CompediaApplication;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.compedia.users.repositories.UserActionRequestRepository;
@@ -19,7 +20,7 @@ public class ExpiredUserActionDeletion {
     public void clearExpiredUserActions() {
         log.info("Scheduler started: clearExpiredUserActions");
         int beforeDeletionCount = userActionRequestRepository.findAll().size();
-        userActionRequestRepository.deleteByExpirationDateBefore(LocalDateTime.now());
+        userActionRequestRepository.deleteByExpirationDateBefore(LocalDateTime.now(CompediaApplication.ZONE_ID));
         int afterDeletionCount = userActionRequestRepository.findAll().size();
         log.info("Deleted: {}", (beforeDeletionCount - afterDeletionCount));
     }
