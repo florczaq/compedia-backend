@@ -1,4 +1,6 @@
 # noinspection GraphQLTypeRedefinition
+scalar DateTime
+
 #=== QUERIES ===
 type Query {
     #=== ARTICLES ===
@@ -33,6 +35,14 @@ type Query {
     getCurrentUser: User!
     getUserById(id: String!): User!
     getActionDetails(actionId: String!): UserActionRequest!
+
+    #=== FOLLOWS ===
+    followers(userId: ID!, page: Int, size: Int): PagedUsers!
+    following(userId: ID!, page: Int, size: Int): PagedUsers!
+
+    #=== NOTIFICATIONS ===
+    notifications(page: Int, size: Int): PagedNotifications!
+    unreadNotificationCount: Int!
 
     #=== OTHER ===
     scienceArticleMetadata(doi: String!): ScienceArtMetadata!
@@ -81,6 +91,14 @@ type Mutation {
     changeUsersName(name:String!): User
     changeUsersEmail(email: String, actionId: String!): User
     changeUsersPassword(password: String!, actionId: String!): User
+
+    #=== FOLLOWS ===
+    followUser(userId: ID!): Boolean!
+    unfollowUser(userId: ID!): Boolean!
+
+    #=== NOTIFICATIONS ===
+    markNotificationRead(id: ID!): Boolean!
+    markAllNotificationsRead: Int!
 }
 
 #=== CHAT ===
@@ -123,15 +141,28 @@ type User {
     email: String
     role: Role!
     "Accounts created before this field existed got the date the column was added"
-    dateCreated: String
+    dateCreated: DateTime
     termsAccepted: Boolean!
+    followersCount: Int!
+    followingCount: Int!
+    "Whether the caller follows this user, null for anonymous callers"
+    isFollowing: Boolean
+}
+
+type Notification {
+    id: ID!
+    type: NotificationType!
+    article: Article!
+    author: User!
+    read: Boolean!
+    dateCreated: DateTime!
 }
 
 type Article {
     id: ID!
     title: String!
     content: String!
-    datePosted: String!
+    datePosted: DateTime!
     author: User
     complexity: ArticleComplexity!
     rating: Rating!
@@ -156,8 +187,8 @@ type Comment {
     id: ID!
     content: String!
     user: User!
-    datePosted: String!
-    editedAt: String
+    datePosted: DateTime!
+    editedAt: DateTime
     rating: Rating!
     "The signed-in user's vote: true = up, false = down, null = none or anonymous"
     myVote: Boolean
@@ -167,6 +198,22 @@ type Comment {
 #=== PAGINATION ===
 type PagedComments {
     content: [Comment!]!
+    page: Int!
+    size: Int!
+    totalElements: Int!
+    totalPages: Int!
+}
+
+type PagedUsers {
+    content: [User!]!
+    page: Int!
+    size: Int!
+    totalElements: Int!
+    totalPages: Int!
+}
+
+type PagedNotifications {
+    content: [Notification!]!
     page: Int!
     size: Int!
     totalElements: Int!
@@ -192,7 +239,7 @@ type AssetMetadata {
 type Message {
     senderId: ID!
     content: String!
-    dateSent: String!
+    dateSent: DateTime!
 }
 
 #=== ENUMS ===
@@ -200,6 +247,10 @@ enum ArticleComplexity {
     SIMPLE,
     INTERMEDIATE,
     COMPLEX,
+}
+
+enum NotificationType {
+    NEW_ARTICLE
 }
 
 enum Role {

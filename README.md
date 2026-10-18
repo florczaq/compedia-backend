@@ -184,6 +184,10 @@ query {
 | `getActionDetails`           | `actionId: String!`                                               | `UserActionRequest!`       | Get a pending user action request |
 | `requestUsersEmailChange`    | `email: String!`                                                  | `Boolean`                  | Initiate email change flow        |
 | `requestUsersPasswordChange` | —                                                                 | `Boolean`                  | Initiate password reset flow      |
+| `followers`                  | `userId: ID!`, `page?`, `size?`                                   | `PagedUsers!`              | Users following a user            |
+| `following`                  | `userId: ID!`, `page?`, `size?`                                   | `PagedUsers!`              | Users a user follows              |
+| `notifications`              | `page?`, `size?`                                                  | `PagedNotifications!`      | Your notifications, newest first  |
+| `unreadNotificationCount`    | —                                                                 | `Int!`                     | Number of unread notifications    |
 
 ### Mutations
 
@@ -204,6 +208,10 @@ query {
 | `changeUsersName`     | `name`                                                          | `User`           | Change the authenticated user's name |
 | `changeUsersEmail`    | `email`, `actionId`                                             | `User`           | Confirm an email change              |
 | `changeUsersPassword` | `password`, `actionId`                                          | `User`           | Confirm a password reset             |
+| `followUser`          | `userId: ID!`                                                   | `Boolean!`       | Follow a user (idempotent)           |
+| `unfollowUser`        | `userId: ID!`                                                   | `Boolean!`       | Unfollow a user (idempotent)         |
+| `markNotificationRead`| `id: ID!`                                                       | `Boolean!`       | Mark one notification as read        |
+| `markAllNotificationsRead` | —                                                          | `Int!`           | Mark all as read, returns the count  |
 
 ### Schema Objects
 

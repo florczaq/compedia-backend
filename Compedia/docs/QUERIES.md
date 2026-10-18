@@ -512,6 +512,68 @@ query {
 
 ---
 
+## Follows
+
+### `followers` / `following` — list who follows a user / who a user follows
+
+Public. `page` defaults to `0`, `size` to `20` (max `100`), newest follow first. `email` is only visible to its owner and admins.
+
+```graphql
+query {
+  followers(userId: "user-uuid", page: 0, size: 20) {
+    content { id name followersCount isFollowing }
+    page
+    size
+    totalElements
+    totalPages
+  }
+}
+```
+
+`following(userId: ...)` has the same shape. `User` also exposes `followersCount`, `followingCount` and `isFollowing` (`null` for anonymous callers).
+
+---
+
+## Notifications
+
+When a user you follow publishes an article (including via PDF import), a `NEW_ARTICLE` notification is created for you. Notifications are created asynchronously, shortly after the article is saved.
+
+### `notifications` — list your notifications 🔒 Auth required
+
+```graphql
+query {
+  notifications(page: 0, size: 20) {
+    content {
+      id
+      type
+      read
+      dateCreated
+      author { id name }
+      article { id title }
+    }
+    page
+    size
+    totalElements
+    totalPages
+  }
+}
+```
+
+### `unreadNotificationCount` — number of unread notifications 🔒 Auth required
+
+```graphql
+query {
+  unreadNotificationCount
+}
+```
+
+**Response**
+```json
+{ "data": { "unreadNotificationCount": 3 } }
+```
+
+---
+
 ## Chat
 
 ### `chatSessions` — chat sessions for a user

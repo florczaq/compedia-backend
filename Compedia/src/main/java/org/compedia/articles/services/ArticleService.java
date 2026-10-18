@@ -1,5 +1,6 @@
 package org.compedia.articles.services;
 
+import org.compedia.CompediaApplication;
 import jakarta.transaction.Transactional;
 import jakarta.validation.constraints.NotBlank;
 import lombok.NonNull;
@@ -26,8 +27,10 @@ import org.compedia.common.exceptions.ForbiddenOperationException;
 import org.compedia.scienceArticles.services.ScienceArtService;
 import org.compedia.users.entities.User;
 import org.compedia.security.authentication.services.AuthenticationService;
+import org.compedia.follows.events.ArticlePublishedEvent;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.InvalidDataAccessApiUsageException;
 import org.springframework.data.domain.PageRequest;
@@ -56,6 +59,7 @@ public class ArticleService {
     private final ArticleCacheService articleCacheService;
     private final AuthenticationService authenticationService;
     private final ScienceArtService scienceArtService;
+    private final ApplicationEventPublisher eventPublisher;
 
     public PagedArticlesDTO getAllArticles(
         String search,
@@ -165,7 +169,7 @@ public class ArticleService {
             .setId(generatedId)
             .setTitle(title)
             .setContent(content)
-            .setDatePosted(LocalDateTime.now())
+            .setDatePosted(LocalDateTime.now(CompediaApplication.ZONE_ID))
             .setAuthor(user)
             .setComplexity(complexityValue)
             .setReferences(scientificArticlesReferences);
@@ -173,6 +177,7 @@ public class ArticleService {
         var savedArticle = articleRepository.save(newArticle);
 
         articleCacheService.evictAllArticles();
+        eventPublisher.publishEvent(new ArticlePublishedEvent(savedArticle.getId(), authorId));
         return savedArticle;
     }
 

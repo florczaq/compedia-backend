@@ -26,4 +26,21 @@ public class AsyncConfig {
         executor.initialize();
         return executor;
     }
+
+    @Bean("notificationExecutor")
+    public ThreadPoolTaskExecutor notificationExecutor(
+        @Value("${notifications.executor.core-pool-size:2}") int corePoolSize,
+        @Value("${notifications.executor.max-pool-size:4}") int maxPoolSize,
+        @Value("${notifications.executor.queue-capacity:100}") int queueCapacity
+    ) {
+        ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+        executor.setCorePoolSize(corePoolSize);
+        executor.setMaxPoolSize(maxPoolSize);
+        executor.setQueueCapacity(queueCapacity);
+        executor.setThreadNamePrefix("notifications-");
+        executor.setWaitForTasksToCompleteOnShutdown(true);
+        executor.setAwaitTerminationSeconds(30);
+        executor.initialize();
+        return executor;
+    }
 }

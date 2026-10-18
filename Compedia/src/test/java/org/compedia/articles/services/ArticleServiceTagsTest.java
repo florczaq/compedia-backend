@@ -14,6 +14,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
@@ -24,6 +25,7 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -47,7 +49,8 @@ class ArticleServiceTagsTest {
     @BeforeEach
     void setUp() {
         articleService = new ArticleService(
-            articleRepository, ratingRepository, articleCacheService, authenticationService, scienceArtService);
+            articleRepository, ratingRepository, articleCacheService, authenticationService, scienceArtService,
+            mock(ApplicationEventPublisher.class));
     }
 
     private static Article article(String id, String... tags) {

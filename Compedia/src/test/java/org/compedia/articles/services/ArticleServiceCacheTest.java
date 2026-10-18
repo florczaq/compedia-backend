@@ -20,6 +20,7 @@ import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.EnableCaching;
 import org.springframework.cache.concurrent.ConcurrentMapCache;
 import org.springframework.cache.support.SimpleCacheManager;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
@@ -414,7 +415,8 @@ class ArticleServiceCacheTest {
                 ratingRepository,
                 articleCacheService,
                 authenticationService,
-                scienceArtService
+                scienceArtService,
+                mock(ApplicationEventPublisher.class)
             );
         }
     }

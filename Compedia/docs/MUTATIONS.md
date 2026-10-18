@@ -595,6 +595,45 @@ mutation ChangeUsersPassword($password: String!, $actionId: String!) {
 
 ---
 
+## Follows & Notifications
+
+### `followUser` / `unfollowUser` — follow or unfollow a user 🔒 Auth required
+
+Both are idempotent. Following yourself fails with `CANNOT_FOLLOW_SELF`; an unknown user returns `404`.
+
+```graphql
+mutation {
+  followUser(userId: "user-uuid")
+}
+```
+
+**Response**
+```json
+{ "data": { "followUser": true } }
+```
+
+### `markNotificationRead` — mark one notification as read 🔒 Auth required
+
+Returns `403` if the notification belongs to another user.
+
+```graphql
+mutation {
+  markNotificationRead(id: 12)
+}
+```
+
+### `markAllNotificationsRead` — mark all your notifications as read 🔒 Auth required
+
+Returns the number of notifications that were unread.
+
+```graphql
+mutation {
+  markAllNotificationsRead
+}
+```
+
+---
+
 ## Assets (REST)
 
 ### `POST /api/v1/articles/assets` — upload an asset file
