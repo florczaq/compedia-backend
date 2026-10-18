@@ -612,6 +612,21 @@ mutation {
 { "data": { "followUser": true } }
 ```
 
+### `followTag` / `unfollowTag` — follow or unfollow a tag 🔒 Auth required
+
+Both are idempotent. The tag is trimmed and lowercased, 1–30 characters; otherwise it fails with `INVALID_TAG`. The tag does not have to exist on any article yet.
+
+```graphql
+mutation {
+  followTag(tag: "Nutrition")
+}
+```
+
+**Response**
+```json
+{ "data": { "followTag": true } }
+```
+
 ### `markNotificationRead` — mark one notification as read 🔒 Auth required
 
 Returns `403` if the notification belongs to another user.

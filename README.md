@@ -186,6 +186,8 @@ query {
 | `requestUsersPasswordChange` | —                                                                 | `Boolean`                  | Initiate password reset flow      |
 | `followers`                  | `userId: ID!`, `page?`, `size?`                                   | `PagedUsers!`              | Users following a user            |
 | `following`                  | `userId: ID!`, `page?`, `size?`                                   | `PagedUsers!`              | Users a user follows              |
+| `followedTags`               | —                                                                 | `[String!]!`               | Tags you follow                   |
+| `followedTagsFeed`           | `page?`, `size?`                                                  | `PagedArticles!`           | Recent articles on followed tags  |
 | `notifications`              | `page?`, `size?`                                                  | `PagedNotifications!`      | Your notifications, newest first  |
 | `unreadNotificationCount`    | —                                                                 | `Int!`                     | Number of unread notifications    |
 
@@ -210,6 +212,8 @@ query {
 | `changeUsersPassword` | `password`, `actionId`                                          | `User`           | Confirm a password reset             |
 | `followUser`          | `userId: ID!`                                                   | `Boolean!`       | Follow a user (idempotent)           |
 | `unfollowUser`        | `userId: ID!`                                                   | `Boolean!`       | Unfollow a user (idempotent)         |
+| `followTag`           | `tag: String!`                                                  | `Boolean!`       | Follow a tag (idempotent)            |
+| `unfollowTag`         | `tag: String!`                                                  | `Boolean!`       | Unfollow a tag (idempotent)          |
 | `markNotificationRead`| `id: ID!`                                                       | `Boolean!`       | Mark one notification as read        |
 | `markAllNotificationsRead` | —                                                          | `Int!`           | Mark all as read, returns the count  |
 

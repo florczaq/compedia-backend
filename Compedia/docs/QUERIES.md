@@ -534,6 +534,41 @@ query {
 
 ---
 
+## Followed Tags
+
+### `followedTags` — list the tags you follow 🔒 Auth required
+
+Tags are stored lowercase, sorted alphabetically.
+
+```graphql
+query {
+  followedTags
+}
+```
+
+**Response**
+```json
+{ "data": { "followedTags": ["cancer", "nutrition"] } }
+```
+
+### `followedTagsFeed` — recent articles with any followed tag 🔒 Auth required
+
+Newest first. `page` defaults to `0`, `size` to `20` (max `100`). Tag matching ignores case. Returns an empty page when no tags are followed.
+
+```graphql
+query {
+  followedTagsFeed(page: 0, size: 20) {
+    content { id title tags datePosted author { id name } }
+    page
+    size
+    totalElements
+    totalPages
+  }
+}
+```
+
+---
+
 ## Notifications
 
 When a user you follow publishes an article (including via PDF import), a `NEW_ARTICLE` notification is created for you. Notifications are created asynchronously, shortly after the article is saved.

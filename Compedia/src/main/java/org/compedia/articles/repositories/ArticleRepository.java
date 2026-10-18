@@ -29,6 +29,18 @@ public interface ArticleRepository extends JpaRepository<Article, String> {
         """)
     List<Article> findByAnyTag(@Param("tags") Collection<String> tags);
 
+    @EntityGraph(attributePaths = "author")
+    @Query(value = """
+        SELECT DISTINCT a FROM Article a JOIN a.tags t
+        WHERE LOWER(t) IN :tags
+        ORDER BY a.datePosted DESC
+        """,
+        countQuery = """
+        SELECT COUNT(DISTINCT a) FROM Article a JOIN a.tags t
+        WHERE LOWER(t) IN :tags
+        """)
+    Page<Article> findByAnyTagIgnoreCase(@Param("tags") Collection<String> tags, Pageable pageable);
+
     @Query("""
         SELECT t, COUNT(a) FROM Article a JOIN a.tags t
         GROUP BY t ORDER BY COUNT(a) DESC, t

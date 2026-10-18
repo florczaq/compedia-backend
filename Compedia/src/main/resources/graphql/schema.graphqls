@@ -40,6 +40,10 @@ type Query {
     followers(userId: ID!, page: Int, size: Int): PagedUsers!
     following(userId: ID!, page: Int, size: Int): PagedUsers!
 
+    #=== FOLLOWED TAGS ===
+    followedTags: [String!]!
+    followedTagsFeed(page: Int, size: Int): PagedArticles!
+
     #=== NOTIFICATIONS ===
     notifications(page: Int, size: Int): PagedNotifications!
     unreadNotificationCount: Int!
@@ -95,6 +99,10 @@ type Mutation {
     #=== FOLLOWS ===
     followUser(userId: ID!): Boolean!
     unfollowUser(userId: ID!): Boolean!
+
+    #=== FOLLOWED TAGS ===
+    followTag(tag: String!): Boolean!
+    unfollowTag(tag: String!): Boolean!
 
     #=== NOTIFICATIONS ===
     markNotificationRead(id: ID!): Boolean!
