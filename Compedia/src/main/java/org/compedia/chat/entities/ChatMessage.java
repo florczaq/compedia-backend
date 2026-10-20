@@ -25,8 +25,8 @@ public class ChatMessage {
     @Column(name = "sender_id", length = 36, nullable = false)
     private String senderId;
 
-    @Lob
-    @Column(name = "content", nullable = false)
+    // Not @Lob: on PostgreSQL that is an oid large object, which can't be read outside a transaction
+    @Column(name = "content", nullable = false, columnDefinition = "text")
     private String content;
 
     @Column(name = "date_sent", nullable = false)
