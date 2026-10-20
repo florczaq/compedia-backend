@@ -10,6 +10,7 @@ import org.compedia.common.dto.RatingDTO;
 import org.compedia.articles.entities.Article;
 import org.compedia.articles.enums.ArticleComplexity;
 import org.compedia.articles.services.ArticleService;
+import org.compedia.users.entities.Role;
 import org.compedia.comments.services.CommentService;
 import org.compedia.common.exceptions.IllegalArgumentCustomException;
 import org.compedia.common.exceptions.EntityNotFoundException;
@@ -41,6 +42,7 @@ public class ArticleResolver {
      * @param size       the number of articles per page
      * @param sortBy     an optional field by which to sort the articles (defaults to unsorted)
      * @param ascending  an optional boolean indicating whether to sort in ascending order (defaults to true if sortBy is provided, otherwise ignored)
+     * @param authorRole an optional role; only articles whose author has this role are returned
      * @return a PagedArticlesDTO containing the list of articles and pagination information
      * @throws IllegalArgumentCustomException if any of the pagination or sorting arguments are invalid
      */
@@ -52,12 +54,13 @@ public class ArticleResolver {
         @Argument int size,
         @Argument String sortBy, // Optional, defaults to unsorted
         @Argument Boolean ascending, // Optional, defaults to true if sortBy is provided, otherwise ignored
-        @Argument String tag
+        @Argument String tag,
+        @Argument Role authorRole // Optional
     ) throws IllegalArgumentCustomException {
         if (complexity != null) { // If complexity is provided, convert it to uppercase to match enum values
             complexity = complexity.toUpperCase();
         }
-        return service.getAllArticles(search, page, size, sortBy, ascending, complexity, tag);
+        return service.getAllArticles(search, page, size, sortBy, ascending, complexity, tag, authorRole);
     }
 
     @QueryMapping

@@ -11,7 +11,9 @@ type Query {
         size: Int!,
         sortBy: String,
         ascending: Boolean,
-        tag: String
+        tag: String,
+        "Only articles written by authors with this role"
+        authorRole: Role
     ): PagedArticles!
     article(id: String!): Article!
     tags(limit: Int): [TagCount!]!
@@ -25,15 +27,20 @@ type Query {
     ): PagedComments!
 
     #=== CHAT ===
-    chatSessions(userId: ID!): [ChatSessionInfo!]!
+    "The signed-in user's conversations"
+    chatSessions: [ChatSessionInfo!]!
+    "Newest first. Only for participants of the session"
     chatHistory(sessionId: String!): [Message!]!
-    allChatSessions: [String!]!
+    "The one conversation with this user, whether or not it has messages yet"
+    chatSessionWith(userId: ID!): ChatSessionInfo!
 
     #=== User Management ===
     requestUsersEmailChange(email: String!): Boolean
     requestUsersPasswordChange: Boolean
     getCurrentUser: User!
     getUserById(id: String!): User!
+    "Case-insensitive name search, optionally limited to one role"
+    searchUsers(search: String, role: Role, page: Int, size: Int): PagedUsers!
     getActionDetails(actionId: String!): UserActionRequest!
 
     #=== FOLLOWS ===

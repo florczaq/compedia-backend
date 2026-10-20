@@ -24,6 +24,7 @@ Arguments:
 | `sortBy`     | `String`  | ❌        | Field to sort by (e.g. `"datePosted"`, `"title"`)          |
 | `ascending`  | `Boolean` | ❌        | Sort direction; defaults to `true` when `sortBy` is set    |
 | `tag`        | `String`  | ❌        | Only articles that have this tag (case-insensitive)        |
+| `authorRole` | `Role`    | ❌        | Only articles written by authors with this role (`STUDENT`, `PROFESSOR`, `ADMIN`, `USER`) |
 
 ```graphql
 query GetArticles($page: Int!, $size: Int!, $search: String, $complexity: String, $sortBy: String, $ascending: Boolean, $tag: String) {
@@ -431,6 +432,27 @@ query GetUserById($id: String!) {
 
 ---
 
+### `searchUsers` — find users by name, optionally by role
+
+Case-insensitive substring match on the name, sorted by name. E-mail addresses are not searched. `page` defaults to `0`, `size` to `20` (max `100`).
+
+| Argument | Type     | Required | Description                                     |
+|----------|----------|----------|-------------------------------------------------|
+| `search` | `String` | ❌        | Part of the name; empty matches everyone        |
+| `role`   | `Role`   | ❌        | `STUDENT`, `PROFESSOR`, `ADMIN` or `USER`       |
+
+```graphql
+query SearchUsers($search: String, $role: Role) {
+  searchUsers(search: $search, role: $role, page: 0, size: 20) {
+    content { id name role }
+    totalElements
+    totalPages
+  }
+}
+```
+
+---
+
 ### `getActionDetails` — get details of a pending user action request
 
 Arguments:
@@ -611,26 +633,17 @@ query {
 
 ## Chat
 
-### `chatSessions` — chat sessions for a user
+### `chatSessions` — your chat sessions 🔒 Auth required
 
-Arguments:
-
-| Argument | Type | Required |
-|----------|------|----------|
-| `userId` | `ID` | ✅        |
+Takes no arguments; returns the signed-in user's conversations, most recent first.
 
 ```graphql
-query GetChatSessions($userId: ID!) {
-  chatSessions(userId: $userId) {
+query GetChatSessions {
+  chatSessions {
     sessionId
     corespondentName
   }
 }
-```
-
-**Variables**
-```json
-{ "userId": "user-uuid" }
 ```
 
 **Response**
@@ -646,7 +659,21 @@ query GetChatSessions($userId: ID!) {
 
 ---
 
-### `chatHistory` — messages in a session
+### `chatSessionWith` — the conversation with a user 🔒 Auth required
+
+Returns the one session id for you and `userId` (the two ids joined by `_` in sorted order), whether or not it has messages yet. Use it to open a chat and for the `SESSION_ID` header when sending. `BAD_REQUEST` for yourself, `NOT_FOUND` for an unknown user.
+
+```graphql
+query ChatSessionWith($userId: ID!) {
+  chatSessionWith(userId: $userId) { sessionId corespondentName }
+}
+```
+
+---
+
+### `chatHistory` — messages in a session 🔒 Auth required
+
+Newest first. `FORBIDDEN` unless you are one of the two participants.
 
 Arguments:
 
@@ -677,25 +704,6 @@ query GetChatHistory($sessionId: String!) {
       { "senderId": "user-uuid", "content": "Hello!", "dateSent": "2026-03-07T12:00:00" },
       { "senderId": "ai", "content": "Hi, how can I help?", "dateSent": "2026-03-07T12:00:01" }
     ]
-  }
-}
-```
-
----
-
-### `allChatSessions` — list every session ID *(dev/testing only)*
-
-```graphql
-query {
-  allChatSessions
-}
-```
-
-**Response**
-```json
-{
-  "data": {
-    "allChatSessions": ["session-abc", "session-xyz"]
   }
 }
 ```

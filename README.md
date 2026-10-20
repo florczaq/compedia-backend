@@ -70,6 +70,9 @@ EMAIL_PASSWORD=
 | `POST` | `/auth/refresh`  | Exchange a `refreshToken` (JSON body) for new tokens            |
 | `POST` | `/auth/logout`   | Invalidate a `refreshToken` (JSON body)                         |
 
+The role is derived from the email on registration: `@student.pk.edu.pl` → `STUDENT`, `@pk.edu.pl` → `PROFESSOR`,
+anything else → `USER`. Token responses include a `role` field, and both tokens carry a `role` claim.
+
 Send the access token as `Authorization: Bearer <token>`. `GET /auth/refresh?t=...` is deprecated because the token
 ends up in access logs.
 
@@ -98,25 +101,36 @@ The application uses STOMP over WebSocket for real-time chat.
 | Destination                        | Direction       | Description                                        |
 |------------------------------------|-----------------|----------------------------------------------------|
 | `/app/chat`                        | Client → Server | Send a chat message (requires `SESSION_ID` header) |
-| `/user/{sessionId}/queue/messages` | Server → Client | Receive messages for a session                     |
+| `/user/queue/messages`             | Server → Client | Messages of all your conversations                 |
+| `/user/queue/errors`               | Server → Client | Why a message was refused                          |
+
+### Authentication
+
+The WebSocket handshake needs no token (browsers can't set headers on it). Send the access token in the STOMP
+`CONNECT` frame instead: `Authorization: Bearer <accessToken>`. A `CONNECT` without a valid token is refused, and
+clients may only subscribe to `/user/queue/...`. The sender of a message is always the connected user.
+
+### Session ids
+
+A session id is the two user ids joined by `_` in sorted order. Get it from the `chatSessionWith(userId)` query rather
+than building it. Only the two participants can read the history or send into the session.
 
 ### Subscribing to messages
 
-To receive messages for a specific chat session, clients must subscribe to the destination
-`/user/{sessionId}/queue/messages`,
-replacing `{sessionId}` with the actual session ID. This allows the server to send messages only to clients subscribed
-to that session.
+Subscribe to `/user/queue/messages`. Every message of a session is delivered to both participants (the sender
+too, so their other tabs stay in sync).
 
 ### Example: sending a chat message via STOMP (SockJS)
 
 Connect to the WebSocket endpoint at `/api/chat` (SockJS is also supported). A `SESSION_ID` header identifying the
-chat session must be sent with every message. The payload is a JSON object matching the `MessageDTO` structure.
+chat session must be sent with every message. The payload is a JSON object matching the `MessageDTO` structure;
+`senderId` is ignored.
 
 ```javascript
 const socket = new SockJS('http://localhost:8080/api/chat');
 const stompClient = Stomp.over(socket);
 
-stompClient.connect({}, () => {
+stompClient.connect({Authorization: 'Bearer ' + accessToken}, () => {
     // Subscribe to receive messages for this session
     stompClient.subscribe('/user/queue/messages', (frame) => {
         const message = JSON.parse(frame.body);
@@ -126,7 +140,6 @@ stompClient.connect({}, () => {
 
     // Send a message — SESSION_ID header is required
     stompClient.send('/app/chat', {SESSION_ID: 'your-session-id'}, JSON.stringify({
-        senderId: 'user-123',
         content: 'Hello!',
         dateSent: null   // optional — server uses current time when null
     }));
@@ -176,9 +189,9 @@ query {
 | `complexities`               | —                                                                 | `[ArticleComplexity]!`     | List all complexity enum values   |
 | `scienceArticleMetadata`     | `doi: String!`                                                    | `ScienceArtMetadata!`      | Resolve DOI metadata for a paper  |
 | `scienceArticleGraph`        | `doi: String!`, `level: Int!`                                     | `ScientificArticlesGraph!` | Reference graph for a paper       |
-| `chatSessions`               | `userId: ID!`                                                     | `[ChatSessionInfo!]!`      | Get chat sessions for a user      |
-| `chatHistory`                | `sessionId: String!`                                              | `[Message!]!`              | Get message history for a session |
-| `allChatSessions`            | —                                                                 | `[String!]!`               | List all session IDs              |
+| `chatSessions`               | —                                                                 | `[ChatSessionInfo!]!`      | The signed-in user's chats        |
+| `chatHistory`                | `sessionId: String!`                                              | `[Message!]!`              | History (participants only)       |
+| `chatSessionWith`            | `userId: ID!`                                                     | `ChatSessionInfo!`         | The one chat with a user          |
 | `getCurrentUser`             | —                                                                 | `User!`                    | Get the authenticated user        |
 | `getUserById`                | `id: String!`                                                     | `User!`                    | Get a user by ID                  |
 | `getActionDetails`           | `actionId: String!`                                               | `UserActionRequest!`       | Get a pending user action request |

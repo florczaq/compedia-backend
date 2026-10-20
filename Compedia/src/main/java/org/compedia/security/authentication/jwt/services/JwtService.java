@@ -38,6 +38,10 @@ public class JwtService {
     public String generateToken (String uuid, TokenType tokenType) {
         return createToken(uuid, tokenType);
     }
+
+    public String generateToken (String uuid, TokenType tokenType, String role) {
+        return createToken(uuid, tokenType, Map.of("role", role));
+    }
     
     public boolean validateToken (String token, TokenType expectedType) {
         try {

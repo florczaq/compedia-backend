@@ -48,17 +48,17 @@ class ArticleResolverTest {
         // given
         PagedArticlesDTO mockArticlesDTO = new PagedArticlesDTO(
             List.of(new Article(), new Article()), 0, 10, 2, 1);
-        when(service.getAllArticles(null, 0, 10, "id", true, null, null)).thenReturn(mockArticlesDTO);
+        when(service.getAllArticles(null, 0, 10, "id", true, null, null, null)).thenReturn(mockArticlesDTO);
 
         // when
-        PagedArticlesDTO result = resolver.articles(null, null, 0, 10, "id", true, null);
+        PagedArticlesDTO result = resolver.articles(null, null, 0, 10, "id", true, null, null);
 
         // then
         assertEquals(mockArticlesDTO, result);
         assertEquals(2, result.content().size());
         assertEquals(0, result.page());
         assertEquals(10, result.size());
-        verify(service, times(1)).getAllArticles(null, 0, 10, "id", true, null, null);
+        verify(service, times(1)).getAllArticles(null, 0, 10, "id", true, null, null, null);
         verifyNoMoreInteractions(service);
     }
 
@@ -66,9 +66,9 @@ class ArticleResolverTest {
     @Test
     void articlesPassesTheTagFilter() throws IllegalArgumentCustomException {
         PagedArticlesDTO page = new PagedArticlesDTO(List.of(new Article()), 0, 10, 1, 1);
-        when(service.getAllArticles(null, 0, 10, null, null, null, "cancer")).thenReturn(page);
+        when(service.getAllArticles(null, 0, 10, null, null, null, "cancer", null)).thenReturn(page);
 
-        assertEquals(page, resolver.articles(null, null, 0, 10, null, null, "cancer"));
+        assertEquals(page, resolver.articles(null, null, 0, 10, null, null, "cancer", null));
     }
 
     @DisplayName("Should return the tags with their article counts")
@@ -263,16 +263,16 @@ class ArticleResolverTest {
     @Test
     void handlesServiceExceptions() throws IllegalArgumentCustomException {
         //given
-        when(service.getAllArticles(null, 0, 10, "id", true, null, null))
+        when(service.getAllArticles(null, 0, 10, "id", true, null, null, null))
             .thenThrow(new IllegalArgumentCustomException("Invalid arguments"));
 
         //when
         assertThrows(
             IllegalArgumentCustomException.class,
-            () -> resolver.articles(null, null, 0, 10, "id", true, null)
+            () -> resolver.articles(null, null, 0, 10, "id", true, null, null)
         );
 
         //then
-        verify(service, times(1)).getAllArticles(null, 0, 10, "id", true, null, null);
+        verify(service, times(1)).getAllArticles(null, 0, 10, "id", true, null, null, null);
     }
 }

@@ -6,6 +6,7 @@ import org.compedia.articles.repositories.ArticleRepository;
 import org.compedia.common.exceptions.ForbiddenOperationException;
 import org.compedia.scienceArticles.services.ScienceArtService;
 import org.compedia.security.authentication.services.AuthenticationService;
+import org.compedia.users.entities.Role;
 import org.compedia.users.entities.User;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -85,6 +86,20 @@ class ArticleServiceTagsTest {
         assertEquals(2, articleService.getAllArticles(null, 0, 10, null, null, null, " ").content().size());
         assertEquals(2, articleService.getAllArticles(null, 0, 10, null, null, null, null).content().size());
         assertEquals(2, articleService.getAllArticles(null, 0, 10, null, null, null).content().size());
+    }
+
+    @DisplayName("Should return only articles written by authors with the given role")
+    @Test
+    void filtersByAuthorRole() throws Exception {
+        Article byStudent = new Article().setId("aaaaaa").setAuthor(new User().setId("s").setRole(Role.STUDENT));
+        Article byProfessor = new Article().setId("bbbbbb").setAuthor(new User().setId("p").setRole(Role.PROFESSOR));
+        when(articleCacheService.getAllArticles()).thenReturn(List.of(byStudent, byProfessor));
+
+        var result = articleService.getAllArticles(null, 0, 10, null, null, null, null, Role.PROFESSOR);
+
+        assertEquals(1, result.content().size());
+        assertEquals("bbbbbb", result.content().get(0).getId());
+        assertEquals(2, articleService.getAllArticles(null, 0, 10, null, null, null, null, null).content().size());
     }
 
     @DisplayName("Should find articles by a tag even when the search word is misspelled, and list them with the plain matches, newest first")

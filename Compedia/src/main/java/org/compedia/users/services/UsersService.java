@@ -2,20 +2,25 @@ package org.compedia.users.services;
 
 import org.compedia.CompediaApplication;
 import jakarta.mail.MessagingException;
-import jakarta.persistence.EntityNotFoundException;
 import jakarta.validation.constraints.Email;
 import lombok.RequiredArgsConstructor;
+import org.compedia.common.exceptions.EntityNotFoundException;
 import org.compedia.common.exceptions.IllegalArgumentCustomException;
 import org.compedia.common.exceptions.UnsuccessfulOperationException;
 import org.compedia.common.generator.IdGenerator;
 import org.compedia.common.generator.enums.CHARACTERS;
 import org.compedia.email.services.EmailService;
 import org.compedia.email.utils.utils.MailMessages;
+import org.compedia.follows.dto.PagedUsersDTO;
+import org.compedia.users.entities.Role;
 import org.compedia.users.entities.User;
 import org.compedia.users.entities.UserActionRequest;
 import org.compedia.users.repositories.UserActionRequestRepository;
 import org.compedia.users.repositories.UserRepository;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -26,6 +31,8 @@ import java.time.temporal.ChronoUnit;
 @Service
 @RequiredArgsConstructor
 public class UsersService {
+    private static final int MAX_SEARCH_PAGE_SIZE = 100;
+
     private final UserRepository userRepository;
     private final UserActionRequestRepository userActionRequestRepository;
     private final EmailService emailService;
@@ -44,14 +51,14 @@ public class UsersService {
     private String frontendUrl;
 
 
-    public User changeUsersName(String name, Authentication authentication) throws IllegalArgumentCustomException {
+    public User changeUsersName(String name, Authentication authentication) throws IllegalArgumentCustomException, EntityNotFoundException {
         validateNotBlank(name, "Name");
         User user = getUser(authentication);
         user.setName(name.trim());
         return userRepository.save(user);
     }
 
-    public void requestUsersEmailChange(@Email String newEmail, Authentication authentication) throws UnsuccessfulOperationException {
+    public void requestUsersEmailChange(@Email String newEmail, Authentication authentication) throws UnsuccessfulOperationException, EntityNotFoundException {
         var user = getUser(authentication);
 
         this.sendUserActionRequest(
@@ -64,7 +71,7 @@ public class UsersService {
         );
     }
 
-    public void requestUsersPasswordChange(Authentication authentication) throws UnsuccessfulOperationException {
+    public void requestUsersPasswordChange(Authentication authentication) throws UnsuccessfulOperationException, EntityNotFoundException {
         var user = getUser(authentication);
 
         this.sendUserActionRequest(
@@ -97,7 +104,7 @@ public class UsersService {
         }
     }
 
-    public UserActionRequest getActionDetails(String actionId) {
+    public UserActionRequest getActionDetails(String actionId) throws EntityNotFoundException {
         var action = userActionRequestRepository.findById(actionId).orElseThrow(() -> new EntityNotFoundException("Invalid action id. Request doesn't exist"));
         if (!action.notExpired()) {
             throw new EntityNotFoundException("Request has expired");
@@ -105,16 +112,37 @@ public class UsersService {
         return action;
     }
 
-    public User getUser(Authentication authentication) {
+    public User getUser(Authentication authentication) throws EntityNotFoundException {
         return this.getUser(authentication.getName());
     }
 
-    public User getUser(String id) {
+    public User getUser(String id) throws EntityNotFoundException {
         return userRepository.findById(id)
             .orElseThrow(() -> new EntityNotFoundException("User not found"));
     }
 
-    public User changeUsersPassword(String password, String actionId) throws IllegalArgumentCustomException {
+    /**
+     * Name search with an optional role filter. A blank search matches everyone; an unknown role is rejected.
+     */
+    public PagedUsersDTO searchUsers(String search, String role, int page, int size) throws IllegalArgumentCustomException {
+        Role roleFilter = null;
+        if (role != null && !role.isBlank()) {
+            try {
+                roleFilter = Role.valueOf(role.trim().toUpperCase());
+            } catch (IllegalArgumentException e) {
+                throw new IllegalArgumentCustomException("Unknown role: " + role);
+            }
+        }
+        String escaped = (search == null ? "" : search.trim().toLowerCase())
+            .replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+        var pageRequest = PageRequest.of(
+            Math.max(page, 0), Math.min(Math.max(size, 1), MAX_SEARCH_PAGE_SIZE), Sort.by("name").ascending().and(Sort.by("id")));
+        Page<User> found = userRepository.searchByName("%" + escaped + "%", roleFilter, pageRequest);
+        return new PagedUsersDTO(
+            found.getContent(), found.getNumber(), found.getSize(), found.getTotalElements(), found.getTotalPages());
+    }
+
+    public User changeUsersPassword(String password, String actionId) throws IllegalArgumentCustomException, EntityNotFoundException {
         validateNotEmpty(password, "Password");
         return applyUserAction(actionId, "CHANGE_PASSWORD", (user, action) ->
             user.setPassword(passwordEncoder.encode(password)));
@@ -124,7 +152,7 @@ public class UsersService {
      * Applies a pending e-mail change. The address stored with the request is used;
      * {@code email}, when given, must match it.
      */
-    public User changeUsersEmail(String email, String code) throws IllegalArgumentCustomException {
+    public User changeUsersEmail(String email, String code) throws IllegalArgumentCustomException, EntityNotFoundException {
         return applyUserAction(code, "CHANGE_EMAIL", (user, action) -> {
             String newEmail = action.getData().get("newEmail");
             if (newEmail == null || newEmail.isBlank()) {
@@ -172,7 +200,7 @@ public class UsersService {
         String actionId,
         String expectedType,
         UserActionHandler handler
-    ) throws IllegalArgumentCustomException {
+    ) throws IllegalArgumentCustomException, EntityNotFoundException {
 
         var action = userActionRequestRepository
             .findById(actionId)

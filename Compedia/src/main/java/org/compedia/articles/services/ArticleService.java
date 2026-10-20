@@ -13,6 +13,7 @@ import org.compedia.common.annotations.ValidArticle;
 import org.compedia.common.annotations.ValidArticleIdFormat;
 import org.compedia.common.annotations.ValidComplexity;
 import org.compedia.articles.entities.Article;
+import org.compedia.users.entities.Role;
 import org.compedia.articles.entities.ArticleRating;
 import org.compedia.scienceArticles.entities.ScientificArticle;
 import org.compedia.articles.enums.ArticleComplexity;
@@ -83,12 +84,27 @@ public class ArticleService {
         String complexityFilter,
         String tag
     ) throws IllegalArgumentCustomException {
+        return getAllArticles(search, page, size, sortBy, ascending, complexityFilter, tag, null);
+    }
+
+    public PagedArticlesDTO getAllArticles(
+        String search,
+        int page,
+        int size,
+        String sortBy,
+        Boolean ascending,
+        @ValidComplexity(allowNull = true, allowBlank = true)
+        String complexityFilter,
+        String tag,
+        Role authorRole
+    ) throws IllegalArgumentCustomException {
         List<Article> articles = (search != null && !search.isBlank())
             ? searchArticles(search)
             : articleCacheService.getAllArticles();
 
         articles = filterByComplexity(articles, complexityFilter);
         articles = filterByTag(articles, tag);
+        articles = filterByAuthorRole(articles, authorRole);
         articles = sortArticles(articles, sortBy, ascending);
 
         return ArticlesMapper.toPagedArticlesDTO(ArticlesMapper.toPage(articles, page, size));
@@ -98,6 +114,13 @@ public class ArticleService {
         int size = limit == null || limit <= 0 ? DEFAULT_TAG_LIMIT : Math.min(limit, MAX_TAG_LIMIT);
         return articleRepository.findTagUsage(PageRequest.of(0, size)).stream()
             .map(row -> new TagCountDTO((String) row[0], ((Number) row[1]).intValue()))
+            .toList();
+    }
+
+    private List<Article> filterByAuthorRole(List<Article> articles, Role authorRole) {
+        if (authorRole == null) return articles;
+        return articles.stream()
+            .filter(article -> article.getAuthor() != null && article.getAuthor().getRole() == authorRole)
             .toList();
     }
 
