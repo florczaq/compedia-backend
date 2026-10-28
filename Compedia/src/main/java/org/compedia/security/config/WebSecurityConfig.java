@@ -65,6 +65,8 @@ public class WebSecurityConfig {
                 auth.requestMatchers("/auth/login", "/auth/register", "/auth/refresh", "/auth/logout", "/graphql").permitAll()
                     // Anyone can view an image, only signed-in users can upload one
                     .requestMatchers(HttpMethod.GET, "/api/v1/articles/assets/**").permitAll()
+                    // Browsers can't send headers on a WebSocket handshake; STOMP CONNECT is authenticated instead
+                    .requestMatchers("/api/chat/**").permitAll()
                     .anyRequest().authenticated()
             )
             .addFilterBefore(rateLimiterREST, UsernamePasswordAuthenticationFilter.class)

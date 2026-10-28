@@ -29,7 +29,7 @@ class EmailServiceTest {
 
         assertDoesNotThrow(() ->
             emailService.sendEmail(
-                "mikiflor24@gmail.com",
+                dotenv.get("TEST_EMAIL"),
                 "Test Email",
                 MailMessages.changePassword("Test", "http://localhost:8080")
             )

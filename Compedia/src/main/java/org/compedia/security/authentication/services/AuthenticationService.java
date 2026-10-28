@@ -1,5 +1,7 @@
 package org.compedia.security.authentication.services;
 
+import org.compedia.CompediaApplication;
+import java.time.LocalDateTime;
 import lombok.RequiredArgsConstructor;
 import org.compedia.security.authentication.exceptions.AuthenticationFailedException;
 import org.compedia.security.authentication.exceptions.UserAlreadyExistsException;
@@ -28,7 +30,7 @@ public class AuthenticationService implements UserDetailsService {
     private final JwtService jwtService;
     private final PasswordEncoder passwordEncoder;
     
-    public TokenResponse register (String email, String password, String name) {
+    public TokenResponse register (String email, String password, String name, boolean termsAccepted) {
         if (userRepository.findByEmail(email).isPresent()) {
             throw new UserAlreadyExistsException("An account with this email already exists");
         }
@@ -39,13 +41,15 @@ public class AuthenticationService implements UserDetailsService {
             name,
             email,
             passwordEncoder.encode(password),
-            Role.USER
+            Role.fromEmail(email),
+            LocalDateTime.now(CompediaApplication.ZONE_ID),
+            termsAccepted
           )
         );
         
-        return this.generateTokensForUser(user.getId());
+        return this.generateTokensForUser(user);
     }
-    
+
     public TokenResponse login (String email, String password) {
         User user = userRepository.findByEmail(email)
           .orElseThrow(() -> new AuthenticationFailedException("Invalid email or password"));
@@ -54,23 +58,26 @@ public class AuthenticationService implements UserDetailsService {
             throw new AuthenticationFailedException("Invalid email or password");
         }
         
-        return this.generateTokensForUser(user.getId());
+        return this.generateTokensForUser(user);
     }
-    
+
     public TokenResponse refreshAccessToken (String refreshToken) {
         if (!jwtService.validateToken(refreshToken, TokenType.REFRESH)) {
             throw new AuthenticationFailedException("Invalid refresh token");
         }
         
         String uuid = jwtService.getAllClaimsFromToken(refreshToken).getSubject();
-        
+
         deactivateRefreshToken(refreshToken);
-        
-        if (uuid == null || uuid.isBlank() || userRepository.findFirstById(uuid).isEmpty()) {
+
+        if (uuid == null || uuid.isBlank()) {
             throw new AuthenticationFailedException("Invalid refresh token");
         }
-        
-        return this.generateTokensForUser(uuid);
+
+        User user = userRepository.findFirstById(uuid)
+          .orElseThrow(() -> new AuthenticationFailedException("Invalid refresh token"));
+
+        return this.generateTokensForUser(user);
     }
     
     /**
@@ -82,10 +89,12 @@ public class AuthenticationService implements UserDetailsService {
         }
     }
     
-    private TokenResponse generateTokensForUser (String uuid) {
+    private TokenResponse generateTokensForUser (User user) {
+        String role = user.getRole().name();
         return new TokenResponse(
-          jwtService.generateToken(uuid, TokenType.ACCESS),
-          jwtService.generateToken(uuid, TokenType.REFRESH)
+          jwtService.generateToken(user.getId(), TokenType.ACCESS, role),
+          jwtService.generateToken(user.getId(), TokenType.REFRESH, role),
+          role
         );
     }
     

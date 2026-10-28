@@ -11,9 +11,11 @@ import org.compedia.comments.repositories.CommentRatingRepository;
 import org.compedia.comments.repositories.CommentRepository;
 import org.compedia.comments.services.CommentService;
 import org.compedia.common.dto.RatingDTO;
-import org.compedia.common.exceptions.article.IllegalArgumentCustomException;
+import org.compedia.common.exceptions.IllegalArgumentCustomException;
 import org.compedia.scienceArticles.services.ScienceArtService;
 import org.compedia.security.authentication.services.AuthenticationService;
+import org.compedia.follows.events.ArticlePublishedEvent;
+import org.compedia.users.entities.User;
 import org.compedia.users.repositories.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -22,6 +24,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.cache.CacheManager;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 
@@ -29,6 +32,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
@@ -59,17 +63,36 @@ class ArticleServiceTest {
     @Mock
     private CommentRatingRepository commentRatingRepository;
 
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
+
     private ArticleService articleService;
     private CommentService commentService;
 
     @BeforeEach
     void setUp() {
         this.articleService = new ArticleService(
-            articleRepository, ratingRepository, articleCacheService, authenticationService, scienceArtService
+            articleRepository, ratingRepository, articleCacheService, authenticationService, scienceArtService,
+            eventPublisher
         );
         this.commentService = new CommentService(
             commentRepository, commentRatingRepository, articleService, userRepository, mock(CacheManager.class)
         );
+    }
+
+    @DisplayName("Should publish an ArticlePublishedEvent after saving a new article")
+    @Test
+    void addArticlePublishesEvent() throws IllegalArgumentCustomException {
+        //given
+        when(authenticationService.getUserByUuid("author-1")).thenReturn(new User().setId("author-1"));
+        when(articleRepository.existsArticleById(anyString())).thenReturn(false);
+        when(articleRepository.save(any(Article.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        //when
+        Article saved = articleService.addArticle("Title", "Content", "author-1", "simple", null);
+
+        //then
+        verify(eventPublisher).publishEvent(new ArticlePublishedEvent(saved.getId(), "author-1"));
     }
 
     @DisplayName("Should return all content when repository provides them")
@@ -191,7 +214,7 @@ class ArticleServiceTest {
         var article = new Article();
         article.setId("del1");
         article.setAuthor(user);
-        when(articleRepository.findById("del1")).thenReturn(java.util.Optional.of(article));
+        when(articleRepository.findWithAuthorAndReferencesById("del1")).thenReturn(java.util.Optional.of(article));
 
         //when
         articleService.deleteArticle("del1", "owner1");

@@ -212,6 +212,34 @@ mutation EditArticle($articleId: ID!, $title: String, $content: String, $complex
 
 ---
 
+### `generateArticleTags` — generate the tags of an article with Ollama 🔒 Auth required
+
+Author only. Reads the title and the beginning of the article and asks Ollama for 3 to 4 general tags: the field of study first (for example `medicine`, `mathematics`), then one or two subfields or main topics (`oncology`, `calculus`), so that the tags alone show what the article is about. Tags are always in English, lower case, whatever the language of the article; the frontend translates them. The tags that other articles already have are sent along, and the model is told to reuse them whenever they fit, so the set of tags stays small. At most two tags that no other article has are added (for example a missing field and a missing topic). Calling it again replaces the current tags with new ones generated from the current content. If Ollama is unavailable, or returns nothing usable, the current tags stay as they are and the call fails with `extensions.code` `TAGS_UNAVAILABLE`.
+
+The call waits for Ollama, so it can take from a few seconds to a minute or more.
+
+Arguments:
+
+| Argument    | Type | Required |
+|-------------|------|----------|
+| `articleId` | `ID` | ✅        |
+
+```graphql
+mutation GenerateArticleTags($articleId: ID!) {
+  generateArticleTags(articleId: $articleId) {
+    id
+    tags
+  }
+}
+```
+
+**Response**
+```json
+{ "data": { "generateArticleTags": { "id": "article-id", "tags": ["cancer", "probiotics"] } } }
+```
+
+---
+
 ### `deleteArticle` — delete an article 🔒 Auth required
 
 Arguments:
@@ -562,6 +590,60 @@ mutation ChangeUsersPassword($password: String!, $actionId: String!) {
 {
   "password": "newS3cr3t",
   "actionId": "action-uuid"
+}
+```
+
+---
+
+## Follows & Notifications
+
+### `followUser` / `unfollowUser` — follow or unfollow a user 🔒 Auth required
+
+Both are idempotent. Following yourself fails with `CANNOT_FOLLOW_SELF`; an unknown user returns `404`.
+
+```graphql
+mutation {
+  followUser(userId: "user-uuid")
+}
+```
+
+**Response**
+```json
+{ "data": { "followUser": true } }
+```
+
+### `followTag` / `unfollowTag` — follow or unfollow a tag 🔒 Auth required
+
+Both are idempotent. The tag is trimmed and lowercased, 1–30 characters; otherwise it fails with `INVALID_TAG`. The tag does not have to exist on any article yet.
+
+```graphql
+mutation {
+  followTag(tag: "Nutrition")
+}
+```
+
+**Response**
+```json
+{ "data": { "followTag": true } }
+```
+
+### `markNotificationRead` — mark one notification as read 🔒 Auth required
+
+Returns `403` if the notification belongs to another user.
+
+```graphql
+mutation {
+  markNotificationRead(id: 12)
+}
+```
+
+### `markAllNotificationsRead` — mark all your notifications as read 🔒 Auth required
+
+Returns the number of notifications that were unread.
+
+```graphql
+mutation {
+  markAllNotificationsRead
 }
 ```
 

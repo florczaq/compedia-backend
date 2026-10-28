@@ -19,7 +19,8 @@ public class AuthenticationController {
         return authenticationService.register(
           registerBody.email(),
           registerBody.password(),
-          registerBody.name()
+          registerBody.name(),
+          Boolean.TRUE.equals(registerBody.termsAccepted())
         );
     }
     
@@ -40,14 +41,5 @@ public class AuthenticationController {
     public void logout (@RequestBody RefreshBody body) {
         authenticationService.logout(body.refreshToken());
     }
-    
-    /**
-     * @deprecated the token ends up in access logs; use {@code POST /auth/refresh} with a JSON body.
-     */
-    @Deprecated
-    @GetMapping("/refresh")
-    public TokenResponse refreshTokenFromQuery (@RequestParam(name = "t") String refreshToken) {
-        return authenticationService.refreshAccessToken(refreshToken);
-    }
-    
+
 }

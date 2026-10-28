@@ -6,10 +6,10 @@ import org.compedia.comments.entities.Comment;
 import org.compedia.comments.repositories.CommentRatingRepository;
 import org.compedia.comments.repositories.CommentRepository;
 import org.compedia.comments.services.CommentService;
-import org.compedia.common.exceptions.article.IllegalArgumentCustomException;
-import org.compedia.common.exceptions.general.EntityNotFoundException;
-import org.compedia.common.exceptions.general.ForbiddenOperationException;
-import org.compedia.common.exceptions.general.MissingArgumentException;
+import org.compedia.common.exceptions.IllegalArgumentCustomException;
+import org.compedia.common.exceptions.EntityNotFoundException;
+import org.compedia.common.exceptions.ForbiddenOperationException;
+import org.compedia.common.exceptions.MissingArgumentException;
 import org.compedia.users.entities.User;
 import org.compedia.users.repositories.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -306,7 +306,7 @@ class CommentServiceCachingTest {
     }
     
     private User createMockUser () {
-        return new User(TEST_USER_ID, "Test User", "test@test.com", "pass", null);
+        return new User(TEST_USER_ID, "Test User", "test@test.com", "pass", null, null, false);
     }
     
     private Comment createMockComment () {

@@ -1,5 +1,6 @@
 package org.compedia.users.entities;
 
+import org.compedia.CompediaApplication;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Pattern;
 import lombok.AllArgsConstructor;
@@ -42,7 +43,7 @@ public class UserActionRequest {
 
     @Transient
     public boolean notExpired() {
-        return expirationDate.isAfter(LocalDateTime.now());
+        return expirationDate.isAfter(LocalDateTime.now(CompediaApplication.ZONE_ID));
     }
 
     @Transient

@@ -1,8 +1,10 @@
 package org.compedia.users.resolvers;
 
 import lombok.RequiredArgsConstructor;
-import org.compedia.common.exceptions.custom.IllegalArgumentCustomException;
-import org.compedia.common.exceptions.custom.UnsuccessfulOperationException;
+import org.compedia.common.exceptions.EntityNotFoundException;
+import org.compedia.common.exceptions.IllegalArgumentCustomException;
+import org.compedia.common.exceptions.UnsuccessfulOperationException;
+import org.compedia.follows.dto.PagedUsersDTO;
 import org.compedia.users.dto.UserActionRequestDTO;
 import org.compedia.users.dto.UserDTO;
 import org.compedia.users.services.UsersService;
@@ -23,49 +25,59 @@ public class UsersResolver {
 
     @MutationMapping
     @PreAuthorize("isAuthenticated()")
-    public UserDTO changeUsersName(@Argument String name, Authentication authentication) throws IllegalArgumentCustomException {
+    public UserDTO changeUsersName(@Argument String name, Authentication authentication) throws IllegalArgumentCustomException, EntityNotFoundException {
         return usersService.changeUsersName(name, authentication).toDTO();
     }
 
     @MutationMapping
-    public UserDTO changeUsersPassword(@Argument String password, @Argument String actionId) throws IllegalArgumentCustomException {
+    public UserDTO changeUsersPassword(@Argument String password, @Argument String actionId) throws IllegalArgumentCustomException, EntityNotFoundException {
         return usersService.changeUsersPassword(password, actionId).toDTO();
     }
 
     @MutationMapping
-    public UserDTO changeUsersEmail(@Argument String email, @Argument String actionId) throws IllegalArgumentCustomException {
+    public UserDTO changeUsersEmail(@Argument String email, @Argument String actionId) throws IllegalArgumentCustomException, EntityNotFoundException {
         return usersService.changeUsersEmail(email, actionId).toDTO();
     }
 
     @QueryMapping
     @PreAuthorize("isAuthenticated()")
-    public boolean requestUsersEmailChange(@Argument String email, Authentication authentication) throws UnsuccessfulOperationException {
+    public boolean requestUsersEmailChange(@Argument String email, Authentication authentication) throws UnsuccessfulOperationException, EntityNotFoundException {
         usersService.requestUsersEmailChange(email, authentication);
         return true;
     }
 
     @QueryMapping
     @PreAuthorize("isAuthenticated()")
-    public boolean requestUsersPasswordChange(Authentication authentication) throws UnsuccessfulOperationException {
+    public boolean requestUsersPasswordChange(Authentication authentication) throws UnsuccessfulOperationException, EntityNotFoundException {
         usersService.requestUsersPasswordChange(authentication);
         return true;
     }
 
 
     @QueryMapping
-    public UserActionRequestDTO getActionDetails(@Argument String actionId) {
+    public UserActionRequestDTO getActionDetails(@Argument String actionId) throws EntityNotFoundException {
         return usersService.getActionDetails(actionId).toDTO();
     }
 
 
     @QueryMapping
     @PreAuthorize("isAuthenticated()")
-    public UserDTO getCurrentUser(Authentication authentication) {
+    public UserDTO getCurrentUser(Authentication authentication) throws EntityNotFoundException {
         return usersService.getUser(authentication).toDTO();
     }
 
     @QueryMapping
-    public UserDTO getUserById(@Argument String id) {
+    public PagedUsersDTO searchUsers(
+        @Argument String search,
+        @Argument String role,
+        @Argument Integer page,
+        @Argument Integer size
+    ) throws IllegalArgumentCustomException {
+        return usersService.searchUsers(search, role, page != null ? page : 0, size != null ? size : 20);
+    }
+
+    @QueryMapping
+    public UserDTO getUserById(@Argument String id) throws EntityNotFoundException {
         return usersService.getUser(id).toDTO();
     }
 

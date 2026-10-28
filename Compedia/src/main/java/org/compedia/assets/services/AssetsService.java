@@ -9,7 +9,8 @@ import org.compedia.articles.entities.Article;
 import org.compedia.assets.entities.AssetMetadata;
 import org.compedia.articles.repositories.ArticleRepository;
 import org.compedia.assets.repositories.ArticleAssetRepository;
-import org.compedia.common.exceptions.general.MissingArgumentException;
+import org.compedia.common.exceptions.ForbiddenOperationException;
+import org.compedia.common.exceptions.MissingArgumentException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.Cacheable;
@@ -53,14 +54,15 @@ public class AssetsService {
     @Transactional
     public void uploadAssetMetadata (String assetId,
       String name,
-      @ValidArticle String articleId
+      @ValidArticle String articleId,
+      String requesterUserId
     )
-      throws MissingArgumentException {
+      throws MissingArgumentException, ForbiddenOperationException {
         validateAssetMetadataParameters(assetId, articleId);
-        
+
         validateAssetDoesntAlreadyExists(assetId);
-        
-        saveAssetMetadata(assetId, name, articleId);
+
+        saveAssetMetadata(assetId, name, articleId, requesterUserId);
     }
     
     public String saveAssetFromBytes (byte[] bytes, String extension) throws IOException, MissingArgumentException {
@@ -75,9 +77,15 @@ public class AssetsService {
     }
 
     @Transactional
-    public AssetMetadata renameAsset (String assetId, String newName) throws MissingArgumentException {
+    public AssetMetadata renameAsset (String assetId, String newName, String requesterUserId)
+      throws MissingArgumentException, ForbiddenOperationException {
         AssetMetadata asset = articleAssetRepository.findById(assetId)
           .orElseThrow(() -> new MissingArgumentException("No asset found for the given assetId"));
+
+        var author = asset.getArticle().getAuthor();
+        if (author == null || !author.getId().equals(requesterUserId)) {
+            throw new ForbiddenOperationException("Only the article author can rename this image");
+        }
         AssetMetadata renamed = new AssetMetadata(asset.getId(), newName, asset.getArticle());
         return articleAssetRepository.save(renamed);
     }
@@ -155,9 +163,20 @@ public class AssetsService {
         }
     }
     
-    private void saveAssetMetadata (String assetId, String name, String articleId) throws MissingArgumentException {
+    private void saveAssetMetadata (String assetId, String name, String articleId, String requesterUserId)
+      throws MissingArgumentException, ForbiddenOperationException {
         Article article = articleRepository.findById(articleId)
           .orElseThrow(() -> new MissingArgumentException("No article found for the given articleId"));
+
+        String authorId = article.getAuthor() != null ? article.getAuthor().getId() : null;
+        if (authorId == null || !authorId.equals(requesterUserId)) {
+            throw new ForbiddenOperationException("Only the article author can add images to this article");
+        }
+
+        var existing = articleAssetRepository.findById(assetId);
+        if (existing.isPresent() && !existing.get().getArticle().getId().equals(articleId)) {
+            throw new ForbiddenOperationException("This image is already used by another article");
+        }
 
         AssetMetadata asset = new AssetMetadata(assetId, name, article);
         articleAssetRepository.save(asset);

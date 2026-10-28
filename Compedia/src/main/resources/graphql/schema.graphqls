@@ -1,4 +1,6 @@
 # noinspection GraphQLTypeRedefinition
+scalar DateTime
+
 #=== QUERIES ===
 type Query {
     #=== ARTICLES ===
@@ -8,9 +10,13 @@ type Query {
         page: Int!,
         size: Int!,
         sortBy: String,
-        ascending: Boolean
+        ascending: Boolean,
+        tag: String,
+        "Only articles written by authors with this role"
+        authorRole: Role
     ): PagedArticles!
     article(id: String!): Article!
+    tags(limit: Int): [TagCount!]!
     complexities: [ArticleComplexity]!
     comments(
         articleId: String!,
@@ -21,16 +27,33 @@ type Query {
     ): PagedComments!
 
     #=== CHAT ===
-    chatSessions(userId: ID!): [ChatSessionInfo!]!
+    "The signed-in user's conversations"
+    chatSessions: [ChatSessionInfo!]!
+    "Newest first. Only for participants of the session"
     chatHistory(sessionId: String!): [Message!]!
-    allChatSessions: [String!]!
+    "The one conversation with this user, whether or not it has messages yet"
+    chatSessionWith(userId: ID!): ChatSessionInfo!
 
     #=== User Management ===
     requestUsersEmailChange(email: String!): Boolean
     requestUsersPasswordChange: Boolean
     getCurrentUser: User!
     getUserById(id: String!): User!
+    "Case-insensitive name search, optionally limited to one role"
+    searchUsers(search: String, role: Role, page: Int, size: Int): PagedUsers!
     getActionDetails(actionId: String!): UserActionRequest!
+
+    #=== FOLLOWS ===
+    followers(userId: ID!, page: Int, size: Int): PagedUsers!
+    following(userId: ID!, page: Int, size: Int): PagedUsers!
+
+    #=== FOLLOWED TAGS ===
+    followedTags: [String!]!
+    followedTagsFeed(page: Int, size: Int): PagedArticles!
+
+    #=== NOTIFICATIONS ===
+    notifications(page: Int, size: Int): PagedNotifications!
+    unreadNotificationCount: Int!
 
     #=== OTHER ===
     scienceArticleMetadata(doi: String!): ScienceArtMetadata!
@@ -46,6 +69,7 @@ type Mutation {
         complexity: String!
         references: [String!]
     ): Article!
+    generateArticleTags(articleId: ID!): Article!
     deleteArticle(articleId: ID!): Boolean!
     editArticle(
         articleId: ID!
@@ -78,6 +102,18 @@ type Mutation {
     changeUsersName(name:String!): User
     changeUsersEmail(email: String, actionId: String!): User
     changeUsersPassword(password: String!, actionId: String!): User
+
+    #=== FOLLOWS ===
+    followUser(userId: ID!): Boolean!
+    unfollowUser(userId: ID!): Boolean!
+
+    #=== FOLLOWED TAGS ===
+    followTag(tag: String!): Boolean!
+    unfollowTag(tag: String!): Boolean!
+
+    #=== NOTIFICATIONS ===
+    markNotificationRead(id: ID!): Boolean!
+    markAllNotificationsRead: Int!
 }
 
 #=== CHAT ===
@@ -119,13 +155,29 @@ type User {
     "Only visible to the user themself and admins, null for everyone else"
     email: String
     role: Role!
+    "Accounts created before this field existed got the date the column was added"
+    dateCreated: DateTime
+    termsAccepted: Boolean!
+    followersCount: Int!
+    followingCount: Int!
+    "Whether the caller follows this user, null for anonymous callers"
+    isFollowing: Boolean
+}
+
+type Notification {
+    id: ID!
+    type: NotificationType!
+    article: Article!
+    author: User!
+    read: Boolean!
+    dateCreated: DateTime!
 }
 
 type Article {
     id: ID!
     title: String!
     content: String!
-    datePosted: String!
+    datePosted: DateTime!
     author: User
     complexity: ArticleComplexity!
     rating: Rating!
@@ -141,12 +193,17 @@ type Rating {
     negative: Int!
 }
 
+type TagCount {
+    tag: String!
+    count: Int!
+}
+
 type Comment {
     id: ID!
     content: String!
     user: User!
-    datePosted: String!
-    editedAt: String
+    datePosted: DateTime!
+    editedAt: DateTime
     rating: Rating!
     "The signed-in user's vote: true = up, false = down, null = none or anonymous"
     myVote: Boolean
@@ -156,6 +213,22 @@ type Comment {
 #=== PAGINATION ===
 type PagedComments {
     content: [Comment!]!
+    page: Int!
+    size: Int!
+    totalElements: Int!
+    totalPages: Int!
+}
+
+type PagedUsers {
+    content: [User!]!
+    page: Int!
+    size: Int!
+    totalElements: Int!
+    totalPages: Int!
+}
+
+type PagedNotifications {
+    content: [Notification!]!
     page: Int!
     size: Int!
     totalElements: Int!
@@ -181,7 +254,7 @@ type AssetMetadata {
 type Message {
     senderId: ID!
     content: String!
-    dateSent: String!
+    dateSent: DateTime!
 }
 
 #=== ENUMS ===
@@ -189,6 +262,10 @@ enum ArticleComplexity {
     SIMPLE,
     INTERMEDIATE,
     COMPLEX,
+}
+
+enum NotificationType {
+    NEW_ARTICLE
 }
 
 enum Role {

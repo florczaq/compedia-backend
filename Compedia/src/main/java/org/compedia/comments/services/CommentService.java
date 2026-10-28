@@ -1,5 +1,6 @@
 package org.compedia.comments.services;
 
+import org.compedia.CompediaApplication;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.compedia.comments.dto.PagedCommentsDTO;
@@ -11,15 +12,16 @@ import org.compedia.comments.mappers.CommentsMapper;
 import org.compedia.comments.repositories.CommentRatingRepository;
 import org.compedia.comments.repositories.CommentRepository;
 import org.compedia.articles.services.ArticleService;
-import org.compedia.common.exceptions.article.IllegalArgumentCustomException;
-import org.compedia.common.exceptions.general.EntityNotFoundException;
-import org.compedia.common.exceptions.general.ForbiddenOperationException;
-import org.compedia.common.exceptions.general.MissingArgumentException;
+import org.compedia.common.exceptions.IllegalArgumentCustomException;
+import org.compedia.common.exceptions.EntityNotFoundException;
+import org.compedia.common.exceptions.ForbiddenOperationException;
+import org.compedia.common.exceptions.MissingArgumentException;
 import org.compedia.users.repositories.UserRepository;
 import org.compedia.users.entities.User;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.InvalidDataAccessApiUsageException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -107,22 +109,30 @@ public class CommentService {
         return savedComment;
     }
     
-    @Transactional
     public int rateComment (int commentId, String userId, boolean positive) throws EntityNotFoundException {
         validateCommentExists(commentId);
-        
+
         var user = findUserById(userId);
         var comment = findCommentById(commentId);
-        
+
         commentRatingRepository.findByUserIdAndCommentId(userId, commentId).ifPresentOrElse(
-          existing -> {
-              existing.setPositive(positive);
-              commentRatingRepository.save(existing);
-          },
-          () -> commentRatingRepository.save(new CommentRating(user, positive, comment))
+          existing -> updateRating(existing, positive),
+          () -> {
+              try {
+                  commentRatingRepository.save(new CommentRating(user, positive, comment));
+              } catch (DataIntegrityViolationException e) {
+                  commentRatingRepository.findByUserIdAndCommentId(userId, commentId)
+                    .ifPresentOrElse(existing -> updateRating(existing, positive), () -> { throw e; });
+              }
+          }
         );
-        
+
         return commentId;
+    }
+
+    private void updateRating (CommentRating existing, boolean positive) {
+        existing.setPositive(positive);
+        commentRatingRepository.save(existing);
     }
     
     @Transactional
@@ -152,7 +162,7 @@ public class CommentService {
         String articleId = comment.getArticle().getId();
         
         comment.setContent(newContent);
-        comment.setEditedAt(LocalDateTime.now());
+        comment.setEditedAt(LocalDateTime.now(CompediaApplication.ZONE_ID));
         
         Comment savedComment = commentRepository.save(comment);
         evictCommentCacheForArticle(articleId);

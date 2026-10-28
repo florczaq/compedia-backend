@@ -46,7 +46,6 @@ public class Article {
     @Column(name = "complexity", nullable = false, length = 100)
     private ArticleComplexity complexity;
 
-
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(
         name = "article_tags",

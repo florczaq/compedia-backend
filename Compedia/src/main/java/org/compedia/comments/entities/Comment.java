@@ -1,5 +1,6 @@
 package org.compedia.comments.entities;
 
+import org.compedia.CompediaApplication;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -53,7 +54,7 @@ public class Comment {
         this.content = content;
         this.user = user;
         this.article = article;
-        this.datePosted = LocalDateTime.now();
+        this.datePosted = LocalDateTime.now(CompediaApplication.ZONE_ID);
     }
     
     public Comment (String content, User user, Article article, Comment parentComment) {
@@ -61,6 +62,6 @@ public class Comment {
         this.user = user;
         this.article = article;
         this.parentComment = parentComment;
-        this.datePosted = LocalDateTime.now();
+        this.datePosted = LocalDateTime.now(CompediaApplication.ZONE_ID);
     }
 }

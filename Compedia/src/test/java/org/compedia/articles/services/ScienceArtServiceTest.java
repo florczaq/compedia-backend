@@ -2,7 +2,7 @@ package org.compedia.articles.services;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.compedia.common.exceptions.article.IllegalArgumentCustomException;
+import org.compedia.common.exceptions.IllegalArgumentCustomException;
 import org.compedia.scienceArticles.dto.Edge;
 import org.compedia.scienceArticles.dto.ScientificArticlesGraph;
 import org.compedia.scienceArticles.entities.ScientificArticle;

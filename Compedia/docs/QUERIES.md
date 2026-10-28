@@ -19,14 +19,16 @@ Arguments:
 |--------------|-----------|----------|------------------------------------------------------------|
 | `page`       | `Int`     | ✅        | Zero-based page index                                      |
 | `size`       | `Int`     | ✅        | Number of articles per page                                |
-| `search`     | `String`  | ❌        | Search term (SQL based full-text search)                   |
+| `search`     | `String`  | ❌        | Search term: matches title, content and tags; a tag is also found when the word is misspelled by one letter (wrong, missing, extra or swapped), in another case or in the plural (words of 5+ letters) |
 | `complexity` | `String`  | ❌        | Filter by complexity (`SIMPLE`, `INTERMEDIATE`, `COMPLEX`) |
 | `sortBy`     | `String`  | ❌        | Field to sort by (e.g. `"datePosted"`, `"title"`)          |
 | `ascending`  | `Boolean` | ❌        | Sort direction; defaults to `true` when `sortBy` is set    |
+| `tag`        | `String`  | ❌        | Only articles that have this tag (case-insensitive)        |
+| `authorRole` | `Role`    | ❌        | Only articles written by authors with this role (`STUDENT`, `PROFESSOR`, `ADMIN`, `USER`) |
 
 ```graphql
-query GetArticles($page: Int!, $size: Int!, $search: String, $complexity: String, $sortBy: String, $ascending: Boolean) {
-  articles(page: $page, size: $size, search: $search, complexity: $complexity, sortBy: $sortBy, ascending: $ascending) {
+query GetArticles($page: Int!, $size: Int!, $search: String, $complexity: String, $sortBy: String, $ascending: Boolean, $tag: String) {
+  articles(page: $page, size: $size, search: $search, complexity: $complexity, sortBy: $sortBy, ascending: $ascending, tag: $tag) {
     page
     size
     totalElements
@@ -175,6 +177,32 @@ query GetArticle($id: String!) {
 **Variables**
 ```json
 { "id": "article-uuid" }
+```
+
+---
+
+### `tags` — all tags with the number of articles that have them
+
+Most used first. Use it to build a tag list for browsing, then pass a tag to `articles(tag: ...)`.
+
+Arguments:
+
+| Argument | Type  | Required | Description                                  |
+|----------|-------|----------|----------------------------------------------|
+| `limit`  | `Int` | ❌        | Number of tags to return (default 100, max 500) |
+
+```graphql
+query GetTags($limit: Int) {
+  tags(limit: $limit) {
+    tag
+    count
+  }
+}
+```
+
+**Response**
+```json
+{ "data": { "tags": [ { "tag": "cancer", "count": 3 }, { "tag": "nutrition", "count": 1 } ] } }
 ```
 
 ---
@@ -404,6 +432,27 @@ query GetUserById($id: String!) {
 
 ---
 
+### `searchUsers` — find users by name, optionally by role
+
+Case-insensitive substring match on the name, sorted by name. E-mail addresses are not searched. `page` defaults to `0`, `size` to `20` (max `100`).
+
+| Argument | Type     | Required | Description                                     |
+|----------|----------|----------|-------------------------------------------------|
+| `search` | `String` | ❌        | Part of the name; empty matches everyone        |
+| `role`   | `Role`   | ❌        | `STUDENT`, `PROFESSOR`, `ADMIN` or `USER`       |
+
+```graphql
+query SearchUsers($search: String, $role: Role) {
+  searchUsers(search: $search, role: $role, page: 0, size: 20) {
+    content { id name role }
+    totalElements
+    totalPages
+  }
+}
+```
+
+---
+
 ### `getActionDetails` — get details of a pending user action request
 
 Arguments:
@@ -485,28 +534,116 @@ query {
 
 ---
 
-## Chat
+## Follows
 
-### `chatSessions` — chat sessions for a user
+### `followers` / `following` — list who follows a user / who a user follows
 
-Arguments:
-
-| Argument | Type | Required |
-|----------|------|----------|
-| `userId` | `ID` | ✅        |
+Public. `page` defaults to `0`, `size` to `20` (max `100`), newest follow first. `email` is only visible to its owner and admins.
 
 ```graphql
-query GetChatSessions($userId: ID!) {
-  chatSessions(userId: $userId) {
-    sessionId
-    corespondentName
+query {
+  followers(userId: "user-uuid", page: 0, size: 20) {
+    content { id name followersCount isFollowing }
+    page
+    size
+    totalElements
+    totalPages
   }
 }
 ```
 
-**Variables**
+`following(userId: ...)` has the same shape. `User` also exposes `followersCount`, `followingCount` and `isFollowing` (`null` for anonymous callers).
+
+---
+
+## Followed Tags
+
+### `followedTags` — list the tags you follow 🔒 Auth required
+
+Tags are stored lowercase, sorted alphabetically.
+
+```graphql
+query {
+  followedTags
+}
+```
+
+**Response**
 ```json
-{ "userId": "user-uuid" }
+{ "data": { "followedTags": ["cancer", "nutrition"] } }
+```
+
+### `followedTagsFeed` — recent articles with any followed tag 🔒 Auth required
+
+Newest first. `page` defaults to `0`, `size` to `20` (max `100`). Tag matching ignores case. Returns an empty page when no tags are followed.
+
+```graphql
+query {
+  followedTagsFeed(page: 0, size: 20) {
+    content { id title tags datePosted author { id name } }
+    page
+    size
+    totalElements
+    totalPages
+  }
+}
+```
+
+---
+
+## Notifications
+
+When a user you follow publishes an article (including via PDF import), a `NEW_ARTICLE` notification is created for you. Notifications are created asynchronously, shortly after the article is saved.
+
+### `notifications` — list your notifications 🔒 Auth required
+
+```graphql
+query {
+  notifications(page: 0, size: 20) {
+    content {
+      id
+      type
+      read
+      dateCreated
+      author { id name }
+      article { id title }
+    }
+    page
+    size
+    totalElements
+    totalPages
+  }
+}
+```
+
+### `unreadNotificationCount` — number of unread notifications 🔒 Auth required
+
+```graphql
+query {
+  unreadNotificationCount
+}
+```
+
+**Response**
+```json
+{ "data": { "unreadNotificationCount": 3 } }
+```
+
+---
+
+## Chat
+
+### `chatSessions` — your chat sessions 🔒 Auth required
+
+Takes no arguments; returns the signed-in user's conversations, most recent first.
+
+```graphql
+query GetChatSessions {
+  chatSessions {
+    sessionId
+    corespondentName
+  }
+}
 ```
 
 **Response**
@@ -522,7 +659,21 @@ query GetChatSessions($userId: ID!) {
 
 ---
 
-### `chatHistory` — messages in a session
+### `chatSessionWith` — the conversation with a user 🔒 Auth required
+
+Returns the one session id for you and `userId` (the two ids joined by `_` in sorted order), whether or not it has messages yet. Use it to open a chat and for the `SESSION_ID` header when sending. `BAD_REQUEST` for yourself, `NOT_FOUND` for an unknown user.
+
+```graphql
+query ChatSessionWith($userId: ID!) {
+  chatSessionWith(userId: $userId) { sessionId corespondentName }
+}
+```
+
+---
+
+### `chatHistory` — messages in a session 🔒 Auth required
+
+Newest first. `FORBIDDEN` unless you are one of the two participants.
 
 Arguments:
 
@@ -553,25 +704,6 @@ query GetChatHistory($sessionId: String!) {
       { "senderId": "user-uuid", "content": "Hello!", "dateSent": "2026-03-07T12:00:00" },
       { "senderId": "ai", "content": "Hi, how can I help?", "dateSent": "2026-03-07T12:00:01" }
     ]
-  }
-}
-```
-
----
-
-### `allChatSessions` — list every session ID *(dev/testing only)*
-
-```graphql
-query {
-  allChatSessions
-}
-```
-
-**Response**
-```json
-{
-  "data": {
-    "allChatSessions": ["session-abc", "session-xyz"]
   }
 }
 ```
