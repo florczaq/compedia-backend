@@ -7,13 +7,14 @@ import org.compedia.chat.entities.ChatMessage;
 import java.time.LocalDateTime;
 import java.util.List;
 
-public record MessageDTO(String senderId, String content, LocalDateTime dateSent) {
+public record MessageDTO(String senderId, String content, LocalDateTime dateSent, String sessionId) {
     public static List<MessageDTO> fromEntities (List<ChatMessage> history) {
         return history.stream().map(
           msg -> new MessageDTO(
             msg.getSenderId(),
             msg.getContent(),
-            msg.getDateSent()
+            msg.getDateSent(),
+            msg.getSessionId()
           )
         ).toList();
     }
@@ -22,7 +23,8 @@ public record MessageDTO(String senderId, String content, LocalDateTime dateSent
         return new MessageDTO(
           msg.getSenderId(),
           msg.getContent(),
-          msg.getDateSent()
+          msg.getDateSent(),
+          msg.getSessionId()
         );
     }
     
@@ -33,6 +35,7 @@ public record MessageDTO(String senderId, String content, LocalDateTime dateSent
           "senderId='" + senderId + '\'' +
           ", content='" + content + '\'' +
           ", dateSent=" + dateSent +
+          ", sessionId='" + sessionId + '\'' +
           '}';
     }
 }

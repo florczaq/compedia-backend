@@ -211,7 +211,7 @@ public class UsersService {
         }
 
         if (!action.notExpired()) {
-            throw new IllegalArgumentCustomException("Request has expired");
+            throw new EntityNotFoundException("Request has expired");
         }
 
         var user = userRepository

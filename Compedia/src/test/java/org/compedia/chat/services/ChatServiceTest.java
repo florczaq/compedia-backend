@@ -72,7 +72,7 @@ class ChatServiceTest {
         when(repository.findDistinctSessionIdsContaining(ALICE)).thenReturn(List.of(session));
         when(userRepository.findFirstById(BOB)).thenReturn(Optional.of(new User().setId(BOB).setName("Bob")));
 
-        assertEquals(List.of(new ChatSessionInfo("Bob", session)), service.getChatSessionsForUser(ALICE));
+        assertEquals(List.of(new ChatSessionInfo("Bob", session, null)), service.getChatSessionsForUser(ALICE));
     }
 
     @DisplayName("Should return the canonical session with another user, and refuse yourself or an unknown user")
@@ -82,8 +82,8 @@ class ChatServiceTest {
         when(userRepository.findFirstById(BOB)).thenReturn(Optional.of(new User().setId(BOB).setName("Bob")));
         when(userRepository.findFirstById("ghost")).thenReturn(Optional.empty());
 
-        assertEquals(new ChatSessionInfo("Bob", ChatSessionId.of(ALICE, BOB)), service.getSessionWith(ALICE, BOB));
-        assertEquals(new ChatSessionInfo("Alice", ChatSessionId.of(ALICE, BOB)), service.getSessionWith(BOB, ALICE));
+        assertEquals(new ChatSessionInfo("Bob", ChatSessionId.of(ALICE, BOB), null), service.getSessionWith(ALICE, BOB));
+        assertEquals(new ChatSessionInfo("Alice", ChatSessionId.of(ALICE, BOB), null), service.getSessionWith(BOB, ALICE));
         assertThrows(IllegalArgumentCustomException.class, () -> service.getSessionWith(ALICE, ALICE));
         assertThrows(EntityNotFoundException.class, () -> service.getSessionWith(ALICE, "ghost"));
     }

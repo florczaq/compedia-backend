@@ -120,6 +120,8 @@ type Mutation {
 type ChatSessionInfo {
     corespondentName: String!
     sessionId: String!
+    "Null while the conversation has no messages"
+    lastMessage: Message
 }
 
 
@@ -255,6 +257,7 @@ type Message {
     senderId: ID!
     content: String!
     dateSent: DateTime!
+    sessionId: String!
 }
 
 #=== ENUMS ===

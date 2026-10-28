@@ -50,7 +50,7 @@ class MessageControllerTest {
     @DisplayName("Should save the message as the authenticated user, ignoring the senderId in the body")
     @Test
     void usesAuthenticatedSender() throws Exception {
-        controller.send(new MessageDTO("someone-else", "Hello", null), SESSION, user(ALICE));
+        controller.send(new MessageDTO("someone-else", "Hello", null, null), SESSION, user(ALICE));
 
         var saved = ArgumentCaptor.forClass(ChatMessage.class);
         verify(repository).save(saved.capture());
@@ -65,21 +65,21 @@ class MessageControllerTest {
     void deliversToBothParticipants() throws Exception {
         LocalDateTime sent = LocalDateTime.of(2026, 2, 24, 10, 30);
 
-        controller.send(new MessageDTO(null, "Hi Bob", sent), SESSION, user(ALICE));
+        controller.send(new MessageDTO(null, "Hi Bob", sent, null), SESSION, user(ALICE));
 
         var dto = ArgumentCaptor.forClass(MessageDTO.class);
         verify(messagingTemplate).convertAndSendToUser(eq(ALICE), eq("/queue/messages"), dto.capture());
         verify(messagingTemplate).convertAndSendToUser(eq(BOB), eq("/queue/messages"), any(MessageDTO.class));
-        assertEquals(new MessageDTO(ALICE, "Hi Bob", sent), dto.getValue());
+        assertEquals(new MessageDTO(ALICE, "Hi Bob", sent, SESSION), dto.getValue());
     }
 
     @DisplayName("Should refuse a message to a conversation the user is not part of")
     @Test
     void refusesNonParticipant() {
         assertThrows(ForbiddenOperationException.class,
-            () -> controller.send(new MessageDTO(ALICE, "Hi", null), SESSION, user("mallory")));
+            () -> controller.send(new MessageDTO(ALICE, "Hi", null, null), SESSION, user("mallory")));
         assertThrows(ForbiddenOperationException.class,
-            () -> controller.send(new MessageDTO(ALICE, "Hi", null), "not-a-session", user(ALICE)));
+            () -> controller.send(new MessageDTO(ALICE, "Hi", null, null), "not-a-session", user(ALICE)));
 
         verify(repository, never()).save(any());
         verify(messagingTemplate, never()).convertAndSendToUser(any(), any(), any());
@@ -91,7 +91,7 @@ class MessageControllerTest {
         when(repository.save(any(ChatMessage.class))).thenThrow(new RuntimeException("Database error"));
 
         assertThrows(RuntimeException.class,
-            () -> controller.send(new MessageDTO(null, "Hi", null), SESSION, user(ALICE)));
+            () -> controller.send(new MessageDTO(null, "Hi", null, null), SESSION, user(ALICE)));
 
         verify(messagingTemplate, never()).convertAndSendToUser(any(), any(), any());
     }
@@ -101,7 +101,7 @@ class MessageControllerTest {
     void keepsContentIntact() throws Exception {
         String content = "Test 世界 🌍 <>&\"'";
 
-        controller.send(new MessageDTO(null, content, null), SESSION, user(BOB));
+        controller.send(new MessageDTO(null, content, null, null), SESSION, user(BOB));
 
         verify(repository).save(org.mockito.ArgumentMatchers.argThat(message -> message.getContent().equals(content)));
     }
