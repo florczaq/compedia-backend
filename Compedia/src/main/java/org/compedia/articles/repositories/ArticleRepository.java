@@ -21,7 +21,7 @@ public interface ArticleRepository extends JpaRepository<Article, String> {
     @Query("SELECT DISTINCT t FROM Article a JOIN a.tags t")
     List<String> findDistinctTags();
 
-    @EntityGraph(attributePaths = "author")
+    @EntityGraph(attributePaths = {"author", "tags"})
     @Query("""
         SELECT DISTINCT a FROM Article a JOIN a.tags t
         WHERE t IN :tags
@@ -29,7 +29,7 @@ public interface ArticleRepository extends JpaRepository<Article, String> {
         """)
     List<Article> findByAnyTag(@Param("tags") Collection<String> tags);
 
-    @EntityGraph(attributePaths = "author")
+    @EntityGraph(attributePaths = {"author", "tags"})
     @Query(value = """
         SELECT DISTINCT a FROM Article a JOIN a.tags t
         WHERE LOWER(t) IN :tags
@@ -55,7 +55,7 @@ public interface ArticleRepository extends JpaRepository<Article, String> {
     List<Object[]> findTagUsageExcluding(@Param("excludedArticleId") String excludedArticleId, Pageable pageable);
 
     @Override
-    @EntityGraph(attributePaths = "author")
+    @EntityGraph(attributePaths = {"author", "tags"})
     List<Article> findAll();
 
     @Query("SELECT a FROM Article a")
@@ -66,7 +66,7 @@ public interface ArticleRepository extends JpaRepository<Article, String> {
      *
      * @param pattern a LIKE pattern in which '\\' is the escape character
      */
-    @EntityGraph(attributePaths = "author")
+    @EntityGraph(attributePaths = {"author", "tags"})
     @Query("""
         SELECT DISTINCT a FROM Article a
         WHERE LOWER(a.title) LIKE :pattern ESCAPE '\\'

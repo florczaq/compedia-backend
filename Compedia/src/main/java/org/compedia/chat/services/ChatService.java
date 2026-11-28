@@ -28,7 +28,7 @@ public class ChatService {
                 .filter(id -> !id.equals(userId)).findFirst().orElse(null);
               if (corespondentId == null) return null;
               return userRepository.findFirstById(corespondentId)
-                .map(corespondent -> new ChatSessionInfo(corespondent.getName(), sessionId))
+                .map(corespondent -> new ChatSessionInfo(corespondent.getName(), sessionId, lastMessage(sessionId)))
                 .orElse(null);
           })
           .filter(Objects::nonNull)
@@ -54,7 +54,14 @@ public class ChatService {
         }
         User other = userRepository.findFirstById(otherUserId)
           .orElseThrow(() -> new EntityNotFoundException("User with id: [" + otherUserId + "] does not exist."));
-        return new ChatSessionInfo(other.getName(), ChatSessionId.of(callerId, otherUserId));
+        String sessionId = ChatSessionId.of(callerId, otherUserId);
+        return new ChatSessionInfo(other.getName(), sessionId, lastMessage(sessionId));
+    }
+
+    private MessageDTO lastMessage (String sessionId) {
+        return chatMessageRepository.findFirstBySessionIdOrderByDateSentDesc(sessionId)
+          .map(MessageDTO::fromEntity)
+          .orElse(null);
     }
 
     public void requireParticipant (String sessionId, String userId) throws ForbiddenOperationException {

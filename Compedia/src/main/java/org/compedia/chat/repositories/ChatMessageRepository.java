@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface ChatMessageRepository extends JpaRepository<ChatMessage, Integer> {
     @Query("select c.sessionId from ChatMessage c where c.sessionId like concat('%', :part, '%') group by c.sessionId order by max(c.dateSent) desc")
@@ -13,4 +14,6 @@ public interface ChatMessageRepository extends JpaRepository<ChatMessage, Intege
     
     @Query("select c from ChatMessage c where c.sessionId = :sessionId order by c.dateSent desc")
     List<ChatMessage> findBySessionIdOrderByDateSentDesc (String sessionId);
+
+    Optional<ChatMessage> findFirstBySessionIdOrderByDateSentDesc (String sessionId);
 }
