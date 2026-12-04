@@ -84,9 +84,9 @@ database URL (`postgres` host), the Ollama URL, SQL logging off.
 Hibernate manages the schema (`spring.jpa.hibernate.ddl-auto=update`), so new tables and columns (follows, followed
 tags, notifications, …) appear on startup without any migration.
 
-`initdb/init.sql` is a pg_dump from March 2026. It only creates the original `articles_schema`, `chat_schema` and
-`security` tables and is applied once, on the first start of an empty volume; `ddl-auto=update` adds everything
-introduced since. `initdb/servers.json` is a ready-made pgAdmin server definition that is currently not mounted (the
+`initdb/init.sql` is a pg_dump-style script of the `articles_schema`, `chat_schema` and `security` tables, kept in sync
+with the JPA entities. It is applied once, on the first start of an empty volume; `ddl-auto=update` applies any entity
+change made after it. `initdb/servers.json` is a ready-made pgAdmin server definition that is currently not mounted (the
 mount is commented out in `compose.yaml`) — in pgAdmin register the server manually with host `postgres`, port `5432`.
 
 To reset the database: `docker compose down -v`.

@@ -53,10 +53,9 @@ CREATE TABLE articles_schema.articles (
     id character varying(6) NOT NULL,
     title character varying(200) NOT NULL,
     content text NOT NULL,
-    date_posted timestamp with time zone DEFAULT now() NOT NULL,
+    date_posted timestamp(6) without time zone DEFAULT now() NOT NULL,
     author_id character varying(36),
-    complexity character varying(100) NOT NULL,
-    subject_id integer
+    complexity character varying(100) NOT NULL
 );
 
 
@@ -85,9 +84,9 @@ CREATE TABLE articles_schema.articles_comments (
     id integer NOT NULL,
     content text NOT NULL,
     user_id character varying(36),
-    date_posted timestamp with time zone DEFAULT now() NOT NULL,
+    date_posted timestamp(6) without time zone DEFAULT now() NOT NULL,
     article_id character varying(6) NOT NULL,
-    edited_at timestamp with time zone,
+    edited_at timestamp(6) without time zone,
     parent_comment_id integer
 );
 
@@ -170,34 +169,6 @@ ALTER TABLE articles_schema.comments_ratings ALTER COLUMN id ADD GENERATED ALWAY
 
 
 --
--- TOC entry 224 (class 1259 OID 16412)
--- Name: subjects; Type: TABLE; Schema: articles_schema; Owner: compedia_server
---
-
-CREATE TABLE articles_schema.subjects (
-    id integer NOT NULL,
-    name character varying(255) NOT NULL
-);
-
-
-ALTER TABLE articles_schema.subjects OWNER TO compedia_server;
-
---
--- TOC entry 225 (class 1259 OID 16415)
--- Name: subjects_id_seq; Type: SEQUENCE; Schema: articles_schema; Owner: compedia_server
---
-
-ALTER TABLE articles_schema.subjects ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
-    SEQUENCE NAME articles_schema.subjects_id_seq
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1
-);
-
-
---
 -- TOC entry 226 (class 1259 OID 16416)
 -- Name: users; Type: TABLE; Schema: articles_schema; Owner: compedia_server
 --
@@ -207,11 +178,177 @@ CREATE TABLE articles_schema.users (
     name character varying(200) NOT NULL,
     email character varying(200) NOT NULL,
     role character varying(200) NOT NULL,
-    password character varying(255) NOT NULL
+    password character varying(255) NOT NULL,
+    date_created timestamp(6) without time zone DEFAULT now(),
+    terms_accepted boolean DEFAULT false NOT NULL
 );
 
 
 ALTER TABLE articles_schema.users OWNER TO compedia_server;
+
+--
+-- Name: article_tags; Type: TABLE; Schema: articles_schema; Owner: compedia_server
+--
+
+CREATE TABLE articles_schema.article_tags (
+    article_id character varying(6) NOT NULL,
+    tag character varying(255)
+);
+
+
+ALTER TABLE articles_schema.article_tags OWNER TO compedia_server;
+
+--
+-- Name: science_articles; Type: TABLE; Schema: articles_schema; Owner: compedia_server
+--
+
+CREATE TABLE articles_schema.science_articles (
+    doi character varying(255) NOT NULL,
+    title character varying(255) NOT NULL,
+    description text NOT NULL,
+    url character varying(255)
+);
+
+
+ALTER TABLE articles_schema.science_articles OWNER TO compedia_server;
+
+--
+-- Name: science_article_authors; Type: TABLE; Schema: articles_schema; Owner: compedia_server
+--
+
+CREATE TABLE articles_schema.science_article_authors (
+    doi character varying(255) NOT NULL,
+    author character varying(255)
+);
+
+
+ALTER TABLE articles_schema.science_article_authors OWNER TO compedia_server;
+
+--
+-- Name: science_article_references; Type: TABLE; Schema: articles_schema; Owner: compedia_server
+--
+
+CREATE TABLE articles_schema.science_article_references (
+    doi character varying(255) NOT NULL,
+    reference_doi character varying(255) NOT NULL
+);
+
+
+ALTER TABLE articles_schema.science_article_references OWNER TO compedia_server;
+
+--
+-- Name: article_references; Type: TABLE; Schema: articles_schema; Owner: compedia_server
+--
+
+CREATE TABLE articles_schema.article_references (
+    article_id character varying(6) NOT NULL,
+    reference_id character varying(255) NOT NULL
+);
+
+
+ALTER TABLE articles_schema.article_references OWNER TO compedia_server;
+
+--
+-- Name: follows; Type: TABLE; Schema: articles_schema; Owner: compedia_server
+--
+
+CREATE TABLE articles_schema.follows (
+    id integer NOT NULL,
+    follower_id character varying(36) NOT NULL,
+    followee_id character varying(36) NOT NULL,
+    date_created timestamp(6) without time zone NOT NULL
+);
+
+
+ALTER TABLE articles_schema.follows OWNER TO compedia_server;
+
+--
+-- Name: follows_id_seq; Type: SEQUENCE; Schema: articles_schema; Owner: compedia_server
+--
+
+ALTER TABLE articles_schema.follows ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME articles_schema.follows_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: followed_tags; Type: TABLE; Schema: articles_schema; Owner: compedia_server
+--
+
+CREATE TABLE articles_schema.followed_tags (
+    id integer NOT NULL,
+    user_id character varying(36) NOT NULL,
+    tag character varying(30) NOT NULL,
+    date_created timestamp(6) without time zone NOT NULL
+);
+
+
+ALTER TABLE articles_schema.followed_tags OWNER TO compedia_server;
+
+--
+-- Name: followed_tags_id_seq; Type: SEQUENCE; Schema: articles_schema; Owner: compedia_server
+--
+
+ALTER TABLE articles_schema.followed_tags ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME articles_schema.followed_tags_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: notifications; Type: TABLE; Schema: articles_schema; Owner: compedia_server
+--
+
+CREATE TABLE articles_schema.notifications (
+    id integer NOT NULL,
+    recipient_id character varying(36) NOT NULL,
+    author_id character varying(36) NOT NULL,
+    article_id character varying(6) NOT NULL,
+    type character varying(50) NOT NULL,
+    is_read boolean NOT NULL,
+    date_created timestamp(6) without time zone NOT NULL
+);
+
+
+ALTER TABLE articles_schema.notifications OWNER TO compedia_server;
+
+--
+-- Name: notifications_id_seq; Type: SEQUENCE; Schema: articles_schema; Owner: compedia_server
+--
+
+ALTER TABLE articles_schema.notifications ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME articles_schema.notifications_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: user_actions_requests; Type: TABLE; Schema: articles_schema; Owner: compedia_server
+--
+
+CREATE TABLE articles_schema.user_actions_requests (
+    id character varying(255) NOT NULL,
+    user_id character varying(36),
+    type character varying(255),
+    expiration_date timestamp(6) without time zone,
+    data jsonb
+);
+
+
+ALTER TABLE articles_schema.user_actions_requests OWNER TO compedia_server;
 
 --
 -- TOC entry 227 (class 1259 OID 16421)
@@ -223,7 +360,7 @@ CREATE TABLE chat_schema.chat_messages (
     session_id character varying(73) NOT NULL,
     sender_id character varying(36) NOT NULL,
     content text NOT NULL,
-    date_sent timestamp with time zone DEFAULT now() NOT NULL
+    date_sent timestamp(6) without time zone DEFAULT now() NOT NULL
 );
 
 
@@ -250,7 +387,7 @@ ALTER TABLE chat_schema.chat_messages ALTER COLUMN id ADD GENERATED ALWAYS AS ID
 -- Data for Name: articles; Type: TABLE DATA; Schema: articles_schema; Owner: compedia_server
 --
 
-COPY articles_schema.articles (id, title, content, date_posted, author_id, complexity, subject_id) FROM stdin;
+COPY articles_schema.articles (id, title, content, date_posted, author_id, complexity) FROM stdin;
 \.
 
 
@@ -295,17 +432,6 @@ COPY articles_schema.comments_ratings (id, user_id, positive, comment_id) FROM s
 
 
 --
--- TOC entry 3482 (class 0 OID 16412)
--- Dependencies: 224
--- Data for Name: subjects; Type: TABLE DATA; Schema: articles_schema; Owner: compedia_server
---
-
-COPY articles_schema.subjects (id, name) FROM stdin;
-1	test
-\.
-
-
---
 -- TOC entry 3484 (class 0 OID 16416)
 -- Dependencies: 226
 -- Data for Name: users; Type: TABLE DATA; Schema: articles_schema; Owner: compedia_server
@@ -316,27 +442,99 @@ COPY articles_schema.users (id, name, email, role, password) FROM stdin;
 
 
 --
+-- Data for Name: article_tags; Type: TABLE DATA; Schema: articles_schema; Owner: compedia_server
+--
+
+COPY articles_schema.article_tags (article_id, tag) FROM stdin;
+\.
+
+
+--
+-- Data for Name: science_articles; Type: TABLE DATA; Schema: articles_schema; Owner: compedia_server
+--
+
+COPY articles_schema.science_articles (doi, title, description, url) FROM stdin;
+\.
+
+
+--
+-- Data for Name: science_article_authors; Type: TABLE DATA; Schema: articles_schema; Owner: compedia_server
+--
+
+COPY articles_schema.science_article_authors (doi, author) FROM stdin;
+\.
+
+
+--
+-- Data for Name: science_article_references; Type: TABLE DATA; Schema: articles_schema; Owner: compedia_server
+--
+
+COPY articles_schema.science_article_references (doi, reference_doi) FROM stdin;
+\.
+
+
+--
+-- Data for Name: article_references; Type: TABLE DATA; Schema: articles_schema; Owner: compedia_server
+--
+
+COPY articles_schema.article_references (article_id, reference_id) FROM stdin;
+\.
+
+
+--
+-- Data for Name: follows; Type: TABLE DATA; Schema: articles_schema; Owner: compedia_server
+--
+
+COPY articles_schema.follows (id, follower_id, followee_id, date_created) FROM stdin;
+\.
+
+
+--
+-- Data for Name: followed_tags; Type: TABLE DATA; Schema: articles_schema; Owner: compedia_server
+--
+
+COPY articles_schema.followed_tags (id, user_id, tag, date_created) FROM stdin;
+\.
+
+
+--
+-- Data for Name: notifications; Type: TABLE DATA; Schema: articles_schema; Owner: compedia_server
+--
+
+COPY articles_schema.notifications (id, recipient_id, author_id, article_id, type, is_read, date_created) FROM stdin;
+\.
+
+
+--
+-- Data for Name: user_actions_requests; Type: TABLE DATA; Schema: articles_schema; Owner: compedia_server
+--
+
+COPY articles_schema.user_actions_requests (id, user_id, type, expiration_date, data) FROM stdin;
+\.
+
+
+--
 -- TOC entry 3485 (class 0 OID 16421)
 -- Dependencies: 227
 -- Data for Name: chat_messages; Type: TABLE DATA; Schema: chat_schema; Owner: compedia_server
 --
 
 COPY chat_schema.chat_messages (id, session_id, sender_id, content, date_sent) FROM stdin;
-1	24d127b7-1556-48ec-9850-c2eb2c1d775d_e6df5417-c23d-48a0-b202-24c00e4c6dfe	24d127b7-1556-48ec-9850-c2eb2c1d775d	CONTENT OF MESSAGE	2025-12-29 21:31:17.813666+00
-2	24d127b7-1556-48ec-9850-c2eb2c1d775d_e6df5417-c23d-48a0-b202-24c00e4c6dfe	24d127b7-1556-48ec-9850-c2eb2c1d775d	CONTENT OF MESSAGE	2025-12-29 21:31:22.19391+00
-3	24d127b7-1556-48ec-9850-c2eb2c1d775d_e6df5417-c23d-48a0-b202-24c00e4c6dfe	24d127b7-1556-48ec-9850-c2eb2c1d775d	CONTENT OF MESSAGE	2025-12-29 21:31:22.653117+00
-4	24d127b7-1556-48ec-9850-c2eb2c1d775d_94de8759-b150-4e15-af82-9ac096b1dc8a	24d127b7-1556-48ec-9850-c2eb2c1d775d	CONTENT OF MESSAGE	2025-12-29 21:31:38.47947+00
-5	24d127b7-1556-48ec-9850-c2eb2c1d775d_94de8759-b150-4e15-af82-9ac096b1dc8a	24d127b7-1556-48ec-9850-c2eb2c1d775d	CONTENT OF MESSAGE	2025-12-29 21:31:38.956767+00
-6	24d127b7-1556-48ec-9850-c2eb2c1d775d_94de8759-b150-4e15-af82-9ac096b1dc8a	24d127b7-1556-48ec-9850-c2eb2c1d775d	CONTENT OF MESSAGE	2025-12-29 21:31:39.460392+00
-7	24d127b7-1556-48ec-9850-c2eb2c1d775d_e6df5417-c23d-48a0-b202-24c00e4c6dfe	24d127b7-1556-48ec-9850-c2eb2c1d775d	THIS IS SENT FROM WEBSITE	2025-12-29 22:05:37.300263+00
-8	24d127b7-1556-48ec-9850-c2eb2c1d775d_e6df5417-c23d-48a0-b202-24c00e4c6dfe	24d127b7-1556-48ec-9850-c2eb2c1d775d	a	2025-12-29 22:06:05.07622+00
-9	24d127b7-1556-48ec-9850-c2eb2c1d775d_e6df5417-c23d-48a0-b202-24c00e4c6dfe	24d127b7-1556-48ec-9850-c2eb2c1d775d	aa	2025-12-29 22:06:33.449796+00
-10	24d127b7-1556-48ec-9850-c2eb2c1d775d_e6df5417-c23d-48a0-b202-24c00e4c6dfe	e6df5417-c23d-48a0-b202-24c00e4c6dfe	a	2025-12-29 22:07:11.665353+00
-11	24d127b7-1556-48ec-9850-c2eb2c1d775d_e6df5417-c23d-48a0-b202-24c00e4c6dfe	24d127b7-1556-48ec-9850-c2eb2c1d775d	TEST MESSAGE	2025-12-29 22:11:33.186708+00
-12	24d127b7-1556-48ec-9850-c2eb2c1d775d_e6df5417-c23d-48a0-b202-24c00e4c6dfe	24d127b7-1556-48ec-9850-c2eb2c1d775d	TEST MESSAGE SENT FROM USER 1	2025-12-29 22:12:18.397697+00
-13	24d127b7-1556-48ec-9850-c2eb2c1d775d_e6df5417-c23d-48a0-b202-24c00e4c6dfe	e6df5417-c23d-48a0-b202-24c00e4c6dfe	WORKING	2025-12-29 22:12:25.365776+00
-14	24d127b7-1556-48ec-9850-c2eb2c1d775d_e6df5417-c23d-48a0-b202-24c00e4c6dfe	24d127b7-1556-48ec-9850-c2eb2c1d775d	bbbb	2025-12-29 22:15:21.660734+00
-15	24d127b7-1556-48ec-9850-c2eb2c1d775d_e6df5417-c23d-48a0-b202-24c00e4c6dfe	e6df5417-c23d-48a0-b202-24c00e4c6dfe	lllll	2025-12-29 22:15:30.488504+00
+1	24d127b7-1556-48ec-9850-c2eb2c1d775d_e6df5417-c23d-48a0-b202-24c00e4c6dfe	24d127b7-1556-48ec-9850-c2eb2c1d775d	CONTENT OF MESSAGE	2025-12-29 21:31:17.813666
+2	24d127b7-1556-48ec-9850-c2eb2c1d775d_e6df5417-c23d-48a0-b202-24c00e4c6dfe	24d127b7-1556-48ec-9850-c2eb2c1d775d	CONTENT OF MESSAGE	2025-12-29 21:31:22.19391
+3	24d127b7-1556-48ec-9850-c2eb2c1d775d_e6df5417-c23d-48a0-b202-24c00e4c6dfe	24d127b7-1556-48ec-9850-c2eb2c1d775d	CONTENT OF MESSAGE	2025-12-29 21:31:22.653117
+4	24d127b7-1556-48ec-9850-c2eb2c1d775d_94de8759-b150-4e15-af82-9ac096b1dc8a	24d127b7-1556-48ec-9850-c2eb2c1d775d	CONTENT OF MESSAGE	2025-12-29 21:31:38.47947
+5	24d127b7-1556-48ec-9850-c2eb2c1d775d_94de8759-b150-4e15-af82-9ac096b1dc8a	24d127b7-1556-48ec-9850-c2eb2c1d775d	CONTENT OF MESSAGE	2025-12-29 21:31:38.956767
+6	24d127b7-1556-48ec-9850-c2eb2c1d775d_94de8759-b150-4e15-af82-9ac096b1dc8a	24d127b7-1556-48ec-9850-c2eb2c1d775d	CONTENT OF MESSAGE	2025-12-29 21:31:39.460392
+7	24d127b7-1556-48ec-9850-c2eb2c1d775d_e6df5417-c23d-48a0-b202-24c00e4c6dfe	24d127b7-1556-48ec-9850-c2eb2c1d775d	THIS IS SENT FROM WEBSITE	2025-12-29 22:05:37.300263
+8	24d127b7-1556-48ec-9850-c2eb2c1d775d_e6df5417-c23d-48a0-b202-24c00e4c6dfe	24d127b7-1556-48ec-9850-c2eb2c1d775d	a	2025-12-29 22:06:05.07622
+9	24d127b7-1556-48ec-9850-c2eb2c1d775d_e6df5417-c23d-48a0-b202-24c00e4c6dfe	24d127b7-1556-48ec-9850-c2eb2c1d775d	aa	2025-12-29 22:06:33.449796
+10	24d127b7-1556-48ec-9850-c2eb2c1d775d_e6df5417-c23d-48a0-b202-24c00e4c6dfe	e6df5417-c23d-48a0-b202-24c00e4c6dfe	a	2025-12-29 22:07:11.665353
+11	24d127b7-1556-48ec-9850-c2eb2c1d775d_e6df5417-c23d-48a0-b202-24c00e4c6dfe	24d127b7-1556-48ec-9850-c2eb2c1d775d	TEST MESSAGE	2025-12-29 22:11:33.186708
+12	24d127b7-1556-48ec-9850-c2eb2c1d775d_e6df5417-c23d-48a0-b202-24c00e4c6dfe	24d127b7-1556-48ec-9850-c2eb2c1d775d	TEST MESSAGE SENT FROM USER 1	2025-12-29 22:12:18.397697
+13	24d127b7-1556-48ec-9850-c2eb2c1d775d_e6df5417-c23d-48a0-b202-24c00e4c6dfe	e6df5417-c23d-48a0-b202-24c00e4c6dfe	WORKING	2025-12-29 22:12:25.365776
+14	24d127b7-1556-48ec-9850-c2eb2c1d775d_e6df5417-c23d-48a0-b202-24c00e4c6dfe	24d127b7-1556-48ec-9850-c2eb2c1d775d	bbbb	2025-12-29 22:15:21.660734
+15	24d127b7-1556-48ec-9850-c2eb2c1d775d_e6df5417-c23d-48a0-b202-24c00e4c6dfe	e6df5417-c23d-48a0-b202-24c00e4c6dfe	lllll	2025-12-29 22:15:30.488504
 \.
 
 
@@ -368,30 +566,12 @@ SELECT pg_catalog.setval('articles_schema.comments_ratings_id_seq', 1, false);
 
 
 --
--- TOC entry 3495 (class 0 OID 0)
--- Dependencies: 225
--- Name: subjects_id_seq; Type: SEQUENCE SET; Schema: articles_schema; Owner: compedia_server
---
-
-SELECT pg_catalog.setval('articles_schema.subjects_id_seq', 1, true);
-
-
---
 -- TOC entry 3496 (class 0 OID 0)
 -- Dependencies: 228
 -- Name: chat_messages_id_seq; Type: SEQUENCE SET; Schema: chat_schema; Owner: compedia_server
 --
 
 SELECT pg_catalog.setval('chat_schema.chat_messages_id_seq', 15, true);
-
-
---
--- TOC entry 3315 (class 2606 OID 16429)
--- Name: subjects Subject_pkey; Type: CONSTRAINT; Schema: articles_schema; Owner: compedia_server
---
-
-ALTER TABLE ONLY articles_schema.subjects
-    ADD CONSTRAINT "Subject_pkey" PRIMARY KEY (id);
 
 
 --
@@ -440,21 +620,113 @@ ALTER TABLE ONLY articles_schema.comments_ratings
 
 
 --
--- TOC entry 3317 (class 2606 OID 16441)
--- Name: subjects uq_name; Type: CONSTRAINT; Schema: articles_schema; Owner: compedia_server
---
-
-ALTER TABLE ONLY articles_schema.subjects
-    ADD CONSTRAINT uq_name UNIQUE (name);
-
-
---
 -- TOC entry 3319 (class 2606 OID 16443)
 -- Name: users users_pkey; Type: CONSTRAINT; Schema: articles_schema; Owner: compedia_server
 --
 
 ALTER TABLE ONLY articles_schema.users
     ADD CONSTRAINT users_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: follows_id_seq; Type: SEQUENCE SET; Schema: articles_schema; Owner: compedia_server
+--
+
+SELECT pg_catalog.setval('articles_schema.follows_id_seq', 1, false);
+
+
+--
+-- Name: followed_tags_id_seq; Type: SEQUENCE SET; Schema: articles_schema; Owner: compedia_server
+--
+
+SELECT pg_catalog.setval('articles_schema.followed_tags_id_seq', 1, false);
+
+
+--
+-- Name: notifications_id_seq; Type: SEQUENCE SET; Schema: articles_schema; Owner: compedia_server
+--
+
+SELECT pg_catalog.setval('articles_schema.notifications_id_seq', 1, false);
+
+
+--
+-- Name: follows follows_pkey; Type: CONSTRAINT; Schema: articles_schema; Owner: compedia_server
+--
+
+ALTER TABLE ONLY articles_schema.follows
+    ADD CONSTRAINT follows_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: follows uq_follows_follower_followee; Type: CONSTRAINT; Schema: articles_schema; Owner: compedia_server
+--
+
+ALTER TABLE ONLY articles_schema.follows
+    ADD CONSTRAINT uq_follows_follower_followee UNIQUE (follower_id, followee_id);
+
+
+--
+-- Name: followed_tags followed_tags_pkey; Type: CONSTRAINT; Schema: articles_schema; Owner: compedia_server
+--
+
+ALTER TABLE ONLY articles_schema.followed_tags
+    ADD CONSTRAINT followed_tags_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: followed_tags uq_followed_tags_user_tag; Type: CONSTRAINT; Schema: articles_schema; Owner: compedia_server
+--
+
+ALTER TABLE ONLY articles_schema.followed_tags
+    ADD CONSTRAINT uq_followed_tags_user_tag UNIQUE (user_id, tag);
+
+
+--
+-- Name: notifications notifications_pkey; Type: CONSTRAINT; Schema: articles_schema; Owner: compedia_server
+--
+
+ALTER TABLE ONLY articles_schema.notifications
+    ADD CONSTRAINT notifications_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: science_articles science_articles_pkey; Type: CONSTRAINT; Schema: articles_schema; Owner: compedia_server
+--
+
+ALTER TABLE ONLY articles_schema.science_articles
+    ADD CONSTRAINT science_articles_pkey PRIMARY KEY (doi);
+
+
+--
+-- Name: science_articles uq_science_articles_url; Type: CONSTRAINT; Schema: articles_schema; Owner: compedia_server
+--
+
+ALTER TABLE ONLY articles_schema.science_articles
+    ADD CONSTRAINT uq_science_articles_url UNIQUE (url);
+
+
+--
+-- Name: user_actions_requests user_actions_requests_pkey; Type: CONSTRAINT; Schema: articles_schema; Owner: compedia_server
+--
+
+ALTER TABLE ONLY articles_schema.user_actions_requests
+    ADD CONSTRAINT user_actions_requests_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: articles_ratings uq_articles_ratings_user_article; Type: CONSTRAINT; Schema: articles_schema; Owner: compedia_server
+--
+
+ALTER TABLE ONLY articles_schema.articles_ratings
+    ADD CONSTRAINT uq_articles_ratings_user_article UNIQUE (user_id, article_id);
+
+
+--
+-- Name: comments_ratings uq_comments_ratings_user_comment; Type: CONSTRAINT; Schema: articles_schema; Owner: compedia_server
+--
+
+ALTER TABLE ONLY articles_schema.comments_ratings
+    ADD CONSTRAINT uq_comments_ratings_user_comment UNIQUE (user_id, comment_id);
 
 
 --
@@ -545,24 +817,6 @@ ALTER TABLE ONLY articles_schema.articles_comments
 
 
 --
--- TOC entry 3323 (class 2606 OID 16474)
--- Name: articles fk_subject_id; Type: FK CONSTRAINT; Schema: articles_schema; Owner: compedia_server
---
-
-ALTER TABLE ONLY articles_schema.articles
-    ADD CONSTRAINT fk_subject_id FOREIGN KEY (subject_id) REFERENCES articles_schema.subjects(id) NOT VALID;
-
-
---
--- TOC entry 3324 (class 2606 OID 16479)
--- Name: articles fk_subject_id2; Type: FK CONSTRAINT; Schema: articles_schema; Owner: compedia_server
---
-
-ALTER TABLE ONLY articles_schema.articles
-    ADD CONSTRAINT fk_subject_id2 FOREIGN KEY (subject_id) REFERENCES articles_schema.subjects(id) MATCH FULL ON UPDATE CASCADE ON DELETE SET NULL NOT VALID;
-
-
---
 -- TOC entry 3328 (class 2606 OID 16484)
 -- Name: articles_comments fk_user_id; Type: FK CONSTRAINT; Schema: articles_schema; Owner: compedia_server
 --
@@ -578,6 +832,152 @@ ALTER TABLE ONLY articles_schema.articles_comments
 
 ALTER TABLE ONLY articles_schema.articles_ratings
     ADD CONSTRAINT fk_user_id FOREIGN KEY (user_id) REFERENCES articles_schema.users(id) MATCH FULL ON UPDATE CASCADE ON DELETE SET NULL NOT VALID;
+
+
+--
+-- Name: idx_notifications_recipient_read; Type: INDEX; Schema: articles_schema; Owner: compedia_server
+--
+
+CREATE INDEX idx_notifications_recipient_read ON articles_schema.notifications USING btree (recipient_id, is_read);
+
+
+--
+-- Name: idx_article_tags_article_id; Type: INDEX; Schema: articles_schema; Owner: compedia_server
+--
+
+CREATE INDEX idx_article_tags_article_id ON articles_schema.article_tags USING btree (article_id);
+
+
+--
+-- Name: idx_article_references_article_id; Type: INDEX; Schema: articles_schema; Owner: compedia_server
+--
+
+CREATE INDEX idx_article_references_article_id ON articles_schema.article_references USING btree (article_id);
+
+
+--
+-- Name: idx_science_article_authors_doi; Type: INDEX; Schema: articles_schema; Owner: compedia_server
+--
+
+CREATE INDEX idx_science_article_authors_doi ON articles_schema.science_article_authors USING btree (doi);
+
+
+--
+-- Name: idx_science_article_references_doi; Type: INDEX; Schema: articles_schema; Owner: compedia_server
+--
+
+CREATE INDEX idx_science_article_references_doi ON articles_schema.science_article_references USING btree (doi);
+
+
+--
+-- Name: idx_follows_followee_id; Type: INDEX; Schema: articles_schema; Owner: compedia_server
+--
+
+CREATE INDEX idx_follows_followee_id ON articles_schema.follows USING btree (followee_id);
+
+
+--
+-- Name: article_tags fk_article_tags_article; Type: FK CONSTRAINT; Schema: articles_schema; Owner: compedia_server
+--
+
+ALTER TABLE ONLY articles_schema.article_tags
+    ADD CONSTRAINT fk_article_tags_article FOREIGN KEY (article_id) REFERENCES articles_schema.articles(id);
+
+
+--
+-- Name: article_references fk_article_references_article; Type: FK CONSTRAINT; Schema: articles_schema; Owner: compedia_server
+--
+
+ALTER TABLE ONLY articles_schema.article_references
+    ADD CONSTRAINT fk_article_references_article FOREIGN KEY (article_id) REFERENCES articles_schema.articles(id);
+
+
+--
+-- Name: article_references fk_article_references_reference; Type: FK CONSTRAINT; Schema: articles_schema; Owner: compedia_server
+--
+
+ALTER TABLE ONLY articles_schema.article_references
+    ADD CONSTRAINT fk_article_references_reference FOREIGN KEY (reference_id) REFERENCES articles_schema.science_articles(doi);
+
+
+--
+-- Name: science_article_authors fk_science_article_authors_doi; Type: FK CONSTRAINT; Schema: articles_schema; Owner: compedia_server
+--
+
+ALTER TABLE ONLY articles_schema.science_article_authors
+    ADD CONSTRAINT fk_science_article_authors_doi FOREIGN KEY (doi) REFERENCES articles_schema.science_articles(doi);
+
+
+--
+-- Name: science_article_references fk_science_article_references_doi; Type: FK CONSTRAINT; Schema: articles_schema; Owner: compedia_server
+--
+
+ALTER TABLE ONLY articles_schema.science_article_references
+    ADD CONSTRAINT fk_science_article_references_doi FOREIGN KEY (doi) REFERENCES articles_schema.science_articles(doi);
+
+
+--
+-- Name: science_article_references fk_science_article_references_reference; Type: FK CONSTRAINT; Schema: articles_schema; Owner: compedia_server
+--
+
+ALTER TABLE ONLY articles_schema.science_article_references
+    ADD CONSTRAINT fk_science_article_references_reference FOREIGN KEY (reference_doi) REFERENCES articles_schema.science_articles(doi);
+
+
+--
+-- Name: follows fk_follows_follower; Type: FK CONSTRAINT; Schema: articles_schema; Owner: compedia_server
+--
+
+ALTER TABLE ONLY articles_schema.follows
+    ADD CONSTRAINT fk_follows_follower FOREIGN KEY (follower_id) REFERENCES articles_schema.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: follows fk_follows_followee; Type: FK CONSTRAINT; Schema: articles_schema; Owner: compedia_server
+--
+
+ALTER TABLE ONLY articles_schema.follows
+    ADD CONSTRAINT fk_follows_followee FOREIGN KEY (followee_id) REFERENCES articles_schema.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: followed_tags fk_followed_tags_user; Type: FK CONSTRAINT; Schema: articles_schema; Owner: compedia_server
+--
+
+ALTER TABLE ONLY articles_schema.followed_tags
+    ADD CONSTRAINT fk_followed_tags_user FOREIGN KEY (user_id) REFERENCES articles_schema.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: notifications fk_notifications_recipient; Type: FK CONSTRAINT; Schema: articles_schema; Owner: compedia_server
+--
+
+ALTER TABLE ONLY articles_schema.notifications
+    ADD CONSTRAINT fk_notifications_recipient FOREIGN KEY (recipient_id) REFERENCES articles_schema.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: notifications fk_notifications_author; Type: FK CONSTRAINT; Schema: articles_schema; Owner: compedia_server
+--
+
+ALTER TABLE ONLY articles_schema.notifications
+    ADD CONSTRAINT fk_notifications_author FOREIGN KEY (author_id) REFERENCES articles_schema.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: notifications fk_notifications_article; Type: FK CONSTRAINT; Schema: articles_schema; Owner: compedia_server
+--
+
+ALTER TABLE ONLY articles_schema.notifications
+    ADD CONSTRAINT fk_notifications_article FOREIGN KEY (article_id) REFERENCES articles_schema.articles(id) ON DELETE CASCADE;
+
+
+--
+-- Name: user_actions_requests fk_user_actions_requests_user; Type: FK CONSTRAINT; Schema: articles_schema; Owner: compedia_server
+--
+
+ALTER TABLE ONLY articles_schema.user_actions_requests
+    ADD CONSTRAINT fk_user_actions_requests_user FOREIGN KEY (user_id) REFERENCES articles_schema.users(id);
 
 
 --
