@@ -3,9 +3,11 @@ package org.compedia.common.generator;
 
 import org.compedia.common.generator.enums.CHARACTERS;
 
-import java.util.Random;
+import java.security.SecureRandom;
 
 public class IdGenerator {
+
+    private static final SecureRandom RANDOM = new SecureRandom();
 
     private IdGenerator() {
 
@@ -21,11 +23,9 @@ public class IdGenerator {
     public static String generateId(int length, CHARACTERS charactersSet) {
         String characters = charactersSet.getChars();
         StringBuilder id = new StringBuilder();
-        Random random = new Random();
-
 
         for (int i = 0; i < length; i++) {
-            int index = (random.nextInt(characters.length()));
+            int index = RANDOM.nextInt(characters.length());
             id.append(characters.charAt(index));
         }
 
