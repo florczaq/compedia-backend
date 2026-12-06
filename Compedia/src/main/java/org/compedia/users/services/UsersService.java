@@ -21,6 +21,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.mail.MailException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -32,6 +33,7 @@ import java.time.temporal.ChronoUnit;
 @RequiredArgsConstructor
 public class UsersService {
     private static final int MAX_SEARCH_PAGE_SIZE = 100;
+    private static final long CONFIRMATION_RESEND_COOLDOWN_MS = 5 * 60 * 1000;
 
     private final UserRepository userRepository;
     private final UserActionRequestRepository userActionRequestRepository;
@@ -47,8 +49,57 @@ public class UsersService {
     @Value("${user.actions.email.urlpath}")
     private String emailChangeUrlPath;
 
+    @Value("${user.actions.confirm.urlpath}")
+    private String emailConfirmUrlPath;
+
+    @Value("${user.actions.confirm.ttl}")
+    private long confirmTTL;
+
     @Value("${frontend.base-url}")
     private String frontendUrl;
+
+    public void sendEmailConfirmation(User user) throws UnsuccessfulOperationException {
+        this.sendUserActionRequest(
+            user,
+            "CONFIRM_EMAIL",
+            frontendUrl + emailConfirmUrlPath,
+            "Confirm your email",
+            MailMessages.confirmEmail(user.getName(), "{{url}}"),
+            user.getEmail()
+        );
+    }
+
+    public void resendEmailConfirmation(Authentication authentication)
+        throws EntityNotFoundException, IllegalArgumentCustomException, UnsuccessfulOperationException {
+        var user = getUser(authentication);
+        if (user.isEmailVerified()) {
+            throw new IllegalArgumentCustomException("Email is already confirmed.", "EMAIL_ALREADY_CONFIRMED");
+        }
+
+        var pending = userActionRequestRepository.findByUser_IdAndType(user.getId(), "CONFIRM_EMAIL");
+        var now = LocalDateTime.now(CompediaApplication.ZONE_ID);
+        boolean sentRecently = pending.stream().anyMatch(request -> request.getExpirationDate()
+            .minus(confirmTTL - CONFIRMATION_RESEND_COOLDOWN_MS, ChronoUnit.MILLIS)
+            .isAfter(now));
+        if (sentRecently) {
+            throw new IllegalArgumentCustomException(
+                "A confirmation email was sent recently. Please wait a few minutes before requesting another one.",
+                "CONFIRMATION_RECENTLY_SENT"
+            );
+        }
+
+        userActionRequestRepository.deleteAll(pending);
+        sendEmailConfirmation(user);
+    }
+
+    public User confirmEmail(String actionId) throws IllegalArgumentCustomException, EntityNotFoundException {
+        return applyUserAction(actionId, "CONFIRM_EMAIL", (user, action) -> {
+            user.setEmailVerified(true);
+            if (user.getRole() == Role.USER) {
+                user.setRole(Role.fromEmail(user.getEmail()));
+            }
+        });
+    }
 
 
     public User changeUsersName(String name, Authentication authentication) throws IllegalArgumentCustomException, EntityNotFoundException {
@@ -99,7 +150,7 @@ public class UsersService {
 
         try {
             emailService.sendEmail(email, subject, emailBody);
-        } catch (MessagingException e) {
+        } catch (MessagingException | MailException e) {
             throw new UnsuccessfulOperationException("Failed to send email, please try again later");
         }
     }
@@ -175,7 +226,8 @@ public class UsersService {
             .setId(IdGenerator.generateId(25, CHARACTERS.LOWERCASE_AND_UPPERCASE))
             .setUser(user)
             .setType(type)
-            .setExpirationDate(LocalDateTime.now(CompediaApplication.ZONE_ID).plus(requestTTL, ChronoUnit.MILLIS));
+            .setExpirationDate(LocalDateTime.now(CompediaApplication.ZONE_ID)
+                .plus("CONFIRM_EMAIL".equals(type) ? confirmTTL : requestTTL, ChronoUnit.MILLIS));
 
         if ("CHANGE_EMAIL".equals(type)) {
             newRequest.addData("newEmail", email);

@@ -3,6 +3,8 @@ package org.compedia.security.authentication.services;
 import org.compedia.CompediaApplication;
 import java.time.LocalDateTime;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.compedia.common.exceptions.UnsuccessfulOperationException;
 import org.compedia.security.authentication.exceptions.AuthenticationFailedException;
 import org.compedia.security.authentication.exceptions.UserAlreadyExistsException;
 import org.compedia.users.entities.Role;
@@ -12,6 +14,7 @@ import org.compedia.security.authentication.jwt.repositories.RefreshTokenReposit
 import org.compedia.security.authentication.jwt.services.JwtService;
 import org.compedia.security.authentication.jwt.services.TokenType;
 import org.compedia.users.repositories.UserRepository;
+import org.compedia.users.services.UsersService;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -22,6 +25,7 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class AuthenticationService implements UserDetailsService {
@@ -29,6 +33,7 @@ public class AuthenticationService implements UserDetailsService {
     private final RefreshTokenRepository refreshTokenRepository;
     private final JwtService jwtService;
     private final PasswordEncoder passwordEncoder;
+    private final UsersService usersService;
     
     public TokenResponse register (String email, String password, String name, boolean termsAccepted) {
         if (userRepository.findByEmail(email).isPresent()) {
@@ -41,13 +46,19 @@ public class AuthenticationService implements UserDetailsService {
             name,
             email,
             passwordEncoder.encode(password),
-            Role.fromEmail(email),
+            Role.USER,
             LocalDateTime.now(CompediaApplication.ZONE_ID),
             termsAccepted,
             false
           )
         );
-        
+
+        try {
+            usersService.sendEmailConfirmation(user);
+        } catch (UnsuccessfulOperationException e) {
+            log.warn("Could not send confirmation email to user {}", user.getId(), e);
+        }
+
         return this.generateTokensForUser(user);
     }
 

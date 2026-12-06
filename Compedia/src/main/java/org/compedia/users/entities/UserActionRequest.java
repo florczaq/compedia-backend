@@ -32,7 +32,7 @@ public class UserActionRequest {
     @JoinColumn(name = "user_id")
     User user;
 
-    @Pattern(regexp = "CHANGE_EMAIL|CHANGE_PASSWORD")
+    @Pattern(regexp = "CHANGE_EMAIL|CHANGE_PASSWORD|CONFIRM_EMAIL")
     String type;
 
     LocalDateTime expirationDate;
