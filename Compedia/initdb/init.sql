@@ -180,7 +180,8 @@ CREATE TABLE articles_schema.users (
     role character varying(200) NOT NULL,
     password character varying(255) NOT NULL,
     date_created timestamp(6) without time zone DEFAULT now(),
-    terms_accepted boolean DEFAULT false NOT NULL
+    terms_accepted boolean DEFAULT false NOT NULL,
+    email_verified boolean DEFAULT false NOT NULL
 );
 
 

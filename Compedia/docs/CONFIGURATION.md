@@ -120,6 +120,8 @@ Notifications older than 30 days are deleted nightly (see [ARCHITECTURE.md](./AR
 | `user.actions.request.ttl`        | `900000` (15 min)        | Lifetime of an email-change / password-reset request     |
 | `user.actions.password.urlpath`   | `/password-reset`        | Path appended to `frontend.base-url` in the mail link    |
 | `user.actions.email.urlpath`      | `/email-reset`           |                                                          |
+| `user.actions.confirm.urlpath`    | `/confirm-email`         | Path of the registration confirmation link               |
+| `user.actions.confirm.ttl`        | `86400000` (24 h)        | Lifetime of a registration confirmation link             |
 
 ## Tests
 

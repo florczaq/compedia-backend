@@ -39,6 +39,19 @@ public class UsersResolver {
         return usersService.changeUsersEmail(email, actionId).toDTO();
     }
 
+    @MutationMapping
+    public UserDTO confirmEmail(@Argument String actionId) throws IllegalArgumentCustomException, EntityNotFoundException {
+        return usersService.confirmEmail(actionId).toDTO();
+    }
+
+    @MutationMapping
+    @PreAuthorize("isAuthenticated()")
+    public boolean resendConfirmationEmail(Authentication authentication)
+        throws EntityNotFoundException, IllegalArgumentCustomException, UnsuccessfulOperationException {
+        usersService.resendEmailConfirmation(authentication);
+        return true;
+    }
+
     @QueryMapping
     @PreAuthorize("isAuthenticated()")
     public boolean requestUsersEmailChange(@Argument String email, Authentication authentication) throws UnsuccessfulOperationException, EntityNotFoundException {

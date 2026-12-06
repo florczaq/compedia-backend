@@ -52,8 +52,10 @@ GraphQL schema: `src/main/resources/graphql/schema.graphqls`. Resolvers are `@Co
   token), so queries like `articles` work anonymously and return `myVote: null`.
 * Access tokens (15 min) and refresh tokens (1 h) are JWTs with a `role` claim. Refresh tokens are stored in
   `security.refresh_tokens`, so logout invalidates them server-side.
-* Roles come from the email domain on registration (`Role.fromEmail`): `@student.pk.edu.pl` → `STUDENT`,
-  `@pk.edu.pl` → `PROFESSOR`, otherwise `USER`. `ADMIN` is never derived automatically.
+* New accounts are `USER` with `emailVerified = false` and get a confirmation link (24 h). Confirming it gives the role
+  from the email domain (`Role.fromEmail`): `@student.pk.edu.pl` → `STUDENT`, `@pk.edu.pl` → `PROFESSOR`, otherwise
+  `USER`. `ADMIN` is never derived automatically. Unconfirmed accounts keep working as `USER` and can ask for a new
+  link with `resendConfirmationEmail`.
 * Passwords are hashed with the configured `PasswordEncoder`.
 * Errors: `ExceptionResolver` maps exceptions to GraphQL errors with `extensions.httpStatus` and `extensions.errorCode`
   (for example `TAGS_UNAVAILABLE`, `DOI_SERVICE_UNAVAILABLE`); unknown REST paths return JSON `{status, error}`.

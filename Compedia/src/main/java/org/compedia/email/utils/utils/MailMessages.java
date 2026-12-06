@@ -65,6 +65,16 @@ public final class MailMessages {
         return baseTemplate(title, message, "Confirm new email", url);
     }
 
+    public static String confirmEmail(String name, String url) {
+        String title = "Hello " + name;
+        String message = """
+            Thanks for creating a Compedia account.<br><br>
+            Please confirm your email address by clicking the button below. The link is valid for 24 hours.<br><br>
+            If you did not create this account, please ignore this email.
+            """;
+        return baseTemplate(title, message, "Confirm email", url);
+    }
+
     public static String changePassword(String name, String url) {
         String title = "Hello " + name;
         String message = """
