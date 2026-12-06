@@ -43,7 +43,8 @@ public class AuthenticationService implements UserDetailsService {
             passwordEncoder.encode(password),
             Role.fromEmail(email),
             LocalDateTime.now(CompediaApplication.ZONE_ID),
-            termsAccepted
+            termsAccepted,
+            false
           )
         );
         

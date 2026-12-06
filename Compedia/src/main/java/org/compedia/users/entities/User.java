@@ -43,6 +43,9 @@ public class User {
     @Column(name = "terms_accepted", nullable = false, columnDefinition = "boolean not null default false")
     private boolean termsAccepted;
 
+    @Column(name = "email_verified", nullable = false, columnDefinition = "boolean not null default false")
+    private boolean emailVerified;
+
     @PrePersist
     void fillDateCreated() {
         if (dateCreated == null) {
@@ -52,7 +55,7 @@ public class User {
 
     @Transient
     public UserDTO toDTO() {
-        return new UserDTO(id, name, email, role.name(), dateCreated, termsAccepted);
+        return new UserDTO(id, name, email, role.name(), dateCreated, termsAccepted, emailVerified);
     }
 
 }

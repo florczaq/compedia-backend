@@ -160,6 +160,7 @@ type User {
     "Accounts created before this field existed got the date the column was added"
     dateCreated: DateTime
     termsAccepted: Boolean!
+    emailVerified: Boolean!
     followersCount: Int!
     followingCount: Int!
     "Whether the caller follows this user, null for anonymous callers"
