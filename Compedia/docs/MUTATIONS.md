@@ -27,6 +27,10 @@ Endpoints marked **🔒 Auth required** need a valid JWT access token in the `Au
 }
 ```
 
+The account starts as `USER` with `emailVerified: false`, and a confirmation link
+(`{frontend.base-url}/confirm-email/{actionId}`, valid 24 h) is emailed. The role from the email domain is granted by
+`confirmEmail`. If the email can't be sent the account is still created; use `resendConfirmationEmail`.
+
 ---
 
 ### `POST /auth/login` — login
@@ -590,6 +594,42 @@ mutation ChangeUsersPassword($password: String!, $actionId: String!) {
 {
   "password": "newS3cr3t",
   "actionId": "action-uuid"
+}
+```
+
+---
+
+### `confirmEmail` — confirm the email address given on registration
+
+Uses the `actionId` from the link emailed on registration. Sets `emailVerified` to `true` and, for a `USER`, grants the
+role from the email domain (`STUDENT` / `PROFESSOR`). Call `POST /auth/refresh` afterwards to get tokens with the new
+role. Errors: `Invalid action id. Request doesn't exist`, `Request has expired`.
+
+```graphql
+mutation ConfirmEmail($actionId: String!) {
+  confirmEmail(actionId: $actionId) {
+    id
+    email
+    role
+    emailVerified
+  }
+}
+```
+
+---
+
+### `resendConfirmationEmail` — send a new confirmation link 🔒 Auth required
+
+Replaces any earlier link. At most once every 5 minutes.
+
+| `errorCode`                  | Message                                                                                          |
+|------------------------------|--------------------------------------------------------------------------------------------------|
+| `EMAIL_ALREADY_CONFIRMED`    | Email is already confirmed.                                                                      |
+| `CONFIRMATION_RECENTLY_SENT` | A confirmation email was sent recently. Please wait a few minutes before requesting another one. |
+
+```graphql
+mutation {
+  resendConfirmationEmail
 }
 ```
 
